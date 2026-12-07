@@ -1,0 +1,46 @@
+import dotenv from 'dotenv';
+dotenv.config();
+
+import express from 'express';
+import cors from 'cors';
+import authRoutes from './routes/authRoutes.js';
+import jobRoutes from './routes/jobRoutes.js';
+import teklifRoutes from './routes/teklifRoutes.js';
+import bildirimRoutes from './routes/bildirimRoutes.js';
+import degerlendirmeRoutes from './routes/degerlendirmeRoutes.js';
+import rotaRoutes from './routes/rotaRoutes.js';
+import eslestirmeRoutes from './routes/eslestirmeRoutes.js';
+import mesajRoutes from './routes/mesajRoutes.js';
+import odemeRoutes from './routes/odemeRoutes.js';
+
+const app = express();
+
+app.use(cors({
+  origin: ['http://localhost:5173', 'http://localhost:5174'],
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
+app.use(express.json());
+
+app.use('/api/auth', authRoutes);
+app.use('/api/jobs', jobRoutes);
+app.use('/api/teklifler', teklifRoutes);
+app.use('/api/bildirimler', bildirimRoutes);
+app.use('/api/degerlendirmeler', degerlendirmeRoutes);
+app.use('/api/rota', rotaRoutes);
+app.use('/api/eslestirme', eslestirmeRoutes);
+app.use('/api/mesajlar', mesajRoutes);
+app.use('/api/odemeler', odemeRoutes);
+
+app.get('/test', (req, res) => {
+  res.json({ message: 'API çalışıyor!' });
+});
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+  console.log(`Server ${PORT} portunda çalışıyor...`);
+});
+
+export default app;

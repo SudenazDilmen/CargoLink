@@ -1,0 +1,31 @@
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "TEST_EMAIL",
+  "sifre": "TEST_PASSWORD"
+}
+
+### 2. ADIM: İlan Oluşturma (Token Kullanarak)
+POST http://localhost:5000/api/jobs
+Content-Type: application/json
+Authorization: Bearer TEST_TOKEN
+
+{
+  "baslik": "İstanbul - Ankara Arası Komple Tır Yükü",
+  "aciklama": "20 ton paletli gıda malzemesi taşınacaktır. Frigorifik tır tercih sebebidir.",
+  "cikis_sehri": "İstanbul",
+  "varis_sehri": "Ankara",
+  "yuk_turu": "Gıda",
+  "tonaj": 20.00,
+  "beklenen_fiyat": 15000.00,
+  "yukleme_tarihi": "2026-06-10T09:00:00.000Z",
+  "teslim_tarihi": "2026-06-11T18:00:00.000Z",
+  "acil_mi": true,
+  "esya_ozelligi": "Kırılabilir, soğuk zincir"
+}
+
+
+###
+
+GET http://localhost:5000/api/jobs

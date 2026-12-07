@@ -1,0 +1,254 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Rol {
+  isveren
+  tasiyici
+  admin
+}
+
+enum IlanDurumu {
+  aktif
+  eslesme
+  tamamlandi
+  iptal
+}
+
+enum OdemeDurumu {
+  emanette
+  serbest_birakildi
+}
+
+enum TeklifDurumu {
+  beklemede
+  kabul_edildi
+  reddedildi
+}
+
+enum AracTuru{
+Tir
+Kamyonet
+Kamyon
+Frigorifik_Tir
+Tenteli_Tir
+Tanker
+Lowbed
+}
+
+  model Kullanici {
+    id                 String          @id @default(uuid())
+    ad                 String
+    soyad              String
+    email              String          @unique
+    sifre_hash         String
+    rol                Rol
+    telefon            String          @unique
+    telefon_dogrulandi Boolean         @default(false)
+    profil_foto        String?
+    email_dogrulandi   Boolean         @default(false)
+    aktif              Boolean         @default(true)
+    son_giris_tarihi   DateTime?
+    olusturma_tarihi   DateTime        @default(now())
+    tasiyici_profil    TasiyiciProfil?
+    ilanlar            Ilan[]
+    teklifler          Teklif[]
+    bildirimler        Bildirim[]
+    gonderilen_mesajlar Mesaj[]         @relation("GonderenMesaj")
+    alinan_mesajlar    Mesaj[]         @relation("AliciMesaj")
+    favoriler          Favori[]
+    is_gecmisi         IsGecmisi[]
+    degerlendiren      Degerlendirme[] @relation("Degerlendirici")
+    degerlendirilen    Degerlendirme[] @relation("Degerlendirilen")
+    odeme_yapilan      Odeme[]         @relation("OdemeIsveren")
+    odeme_alinan       Odeme[]         @relation("OdemeTasiyici")
+  }
+
+model TasiyiciProfil {
+  id               String      @id @default(uuid())
+  kullanici_id     String      @unique
+  kullanici        Kullanici   @relation(fields: [kullanici_id], references: [id], onDelete: Cascade)
+  kapasite_ton     Decimal     @db.Decimal(8, 2)
+  plaka            String      @unique
+  arac_turu        AracTuru
+  hizmet_belgesi   String
+  deneyim_yili     Int         @default(0)
+  sigorta_bitis    DateTime?
+  ortalama_puan    Decimal     @default(0.00) @db.Decimal(3, 2)
+  onaylandi        Boolean     @default(false)
+  belgeler         Belge[]
+  konumlar         AracKonum[]
+}
+
+model Ilan {
+  id               String          @id @default(uuid())
+  isveren_id       String
+  isveren          Kullanici       @relation(fields: [isveren_id], references: [id])
+  baslik           String          @db.VarChar(200)
+  aciklama         String          @db.Text
+  cikis_sehri      String
+  varis_sehri      String
+  yuk_turu         String
+  tonaj            Decimal         @db.Decimal(8, 2)
+  beklenen_fiyat   Decimal?        @db.Decimal(12, 2)
+  yukleme_tarihi   DateTime
+  teslim_tarihi    DateTime
+  acil_mi          Boolean         @default(false)
+  esya_ozelligi    String?
+  enlem            Float?
+  boylam           Float?
+  durum            IlanDurumu      @default(aktif)
+  olusturma_tarihi DateTime        @default(now())
+  teklifler        Teklif[]
+  favoriler        Favori[]
+  anlasmalar       Anlasma[]
+  degerlendirmeler Degerlendirme[]
+  is_gecmisi       IsGecmisi[]
+  mesajlar         Mesaj[]
+  odeme            Odeme?
+}
+
+model Teklif {
+  id               String           @id @default(uuid())
+  ilan_id          String
+  ilan             Ilan             @relation(fields: [ilan_id], references: [id], onDelete: Cascade)
+  tasiyici_id      String
+  tasiyici         Kullanici        @relation(fields: [tasiyici_id], references: [id], onDelete: Cascade)
+  teklif_fiyat     Decimal          @db.Decimal(12, 2)
+  tahmini_sure     String
+  mesaj            String           @db.Text
+  durum            TeklifDurumu     @default(beklemede)
+  olusturma_tarihi DateTime         @default(now())
+  fiyat_loglari    FiyatTeklifLog[]
+  anlasmalar       Anlasma[]
+  odeme            Odeme?
+}
+
+model FiyatTeklifLog {
+  id               String   @id @default(uuid())
+  teklif_id        String
+  teklif           Teklif   @relation(fields: [teklif_id], references: [id], onDelete: Cascade)
+  eski_fiyat       Decimal  @db.Decimal(12, 2)
+  yeni_fiyat       Decimal  @db.Decimal(12, 2)
+  digistirme_tarihi DateTime @default(now())
+}
+
+model Belge {
+  id                 String         @id @default(uuid())
+  tasiyici_profil_id String
+  tasiyici_profil    TasiyiciProfil @relation(fields: [tasiyici_profil_id], references: [id], onDelete: Cascade)
+  belge_turu         String
+  dosya_yolu         String
+  onay_durumu        Boolean        @default(false)
+  yukleme_tarihi     DateTime       @default(now())
+}
+
+model Mesaj {
+  id              String    @id @default(uuid())
+  ilan_id         String?
+  ilan            Ilan?     @relation(fields: [ilan_id], references: [id], onDelete: Cascade)
+  gonderen_id     String
+  gonderen        Kullanici @relation("GonderenMesaj", fields: [gonderen_id], references: [id], onDelete: Cascade)
+  alici_id        String
+  alici           Kullanici @relation("AliciMesaj", fields: [alici_id], references: [id], onDelete: Cascade)
+  mesaj_metni     String    @db.Text
+  okundu          Boolean   @default(false)
+  gonderim_tarihi DateTime  @default(now())
+
+  @@index([ilan_id, gonderim_tarihi])
+}
+
+model Favori {
+  id            String    @id @default(uuid())
+  kullanici_id  String
+  kullanici     Kullanici @relation(fields: [kullanici_id], references: [id], onDelete: Cascade)
+  ilan_id       String
+  ilan          Ilan      @relation(fields: [ilan_id], references: [id], onDelete: Cascade)
+  ekleme_tarihi DateTime  @default(now())
+
+  @@unique([kullanici_id, ilan_id])
+}
+
+model IsGecmisi {
+  id               String    @id @default(uuid())
+  kullanici_id     String
+  kullanici        Kullanici @relation(fields: [kullanici_id], references: [id], onDelete: Cascade)
+  ilan_id          String
+  ilan             Ilan      @relation(fields: [ilan_id], references: [id], onDelete: Cascade)
+  tamamlama_tarihi DateTime  @default(now())
+  kazanc_bedel     Decimal   @db.Decimal(12, 2)
+}
+
+model AracKonum {
+  id                 String         @id @default(uuid())
+  tasiyici_profil_id String
+  tasiyici_profil    TasiyiciProfil @relation(fields: [tasiyici_profil_id], references: [id], onDelete: Cascade)
+  enlem              Float
+  boylam             Float
+  guncelleme_tarihi  DateTime       @default(now())
+}
+
+model Anlasma {
+  id              String   @id @default(uuid())
+  ilan_id         String
+  ilan            Ilan     @relation(fields: [ilan_id], references: [id])
+  teklif_id       String
+  teklif          Teklif   @relation(fields: [teklif_id], references: [id])
+  anlasma_belgesi String?
+  tarih           DateTime @default(now())
+}
+
+model Bildirim {
+  id           String    @id @default(uuid())
+  kullanici_id String
+  kullanici    Kullanici @relation(fields: [kullanici_id], references: [id], onDelete: Cascade)
+  tip          String
+  baslik       String    @db.VarChar(200)
+  mesaj        String    @db.Text
+  okundu       Boolean   @default(false)
+  link         String?   @db.VarChar(255)
+  tarih        DateTime  @default(now())
+}
+
+model Degerlendirme {
+  id                 String    @id @default(uuid())
+  ilan_id            String
+  ilan               Ilan      @relation(fields: [ilan_id], references: [id], onDelete: Cascade)
+  degerlendiren_id   String
+  degerlendiren      Kullanici @relation("Degerlendirici", fields: [degerlendiren_id], references: [id], onDelete: Cascade)
+  degerlendirilen_id String
+  degerlendirilen    Kullanici @relation("Degerlendirilen", fields: [degerlendirilen_id], references: [id], onDelete: Cascade)
+  puan               Int       @db.SmallInt
+  yorum              String?   @db.Text
+  tarih              DateTime  @default(now())
+
+  @@unique([ilan_id, degerlendiren_id])
+}
+
+model SistemAyarlari {
+  id         String   @id @default(uuid())
+  anahtar    String   @unique
+  deger      String
+  guncelleme DateTime @default(now())
+}
+// Simüle edilmiş emanet ödeme: gerçek para hareketi yoktur, yalnızca durum takibi yapılır
+model Odeme {
+  id                String      @id @default(uuid())
+  ilan_id           String      @unique
+  ilan              Ilan        @relation(fields: [ilan_id], references: [id], onDelete: Cascade)
+  teklif_id         String      @unique
+  teklif            Teklif      @relation(fields: [teklif_id], references: [id])
+  isveren_id        String
+  isveren           Kullanici   @relation("OdemeIsveren", fields: [isveren_id], references: [id])
+  tasiyici_id       String
+  tasiyici          Kullanici   @relation("OdemeTasiyici", fields: [tasiyici_id], references: [id])
+  tutar             Decimal     @db.Decimal(12, 2)
+  durum             OdemeDurumu @default(emanette)
+  olusturma_tarihi  DateTime    @default(now())
+  serbest_tarihi    DateTime?
+}

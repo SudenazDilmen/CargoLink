@@ -1,0 +1,11 @@
+import api from './axios';
+
+// İlan sahibi: ilanına teklif veren taşıyıcılarla konuşmalar (son mesaj + okunmamış sayısı)
+export const konusmalarAPI = (ilanId) => api.get(`/mesajlar/ilan/${ilanId}/konusmalar`);
+
+// Sohbet mesajları. İşveren için karsiId (taşıyıcı) gerekir, taşıyıcı için gerekmez.
+export const mesajlarAPI = (ilanId, karsiId) =>
+    api.get(`/mesajlar/ilan/${ilanId}`, { params: karsiId ? { karsi: karsiId } : {} });
+
+export const mesajGonderAPI = (ilanId, mesaj_metni, aliciId) =>
+    api.post(`/mesajlar/ilan/${ilanId}`, { mesaj_metni, ...(aliciId ? { alici_id: aliciId } : {}) });

@@ -1,0 +1,49 @@
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
+
+import GirisPage from './pages/GirisPage';
+import KayitPage from './pages/KayitPage';
+import IlanlarPage from './pages/IlanlarPage';
+import IlanDetayPage from './pages/IlanDetayPage';
+import IlanOlusturPage from './pages/IlanOlusturPage';
+import IsverenDashboard from './pages/IsverenDashboard';
+import TasiyiciDashboard from './pages/TasiyiciDashboard';
+import ProfilPage from './pages/ProfilPage';
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Navigate to="/ilanlar" replace />} />
+          <Route path="/giris" element={<GirisPage />} />
+          <Route path="/kayit" element={<KayitPage />} />
+          <Route path="/ilanlar" element={<IlanlarPage />} />
+          <Route path="/ilanlar/:id" element={<IlanDetayPage />} />
+          <Route path="/ilanlar/olustur" element={
+            <ProtectedRoute izinliRoller={['isveren']}>
+              <IlanOlusturPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/isveren" element={
+            <ProtectedRoute izinliRoller={['isveren']}>
+              <IsverenDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/tasiyici" element={
+            <ProtectedRoute izinliRoller={['tasiyici']}>
+              <TasiyiciDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/profil" element={
+            <ProtectedRoute>
+              <ProfilPage />
+            </ProtectedRoute>
+          } />
+          <Route path="*" element={<Navigate to="/ilanlar" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
