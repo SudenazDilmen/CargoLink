@@ -1,10 +1,10 @@
 const variants = {
-    aktif: 'bg-green-100 text-green-800',
+    aktif: 'bg-slate-100 text-slate-900',
     eslesti: 'bg-blue-100 text-blue-800',
     tamamlandi: 'bg-purple-100 text-purple-800',
     iptal: 'bg-red-100 text-red-800',
     beklemede: 'bg-yellow-100 text-yellow-800',
-    kabul: 'bg-green-100 text-green-800',
+    kabul: 'bg-slate-100 text-slate-900',
     red: 'bg-red-100 text-red-800',
     isveren: 'bg-orange-100 text-orange-800',
     tasiyici: 'bg-cyan-100 text-cyan-800',

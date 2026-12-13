@@ -4,7 +4,26 @@ import { useState } from 'react';
 import { ilanOlusturAPI } from '../api/ilanlar.api';
 import Navbar from '../components/Navbar';
 
-const YUK_TURLERI = ['Tekstil', 'Elektronik', 'Gıda', 'Makine', 'İnşaat', 'Kimya', 'Mobilya', 'Diğer'];
+const YUK_TURLERI = [
+    'Tekstil', 'Elektronik', 'Gıda', 'Makine',
+    'İnşaat', 'Kimya', 'Mobilya', 'Diğer',
+];
+
+const ILLER = [
+    'Adana', 'Adıyaman', 'Afyonkarahisar', 'Ağrı', 'Aksaray', 'Amasya',
+    'Ankara', 'Antalya', 'Ardahan', 'Artvin', 'Aydın', 'Balıkesir',
+    'Bartın', 'Batman', 'Bayburt', 'Bilecik', 'Bingöl', 'Bitlis', 'Bolu',
+    'Burdur', 'Bursa', 'Çanakkale', 'Çankırı', 'Çorum', 'Denizli',
+    'Diyarbakır', 'Düzce', 'Edirne', 'Elazığ', 'Erzincan', 'Erzurum',
+    'Eskişehir', 'Gaziantep', 'Giresun', 'Gümüşhane', 'Hakkâri', 'Hatay',
+    'Iğdır', 'Isparta', 'İstanbul', 'İzmir', 'Kahramanmaraş', 'Karabük',
+    'Karaman', 'Kars', 'Kastamonu', 'Kayseri', 'Kırıkkale', 'Kırklareli',
+    'Kırşehir', 'Kilis', 'Kocaeli', 'Konya', 'Kütahya', 'Malatya',
+    'Manisa', 'Mardin', 'Mersin', 'Muğla', 'Muş', 'Nevşehir', 'Niğde',
+    'Ordu', 'Osmaniye', 'Rize', 'Sakarya', 'Samsun', 'Siirt', 'Sinop',
+    'Sivas', 'Şanlıurfa', 'Şırnak', 'Tekirdağ', 'Tokat', 'Trabzon',
+    'Tunceli', 'Uşak', 'Van', 'Yalova', 'Yozgat', 'Zonguldak',
+];
 
 export default function IlanOlusturPage() {
     const { register, handleSubmit, formState: { errors } } = useForm();
@@ -15,6 +34,7 @@ export default function IlanOlusturPage() {
     const onSubmit = async (data) => {
         setHata('');
         setYukleniyor(true);
+
         try {
             await ilanOlusturAPI({
                 baslik: data.baslik,
@@ -29,6 +49,7 @@ export default function IlanOlusturPage() {
                 acil_mi: data.acil_mi || false,
                 esya_ozelligi: data.esya_ozelligi || undefined,
             });
+
             navigate('/isveren');
         } catch (err) {
             setHata(err.response?.data?.mesaj || 'İlan oluşturulamadı.');
@@ -38,16 +59,21 @@ export default function IlanOlusturPage() {
     };
 
     const inputClass = (err) =>
-        `w-full px-4 py-3 rounded-xl border-2 outline-none text-sm transition-all bg-cargo-50
-    ${err ? 'border-red-400' : 'border-gray-100 focus:border-cargo-300'}`;
+        `w-full px-4 py-3 rounded-xl border-2 outline-none text-sm transition-all bg-slate-50
+        ${err ? 'border-red-400' : 'border-slate-200 focus:border-slate-700'}`;
 
     return (
-        <div className="min-h-screen bg-cargo-50">
+        <div className="min-h-screen bg-white">
             <Navbar />
+
             <div className="max-w-2xl mx-auto px-4 py-8">
                 <div className="mb-6">
-                    <h1 className="font-baloo font-bold text-2xl text-gray-800">Yeni İlan Oluştur</h1>
-                    <p className="text-sm text-gray-500 mt-1">Yük bilgilerini doldurun, taşıyıcılar teklif versin</p>
+                    <h1 className="font-baloo font-bold text-2xl text-slate-950">
+                        Yeni İlan Oluştur
+                    </h1>
+                    <p className="text-sm text-gray-500 mt-1">
+                        Yük bilgilerini doldurun, taşıyıcılar teklif versin
+                    </p>
                 </div>
 
                 {hata && (
@@ -58,58 +84,110 @@ export default function IlanOlusturPage() {
 
                 <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
                     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-
                         <div>
-                            <label className="text-sm font-medium text-gray-600 block mb-1.5">İlan Başlığı *</label>
-                            <input placeholder="İstanbul - Ankara Tekstil Yükü"
+                            <label className="text-sm font-medium text-gray-600 block mb-1.5">
+                                İlan Başlığı *
+                            </label>
+                            <input
+                                placeholder="İstanbul - Ankara Tekstil Yükü"
                                 className={inputClass(errors.baslik)}
-                                {...register('baslik', { required: true })} />
+                                {...register('baslik', { required: true })}
+                            />
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="text-sm font-medium text-gray-600 block mb-1.5">Çıkış Şehri *</label>
-                                <input placeholder="İstanbul"
+                                <label
+                                    htmlFor="cikis_sehri"
+                                    className="text-sm font-medium text-gray-600 block mb-1.5"
+                                >
+                                    Çıkış Şehri *
+                                </label>
+                                <select
+                                    id="cikis_sehri"
                                     className={inputClass(errors.cikis_sehri)}
-                                    {...register('cikis_sehri', { required: true })} />
-                            </div>
-                            <div>
-                                <label className="text-sm font-medium text-gray-600 block mb-1.5">Varış Şehri *</label>
-                                <input placeholder="Ankara"
-                                    className={inputClass(errors.varis_sehri)}
-                                    {...register('varis_sehri', { required: true })} />
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label className="text-sm font-medium text-gray-600 block mb-1.5">Yük Türü *</label>
-                                <select className={inputClass(errors.yuk_turu)}
-                                    {...register('yuk_turu', { required: true })}>
-                                    <option value="">Seçin...</option>
-                                    {YUK_TURLERI.map((t) => <option key={t} value={t}>{t}</option>)}
+                                    defaultValue=""
+                                    {...register('cikis_sehri', { required: true })}
+                                >
+                                    <option value="" disabled>İl seçin</option>
+                                    {ILLER.map((il) => (
+                                        <option key={il} value={il}>{il}</option>
+                                    ))}
                                 </select>
                             </div>
+
                             <div>
-                                <label className="text-sm font-medium text-gray-600 block mb-1.5">Tonaj (ton) *</label>
-                                <input type="number" step="0.1" placeholder="12.5"
-                                    className={inputClass(errors.tonaj)}
-                                    {...register('tonaj', { required: true })} />
+                                <label
+                                    htmlFor="varis_sehri"
+                                    className="text-sm font-medium text-gray-600 block mb-1.5"
+                                >
+                                    Varış Şehri *
+                                </label>
+                                <select
+                                    id="varis_sehri"
+                                    className={inputClass(errors.varis_sehri)}
+                                    defaultValue=""
+                                    {...register('varis_sehri', { required: true })}
+                                >
+                                    <option value="" disabled>İl seçin</option>
+                                    {ILLER.map((il) => (
+                                        <option key={il} value={il}>{il}</option>
+                                    ))}
+                                </select>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="text-sm font-medium text-gray-600 block mb-1.5">Yükleme Tarihi *</label>
-                                <input type="date"
-                                    className={inputClass(errors.yukleme_tarihi)}
-                                    {...register('yukleme_tarihi', { required: true })} />
+                                <label className="text-sm font-medium text-gray-600 block mb-1.5">
+                                    Yük Türü *
+                                </label>
+                                <select
+                                    className={inputClass(errors.yuk_turu)}
+                                    {...register('yuk_turu', { required: true })}
+                                >
+                                    <option value="">Seçin...</option>
+                                    {YUK_TURLERI.map((tur) => (
+                                        <option key={tur} value={tur}>{tur}</option>
+                                    ))}
+                                </select>
                             </div>
+
                             <div>
-                                <label className="text-sm font-medium text-gray-600 block mb-1.5">Teslim Tarihi *</label>
-                                <input type="date"
+                                <label className="text-sm font-medium text-gray-600 block mb-1.5">
+                                    Tonaj (ton) *
+                                </label>
+                                <input
+                                    type="number"
+                                    step="0.1"
+                                    placeholder="12.5"
+                                    className={inputClass(errors.tonaj)}
+                                    {...register('tonaj', { required: true })}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="text-sm font-medium text-gray-600 block mb-1.5">
+                                    Yükleme Tarihi *
+                                </label>
+                                <input
+                                    type="date"
+                                    className={inputClass(errors.yukleme_tarihi)}
+                                    {...register('yukleme_tarihi', { required: true })}
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-sm font-medium text-gray-600 block mb-1.5">
+                                    Teslim Tarihi *
+                                </label>
+                                <input
+                                    type="date"
                                     className={inputClass(errors.teslim_tarihi)}
-                                    {...register('teslim_tarihi', { required: true })} />
+                                    {...register('teslim_tarihi', { required: true })}
+                                />
                             </div>
                         </div>
 
@@ -117,48 +195,64 @@ export default function IlanOlusturPage() {
                             <label className="text-sm font-medium text-gray-600 block mb-1.5">
                                 Beklenen Fiyat ₺ <span className="text-gray-400 font-normal">(opsiyonel)</span>
                             </label>
-                            <input type="number" step="0.01" placeholder="15000"
+                            <input
+                                type="number"
+                                step="0.01"
+                                placeholder="15000"
                                 className={inputClass(false)}
-                                {...register('beklenen_fiyat')} />
+                                {...register('beklenen_fiyat')}
+                            />
                         </div>
 
                         <div>
                             <label className="text-sm font-medium text-gray-600 block mb-1.5">
                                 Eşya Özelliği <span className="text-gray-400 font-normal">(opsiyonel)</span>
                             </label>
-                            <input placeholder="Kırılabilir, soğuk zincir vb."
+                            <input
+                                placeholder="Kırılabilir, soğuk zincir vb."
                                 className={inputClass(false)}
-                                {...register('esya_ozelligi')} />
+                                {...register('esya_ozelligi')}
+                            />
                         </div>
 
                         <div>
                             <label className="text-sm font-medium text-gray-600 block mb-1.5">
                                 Açıklama <span className="text-gray-400 font-normal">(opsiyonel)</span>
                             </label>
-                            <textarea rows={3} placeholder="Yük hakkında ek bilgi..."
-                                className="w-full px-4 py-3 border-2 border-gray-100 rounded-xl text-sm
-                  focus:border-cargo-300 outline-none resize-none bg-cargo-50 transition-all"
-                                {...register('aciklama')} />
+                            <textarea
+                                rows={3}
+                                placeholder="Yük hakkında ek bilgi..."
+                                className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl text-sm focus:border-slate-700 outline-none resize-none bg-slate-50 transition-all"
+                                {...register('aciklama')}
+                            />
                         </div>
 
                         <div className="flex items-center gap-2">
-                            <input type="checkbox" id="acil" className="w-4 h-4 accent-cargo-300"
-                                {...register('acil_mi')} />
+                            <input
+                                type="checkbox"
+                                id="acil"
+                                className="w-4 h-4 accent-slate-950"
+                                {...register('acil_mi')}
+                            />
                             <label htmlFor="acil" className="text-sm text-gray-600 cursor-pointer">
-                                🚨 Acil ilan (öne çıkar)
+                                 Acil ilan (öne çıkar)
                             </label>
                         </div>
 
                         <div className="flex gap-3 pt-2">
-                            <button type="button" onClick={() => navigate(-1)}
-                                className="flex-1 border-2 border-gray-200 hover:border-cargo-300 text-gray-600
-                  py-3 rounded-xl text-sm font-medium transition-colors">
+                            <button
+                                type="button"
+                                onClick={() => navigate(-1)}
+                                className="flex-1 border-2 border-gray-200 hover:border-slate-700 text-gray-600 py-3 rounded-xl text-sm font-medium transition-colors"
+                            >
                                 İptal
                             </button>
-                            <button type="submit" disabled={yukleniyor}
-                                className="flex-1 bg-cargo-300 hover:bg-cargo-400 text-white font-baloo font-bold
-                  py-3 rounded-xl transition-colors text-base disabled:opacity-60">
-                                {yukleniyor ? 'Yayınlanıyor...' : 'İlanı Yayınla 🚀'}
+                            <button
+                                type="submit"
+                                disabled={yukleniyor}
+                                className="flex-1 bg-slate-950 hover:bg-slate-800 text-white font-baloo font-bold py-3 rounded-xl transition-colors text-base disabled:opacity-60"
+                            >
+                                {yukleniyor ? 'Yayınlanıyor...' : 'İlanı Yayınla'}
                             </button>
                         </div>
                     </form>

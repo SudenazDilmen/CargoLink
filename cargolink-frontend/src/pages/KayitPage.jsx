@@ -54,7 +54,7 @@ export default function KayitPage() {
 
             {/* SOL */}
             <div className="hidden md:flex flex-col justify-between flex-1 relative overflow-hidden"
-                style={{ background: 'linear-gradient(135deg, #adc69b 0%, #6e9057 50%, #3f5430 100%)' }}>
+                style={{ background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 50%, #020617 100%)' }}>
                 <div className="absolute top-[-80px] left-[-80px] w-80 h-80 bg-white/10 rounded-full" />
                 <div className="absolute bottom-[-60px] right-[-60px] w-64 h-64 bg-white/10 rounded-full" />
 

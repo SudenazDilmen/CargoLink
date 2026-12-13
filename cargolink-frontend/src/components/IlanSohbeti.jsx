@@ -69,24 +69,24 @@ function Sohbet({ ilanId, karsiId, karsiAd, kapat }) {
             <div className="flex items-center justify-between mb-3">
                 <p className="text-sm font-semibold text-gray-800">💬 {karsiAd}</p>
                 {kapat && (
-                    <button onClick={kapat} className="text-xs text-cargo-500 hover:text-cargo-600 font-medium">
+                    <button onClick={kapat} className="text-xs text-slate-800 hover:text-slate-950 hover:underline font-medium">
                         ← Konuşmalar
                     </button>
                 )}
             </div>
 
-            <div ref={kutu} className="h-72 overflow-y-auto bg-cargo-50 border border-cargo-100 rounded-xl p-3 space-y-2">
+            <div ref={kutu} className="h-72 overflow-y-auto bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
                 {yukleniyor ? (
-                    <p className="text-xs text-gray-400 text-center py-6">Yükleniyor...</p>
+                    <p className="text-xs text-slate-600 text-center py-6">Yükleniyor...</p>
                 ) : mesajlar.length === 0 ? (
-                    <p className="text-xs text-gray-400 text-center py-6">Henüz mesaj yok. İlk mesajı siz yazın.</p>
+                    <p className="text-xs text-slate-600 text-center py-6">Henüz mesaj yok. İlk mesajı siz yazın.</p>
                 ) : (
                     mesajlar.map((m) => (
                         <div key={m.id} className={`flex ${m.benim ? 'justify-end' : 'justify-start'}`}>
                             <div className={`max-w-[75%] px-3 py-2 rounded-2xl text-sm break-words whitespace-pre-wrap
-                ${m.benim ? 'bg-cargo-300 text-white rounded-br-sm' : 'bg-white border border-gray-100 text-gray-800 rounded-bl-sm'}`}>
+                ${m.benim ? 'bg-slate-950 text-white rounded-br-sm' : 'bg-white border border-gray-100 text-gray-800 rounded-bl-sm'}`}>
                                 {m.mesaj_metni}
-                                <p className={`text-[10px] mt-1 ${m.benim ? 'text-cargo-100' : 'text-gray-400'}`}>
+                                <p className={`text-[10px] mt-1 ${m.benim ? 'text-slate-200' : 'text-slate-600'}`}>
                                     {saat(m.gonderim_tarihi)}{m.benim && m.okundu ? ' · ✓ Okundu' : ''}
                                 </p>
                             </div>
@@ -103,10 +103,10 @@ function Sohbet({ ilanId, karsiId, karsiAd, kapat }) {
                     onChange={(e) => setMetin(e.target.value)}
                     maxLength={MAKS}
                     placeholder="Mesajınızı yazın..."
-                    className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-cargo-300"
+                    className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-slate-600"
                 />
                 <button type="submit" disabled={gonderiliyor || !metin.trim()}
-                    className="bg-cargo-300 hover:bg-cargo-400 disabled:opacity-50 text-white text-sm px-4 py-2 rounded-xl font-medium transition-colors">
+                    className="bg-slate-950 enabled:hover:bg-slate-700 enabled:hover:shadow-md disabled:opacity-50 text-white text-sm px-4 py-2 rounded-xl font-medium transition-colors">
                     Gönder
                 </button>
             </form>
@@ -148,7 +148,7 @@ export default function IlanSohbeti({ ilanId, isverenMi = false, karsiAd = 'İla
             <div className="flex items-center gap-2 mb-4">
                 <h2 className="font-baloo font-bold text-lg text-gray-800">💬 Mesajlar</h2>
                 {isverenMi && !secili && toplamOkunmamis > 0 && (
-                    <span className="text-[11px] bg-red-500 text-white px-2 py-0.5 rounded-full font-medium">
+                    <span className="text-[11px] bg-red-700 text-white px-2 py-0.5 rounded-full font-medium">
                         {toplamOkunmamis} yeni
                     </span>
                 )}
@@ -164,20 +164,20 @@ export default function IlanSohbeti({ ilanId, isverenMi = false, karsiAd = 'İla
                     kapat={() => { setSecili(null); listeYukle(); }}
                 />
             ) : yukleniyor ? (
-                <p className="text-sm text-gray-400 text-center py-6">Yükleniyor...</p>
+                <p className="text-sm text-slate-600 text-center py-6">Yükleniyor...</p>
             ) : konusmalar.length === 0 ? (
-                <p className="text-sm text-gray-400 text-center py-6">Teklif veren taşıyıcı olunca burada mesajlaşabilirsiniz.</p>
+                <p className="text-sm text-slate-600 text-center py-6">Teklif veren taşıyıcı olunca burada mesajlaşabilirsiniz.</p>
             ) : (
                 <div className="space-y-2">
                     {konusmalar.map((k) => (
                         <button key={k.tasiyici.id} onClick={() => setSecili(k)}
-                            className="w-full text-left flex items-center justify-between gap-3 p-3 bg-cargo-50 hover:bg-cargo-100 border border-cargo-100 rounded-xl transition-colors">
+                            className="w-full text-left flex items-center justify-between gap-3 p-3 bg-slate-50 hover:bg-slate-200 hover:border-slate-500 border border-slate-200 rounded-xl transition-colors">
                             <div className="min-w-0">
                                 <p className="text-sm font-semibold text-gray-800">{k.tasiyici.ad} {k.tasiyici.soyad}</p>
-                                <p className="text-xs text-gray-500 truncate">{k.son_mesaj || 'Henüz mesaj yok'}</p>
+                                <p className="text-xs text-slate-600 truncate">{k.son_mesaj || 'Henüz mesaj yok'}</p>
                             </div>
                             {k.okunmamis > 0 && (
-                                <span className="flex-shrink-0 text-[11px] bg-red-500 text-white px-2 py-0.5 rounded-full font-medium">
+                                <span className="flex-shrink-0 text-[11px] bg-red-700 text-white px-2 py-0.5 rounded-full font-medium">
                                     {k.okunmamis}
                                 </span>
                             )}

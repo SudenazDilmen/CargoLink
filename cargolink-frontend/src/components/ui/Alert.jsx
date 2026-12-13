@@ -1,5 +1,5 @@
 const variants = {
-    success: { bg: 'bg-green-50 border-green-200', text: 'text-green-800', icon: '✓' },
+    success: { bg: 'bg-slate-50 border-slate-300', text: 'text-slate-900', icon: '✓' },
     error: { bg: 'bg-red-50 border-red-200', text: 'text-red-800', icon: '✕' },
     warning: { bg: 'bg-yellow-50 border-yellow-200', text: 'text-yellow-800', icon: '⚠' },
     info: { bg: 'bg-blue-50 border-blue-200', text: 'text-blue-800', icon: 'ℹ' },

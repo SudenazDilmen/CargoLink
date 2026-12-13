@@ -54,9 +54,9 @@ export default function OdemeKarti({ ilanId, ilanDurum }) {
                     SİMÜLASYON
                 </span>
             </div>
-            <p className="text-xs text-gray-400 mb-4">Gerçek para hareketi yoktur; emanet akışının gösterimidir.</p>
+            <p className="text-xs text-slate-600 mb-4">Gerçek para hareketi yoktur; emanet akışının gösterimidir.</p>
 
-            <p className="font-baloo font-bold text-3xl text-cargo-500 mb-3">
+            <p className="font-baloo font-bold text-3xl text-slate-800 mb-3">
                 {tl(odeme ? odeme.tutar : veri.tutar)}
             </p>
 
@@ -68,15 +68,15 @@ export default function OdemeKarti({ ilanId, ilanDurum }) {
                                 Anlaşılan tutarı emanete alın. İş tamamlanınca taşıyıcıya serbest bırakırsınız.
                             </p>
                             <button onClick={() => calistir(emanteAlAPI)} disabled={islem}
-                                className="bg-cargo-300 hover:bg-cargo-400 disabled:opacity-60 text-white text-sm px-4 py-2 rounded-xl font-medium transition-colors">
+                                className="bg-slate-950 enabled:hover:bg-slate-700 enabled:hover:shadow-md disabled:opacity-60 text-white text-sm px-4 py-2 rounded-xl font-medium transition-colors">
                                 {islem ? '...' : 'Ödemeyi Emanete Al'}
                             </button>
                         </>
                     ) : (
-                        <p className="text-sm text-gray-500">İş tamamlandı, ancak bu ilan için emanete alınmış ödeme yok.</p>
+                        <p className="text-sm text-slate-600">İş tamamlandı, ancak bu ilan için emanete alınmış ödeme yok.</p>
                     )
                 ) : (
-                    <p className="text-sm text-gray-500">İşveren henüz ödemeyi emanete almadı.</p>
+                    <p className="text-sm text-slate-600">İşveren henüz ödemeyi emanete almadı.</p>
                 )
             )}
 
@@ -85,28 +85,28 @@ export default function OdemeKarti({ ilanId, ilanDurum }) {
                     <span className="inline-block text-xs bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full font-medium mb-2">
                         🔒 Emanette
                     </span>
-                    <p className="text-xs text-gray-400 mb-3">Emanete alındı: {tarih(odeme.olusturma_tarihi)}</p>
+                    <p className="text-xs text-slate-600 mb-3">Emanete alındı: {tarih(odeme.olusturma_tarihi)}</p>
                     {isveren ? (
                         ilanDurum === 'tamamlandi' ? (
                             <button onClick={() => calistir(serbestBirakAPI)} disabled={islem}
-                                className="bg-cargo-300 hover:bg-cargo-400 disabled:opacity-60 text-white text-sm px-4 py-2 rounded-xl font-medium transition-colors">
+                                className="bg-slate-950 enabled:hover:bg-slate-700 enabled:hover:shadow-md disabled:opacity-60 text-white text-sm px-4 py-2 rounded-xl font-medium transition-colors">
                                 {islem ? '...' : 'Ödemeyi Serbest Bırak'}
                             </button>
                         ) : (
-                            <p className="text-sm text-gray-500">İş tamamlanınca ödemeyi serbest bırakabilirsiniz.</p>
+                            <p className="text-sm text-slate-600">İş tamamlanınca ödemeyi serbest bırakabilirsiniz.</p>
                         )
                     ) : (
-                        <p className="text-sm text-gray-500">İş tamamlanıp işveren onaylayınca tutar size aktarılır.</p>
+                        <p className="text-sm text-slate-600">İş tamamlanıp işveren onaylayınca tutar size aktarılır.</p>
                     )}
                 </>
             )}
 
             {odeme?.durum === 'serbest_birakildi' && (
                 <>
-                    <span className="inline-block text-xs bg-cargo-100 text-cargo-700 px-2.5 py-1 rounded-full font-medium mb-2">
+                    <span className="inline-block text-xs bg-slate-200 text-slate-950 px-2.5 py-1 rounded-full font-medium mb-2">
                         ✅ Serbest bırakıldı
                     </span>
-                    <p className="text-xs text-gray-400">{tarih(odeme.serbest_tarihi)}</p>
+                    <p className="text-xs text-slate-600">{tarih(odeme.serbest_tarihi)}</p>
                 </>
             )}
 

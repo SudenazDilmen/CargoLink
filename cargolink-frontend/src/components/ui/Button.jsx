@@ -3,7 +3,7 @@ const variants = {
     secondary: 'bg-gray-100 text-gray-800 hover:bg-gray-200 disabled:bg-gray-50',
     danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300',
     ghost: 'bg-transparent text-gray-600 hover:bg-gray-100',
-    success: 'bg-green-600 text-white hover:bg-green-700',
+    success: 'bg-slate-950 text-white hover:bg-slate-800',
 };
 
 const sizes = {

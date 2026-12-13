@@ -1,24 +1,25 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import { benimIlanlarimAPI, ilanSilAPI } from '../api/ilanlar.api';
 import Navbar from '../components/Navbar';
 
 const DURUM_STYLE = {
-    aktif: 'bg-cargo-100 text-cargo-700',
+    aktif: 'bg-slate-100 text-slate-900',
     eslesme: 'bg-blue-100 text-blue-700',
     tamamlandi: 'bg-purple-100 text-purple-700',
-    iptal: 'bg-red-100 text-red-600',
+    iptal: 'bg-red-100 text-red-700',
+};
+
+const DURUM_LABEL = {
+    aktif: 'Aktif',
+    eslesme: 'Eşleşti',
+    tamamlandi: 'Tamamlandı',
+    iptal: 'İptal',
 };
 
 export default function IsverenDashboard() {
-    const { kullanici } = useAuth();
     const [ilanlar, setIlanlar] = useState([]);
     const [yukleniyor, setYukleniyor] = useState(true);
-
-    const tamAd = kullanici
-        ? `${kullanici.ad || ''} ${kullanici.soyad || ''}`.trim()
-        : '';
 
     useEffect(() => {
         const getIlanlar = async () => {
@@ -31,129 +32,165 @@ export default function IsverenDashboard() {
                 setYukleniyor(false);
             }
         };
+
         getIlanlar();
     }, []);
 
     const handleSil = async (id) => {
-        if (!confirm('Bu ilanı silmek istediğinize emin misiniz?')) return;
+        if (!window.confirm('Bu ilanı silmek istediğinize emin misiniz?')) return;
+
         try {
             await ilanSilAPI(id);
             setIlanlar((prev) => prev.filter((i) => i.id !== id));
-        } catch (err) {
-            alert('İlan silinemedi.');
+        } catch {
+            window.alert('İlan silinemedi.');
         }
     };
 
     const stats = [
-        { label: 'Toplam', value: ilanlar.length, color: 'text-gray-800' },
-        { label: 'Aktif', value: ilanlar.filter(i => i.durum === 'aktif').length, color: 'text-cargo-600' },
-        { label: 'Eşleşti', value: ilanlar.filter(i => i.durum === 'eslesme').length, color: 'text-blue-600' },
-        { label: 'Tamamlandı', value: ilanlar.filter(i => i.durum === 'tamamlandi').length, color: 'text-purple-600' },
+        {
+            label: 'Toplam',
+            value: ilanlar.length,
+        },
+        {
+            label: 'Aktif',
+            value: ilanlar.filter((i) => i.durum === 'aktif').length,
+        },
+        {
+            label: 'Eşleşti',
+            value: ilanlar.filter((i) => i.durum === 'eslesme').length,
+        },
+        {
+            label: 'Tamamlandı',
+            value: ilanlar.filter((i) => i.durum === 'tamamlandi').length,
+        },
     ];
 
     return (
-        <div className="min-h-screen bg-cargo-50">
+        <div className="min-h-screen bg-slate-50">
             <Navbar />
-            <div className="max-w-6xl mx-auto px-4 py-8">
 
-                <div className="rounded-2xl p-6 mb-6 shadow-sm text-white"
-                    style={{ background: 'linear-gradient(135deg, #adc69b 0%, #6e9057 100%)' }}>
-                    <h1 className="font-baloo font-bold text-2xl mb-1">
-                        Hoş geldin, {tamAd || kullanici?.email}! 👋
-                    </h1>
-                    <p className="text-white/80 text-sm">
-                        İşveren panelinizde {ilanlar.length} ilan bulunuyor.
-                    </p>
-                </div>
+            <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+                <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6">
+                    <h1 className="text-3xl font-bold tracking-tight text-slate-950">İlanlarım</h1>
+                    <Link to="/ilanlar/olustur"
+                        className="rounded-md bg-slate-900 px-4 py-2.5 font-semibold text-white transition-colors hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+                        Yeni İlan Oluştur
+                    </Link>
+                </header>
 
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                    {stats.map(({ label, value, color }) => (
-                        <div key={label} className="bg-white rounded-2xl p-5 text-center border border-gray-100 shadow-sm">
-                            <div className={`font-baloo font-bold text-3xl ${color} mb-1`}>{value}</div>
-                            <div className="text-xs text-gray-500">{label}</div>
+                <dl aria-label="İlan özeti" className="my-6 grid grid-cols-2 gap-y-5 rounded-lg border border-slate-200 bg-white py-4 sm:grid-cols-4 sm:divide-x sm:divide-slate-200">
+                    {stats.map(({ label, value }) => (
+                        <div key={label} className="px-5">
+                            <dt className="text-sm font-medium text-slate-700">{label}</dt>
+                            <dd className="mt-1 text-2xl font-semibold tabular-nums text-slate-950">
+                                {yukleniyor ? '—' : value}
+                            </dd>
                         </div>
                     ))}
-                </div>
+                </dl>
 
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                    <div className="flex items-center justify-between p-5 border-b border-gray-50">
-                        <h2 className="font-baloo font-bold text-lg text-gray-800">İlanlarım</h2>
-                        <Link to="/ilanlar/olustur"
-                            className="bg-cargo-300 hover:bg-cargo-400 text-white px-4 py-2
-                rounded-xl text-sm font-semibold transition-colors">
-                            + Yeni İlan
-                        </Link>
-                    </div>
-
+                <section aria-label="İlan listesi" className="overflow-hidden rounded-lg border border-slate-200 bg-white">
                     {yukleniyor ? (
                         <div className="flex justify-center py-16">
-                            <div className="w-8 h-8 border-4 border-cargo-300 border-t-transparent rounded-full animate-spin" />
+                            <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-600 border-t-transparent" />
                         </div>
                     ) : ilanlar.length === 0 ? (
                         <div className="py-16 text-center">
-                            <div className="text-4xl mb-3">📋</div>
-                            <p className="font-baloo font-bold text-gray-600">Henüz ilan açmadınız</p>
-                            <Link to="/ilanlar/olustur"
-                                className="inline-block mt-3 text-cargo-500 text-sm font-medium hover:underline">
+                            <p className="font-semibold text-slate-900">
+                                Henüz ilan açmadınız
+                            </p>
+                            <Link
+                                to="/ilanlar/olustur"
+                                className="mt-3 inline-block text-sm font-medium text-slate-900 hover:underline"
+                            >
                                 İlk ilanınızı oluşturun →
                             </Link>
                         </div>
                     ) : (
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="bg-cargo-50">
-                                    <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500">Başlık</th>
-                                    <th className="text-left px-5 py-3 text-xs font-semibold text-gray-500">Güzergah</th>
-                                    <th className="text-center px-5 py-3 text-xs font-semibold text-gray-500">Durum</th>
-                                    <th className="text-center px-5 py-3 text-xs font-semibold text-gray-500">Teklif</th>
-                                    <th className="text-right px-5 py-3 text-xs font-semibold text-gray-500">İşlem</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {ilanlar.map((ilan) => (
-                                    <tr key={ilan.id} className="border-t border-gray-50 hover:bg-cargo-50/50 transition-colors">
-                                        <td className="px-5 py-4">
-                                            <Link to={`/ilanlar/${ilan.id}`}
-                                                className="font-semibold text-gray-800 hover:text-cargo-500 transition-colors">
-                                                {ilan.baslik}
-                                            </Link>
-                                            <p className="text-xs text-gray-400 mt-0.5">{ilan.yuk_turu} · {ilan.tonaj}t</p>
-                                        </td>
-                                        <td className="px-5 py-4 text-gray-500 text-xs">
-                                            {ilan.cikis_sehri} → {ilan.varis_sehri}
-                                        </td>
-                                        <td className="px-5 py-4 text-center">
-                                            <span className={`text-xs px-2.5 py-1 rounded-full font-medium
-                        ${DURUM_STYLE[ilan.durum] || 'bg-gray-100 text-gray-600'}`}>
-                                                {ilan.durum}
-                                            </span>
-                                        </td>
-                                        <td className="px-5 py-4 text-center">
-                                            <span className="font-semibold text-gray-700">
-                                                {ilan.teklifler?.length || 0}
-                                            </span>
-                                        </td>
-                                        <td className="px-5 py-4">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <Link to={`/ilanlar/${ilan.id}`}
-                                                    className="text-xs text-cargo-500 font-medium px-3 py-1.5
-                            border border-cargo-200 rounded-lg hover:bg-cargo-50 transition-colors">
-                                                    Görüntüle
-                                                </Link>
-                                                <button onClick={() => handleSil(ilan.id)}
-                                                    className="text-xs text-red-500 font-medium px-3 py-1.5
-                            border border-red-200 rounded-lg hover:bg-red-50 transition-colors">
-                                                    Sil
-                                                </button>
-                                            </div>
-                                        </td>
+                        <div className="overflow-x-auto">
+                            <table className="w-full min-w-[44rem] text-sm">
+                                <thead>
+                                    <tr className="bg-slate-100">
+                                        <th scope="col" className="px-5 py-3 text-left text-sm font-semibold text-slate-900">
+                                            Başlık
+                                        </th>
+                                        <th scope="col" className="px-5 py-3 text-left text-sm font-semibold text-slate-900">
+                                            Güzergâh
+                                        </th>
+                                        <th scope="col" className="px-5 py-3 text-center text-sm font-semibold text-slate-900">
+                                            Durum
+                                        </th>
+                                        <th scope="col" className="px-5 py-3 text-center text-sm font-semibold text-slate-900">
+                                            Teklif
+                                        </th>
+                                        <th scope="col" className="px-5 py-3 text-right text-sm font-semibold text-slate-900">
+                                            İşlem
+                                        </th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+
+                                <tbody>
+                                    {ilanlar.map((ilan) => (
+                                        <tr
+                                            key={ilan.id}
+                                            className="border-t border-slate-200 transition-colors hover:bg-slate-100"
+                                        >
+                                            <td className="px-5 py-4">
+                                                <Link
+                                                    to={`/ilanlar/${ilan.id}`}
+                                                    className="text-base font-semibold text-slate-950 underline-offset-4 hover:underline"
+                                                >
+                                                    {ilan.baslik}
+                                                </Link>
+                                                <p className="mt-0.5 text-sm text-slate-700">
+                                                    {ilan.yuk_turu} · {ilan.tonaj}t
+                                                </p>
+                                            </td>
+
+                                            <td className="px-5 py-4 text-sm text-slate-700">
+                                                {ilan.cikis_sehri} → {ilan.varis_sehri}
+                                            </td>
+
+                                            <td className="px-5 py-4 text-center">
+                                                <span className={`inline-block whitespace-nowrap rounded px-2 py-1 text-sm font-medium ${
+                                                    DURUM_STYLE[ilan.durum] || 'bg-slate-100 text-slate-700'
+                                                }`}>
+                                                    {DURUM_LABEL[ilan.durum] || ilan.durum}
+                                                </span>
+                                            </td>
+
+                                            <td className="px-5 py-4 text-center">
+                                                <span className="font-semibold text-slate-700">
+                                                    {ilan.teklifler?.length || 0}
+                                                </span>
+                                            </td>
+
+                                            <td className="px-5 py-4">
+                                                <div className="flex items-center justify-end gap-2">
+                                                    <Link
+                                                        to={`/ilanlar/${ilan.id}`}
+                                                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-100"
+                                                    >
+                                                        Görüntüle
+                                                    </Link>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSil(ilan.id)}
+                                                        className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-100"
+                                                    >
+                                                        Sil
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     )}
-                </div>
-            </div>
+                </section>
+            </main>
         </div>
     );
 }

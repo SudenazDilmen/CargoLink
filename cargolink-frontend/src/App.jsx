@@ -10,13 +10,14 @@ import IlanOlusturPage from './pages/IlanOlusturPage';
 import IsverenDashboard from './pages/IsverenDashboard';
 import TasiyiciDashboard from './pages/TasiyiciDashboard';
 import ProfilPage from './pages/ProfilPage';
+import AnaSayfa from './pages/AnaSayfa';
 
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Navigate to="/ilanlar" replace />} />
+          <Route path="/" element={<AnaSayfa />} />
           <Route path="/giris" element={<GirisPage />} />
           <Route path="/kayit" element={<KayitPage />} />
           <Route path="/ilanlar" element={<IlanlarPage />} />

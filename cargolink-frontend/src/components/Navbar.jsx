@@ -16,7 +16,7 @@ export default function Navbar() {
 
     const isverenLinks = [
         { to: '/ilanlar', label: 'Tüm İlanlar' },
-        { to: '/ilanlar/olustur', label: '+ İlan Oluştur' },
+        { to: '/ilanlar/olustur', label: ' İlan Oluştur' },
         { to: '/isveren', label: 'Panelim' },
     ];
 
@@ -33,7 +33,6 @@ export default function Navbar() {
         navigate('/giris');
     };
 
-    // ad + soyad backend'den ayrı geliyor
     const tamAd = kullaniciTamAd || `${kullanici?.ad || ''} ${kullanici?.soyad || ''}`.trim();
     const ilkHarf = tamAd?.[0]?.toUpperCase() || '?';
 
@@ -42,11 +41,11 @@ export default function Navbar() {
             <div className="max-w-7xl mx-auto px-4">
                 <div className="flex items-center justify-between h-14">
 
-                    <Link to="/ilanlar" className="flex items-center gap-2">
-                        <div className="w-7 h-7 bg-cargo-300 rounded-lg flex items-center justify-center">
+                    <Link to="/" className="flex items-center gap-2">
+                        <div className="w-7 h-7 bg-slate-800 rounded-lg flex items-center justify-center">
                             <span className="text-white text-xs font-bold">CL</span>
                         </div>
-                        <span className="font-baloo font-bold text-cargo-400 text-xl">CargoLink</span>
+                        <span className="font-baloo font-bold text-slate-800 text-xl">CargoLink</span>
                     </Link>
 
                     <div className="hidden md:flex items-center gap-6">
@@ -63,14 +62,14 @@ export default function Navbar() {
                             <BildirimZili />
                             <div className="relative">
                                 <button onClick={() => setMenuAcik(!menuAcik)}
-                                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-cargo-50 transition-colors">
-                                    <div className="w-7 h-7 bg-cargo-200 rounded-full flex items-center justify-center">
-                                        <span className="text-cargo-700 text-xs font-bold">{ilkHarf}</span>
+                                    className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-slate-100 transition-colors">
+                                    <div className="w-7 h-7 bg-slate-200 rounded-full flex items-center justify-center">
+                                        <span className="text-slate-800 text-xs font-bold">{ilkHarf}</span>
                                     </div>
                                     <div className="hidden md:block text-left">
                                         <p className="text-xs font-semibold text-gray-800 leading-tight">{tamAd}</p>
                                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium
-                        ${kullanici.rol === 'isveren' ? 'bg-cargo-100 text-cargo-700' : 'bg-blue-100 text-blue-700'}`}>
+                        ${kullanici.rol === 'isveren' ? 'bg-slate-100 text-slate-900' : 'bg-blue-100 text-blue-700'}`}>
                                             {kullanici.rol === 'isveren' ? 'İşveren' : 'Taşıyıcı'}
                                         </span>
                                     </div>
@@ -82,7 +81,7 @@ export default function Navbar() {
                                 {menuAcik && (
                                     <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-2xl shadow-lg border border-gray-100 py-2 z-50">
                                         <Link to="/profil" onClick={() => setMenuAcik(false)}
-                                            className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-cargo-50">
+                                            className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-slate-100">
                                             👤 Profilim
                                         </Link>
                                         <hr className="my-1 border-gray-100" />

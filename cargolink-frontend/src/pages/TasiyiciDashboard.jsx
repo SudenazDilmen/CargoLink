@@ -6,9 +6,9 @@ import UygunIlanlar from '../components/UygunIlanlar';
 import api from '../api/axios';
 
 const DURUM = {
-    beklemede: { label: 'Beklemede', style: 'bg-yellow-100 text-yellow-700' },
-    kabul_edildi: { label: 'Kabul Edildi', style: 'bg-cargo-100 text-cargo-700' },
-    reddedildi: { label: 'Reddedildi', style: 'bg-red-100 text-red-600' },
+    beklemede: { label: 'Beklemede', style: 'bg-amber-50 text-amber-800' },
+    kabul_edildi: { label: 'Kabul Edildi', style: 'bg-blue-50 text-slate-950' },
+    reddedildi: { label: 'Reddedildi', style: 'bg-red-50 text-red-700' },
 };
 
 export default function TasiyiciDashboard() {
@@ -32,96 +32,143 @@ export default function TasiyiciDashboard() {
                 setYukleniyor(false);
             }
         };
+
         getTeklifler();
     }, []);
 
+    const kabulSayisi = teklifler.filter((t) => t.durum === 'kabul_edildi').length;
+
     const stats = [
-        { label: 'Toplam', value: teklifler.length, color: 'text-gray-800' },
-        { label: 'Beklemede', value: teklifler.filter(t => t.durum === 'beklemede').length, color: 'text-yellow-600' },
-        { label: 'Kabul', value: teklifler.filter(t => t.durum === 'kabul_edildi').length, color: 'text-cargo-600' },
-        { label: 'Red', value: teklifler.filter(t => t.durum === 'reddedildi').length, color: 'text-red-500' },
+        {
+            label: 'Toplam',
+            value: teklifler.length,
+            color: 'text-slate-950',
+        },
+        {
+            label: 'Beklemede',
+            value: teklifler.filter((t) => t.durum === 'beklemede').length,
+            color: 'text-amber-800',
+        },
+        {
+            label: 'Kabul',
+            value: kabulSayisi,
+            color: 'text-slate-950',
+        },
+        {
+            label: 'Red',
+            value: teklifler.filter((t) => t.durum === 'reddedildi').length,
+            color: 'text-red-700',
+        },
     ];
 
     return (
-        <div className="min-h-screen bg-cargo-50">
+        <div className="min-h-screen bg-slate-50">
             <Navbar />
-            <div className="max-w-6xl mx-auto px-4 py-8">
 
-                <div className="rounded-2xl p-6 mb-6 shadow-sm text-white"
-                    style={{ background: 'linear-gradient(135deg, #adc69b 0%, #6e9057 100%)' }}>
-                    <h1 className="font-baloo font-bold text-2xl mb-1">
+            <div className="mx-auto max-w-6xl px-4 py-8">
+                <div className="mb-6 rounded-2xl bg-gradient-to-r from-slate-950 to-slate-900 p-6 text-white shadow-sm">
+                    <h1 className="mb-1 font-baloo text-2xl font-bold">
                         Hoş geldin, {tamAd || kullanici?.email}! 🚛
                     </h1>
-                    <p className="text-white/80 text-sm">
-                        {teklifler.filter(t => t.durum === 'kabul_edildi').length} kabul edilmiş işiniz var.
+                    <p className="text-sm text-slate-200">
+                        {kabulSayisi} kabul edilmiş işiniz var.
                     </p>
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
                     {stats.map(({ label, value, color }) => (
-                        <div key={label} className="bg-white rounded-2xl p-5 text-center border border-gray-100 shadow-sm">
-                            <div className={`font-baloo font-bold text-3xl ${color} mb-1`}>{value}</div>
-                            <div className="text-xs text-gray-400">{label}</div>
+                        <div
+                            key={label}
+                            className="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm"
+                        >
+                            <div className={`mb-1 font-baloo text-3xl font-bold ${color}`}>
+                                {value}
+                            </div>
+                            <div className="text-xs text-slate-600">{label}</div>
                         </div>
                     ))}
                 </div>
 
                 <UygunIlanlar />
 
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                    <div className="flex items-center justify-between p-5 border-b border-gray-50">
-                        <h2 className="font-baloo font-bold text-lg text-gray-800">Tekliflerim</h2>
-                        <Link to="/ilanlar"
-                            className="text-sm text-cargo-500 border border-cargo-200 px-4 py-1.5
-                rounded-xl hover:bg-cargo-50 font-medium transition-colors">
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <div className="flex items-center justify-between border-b border-slate-200 p-5">
+                        <h2 className="font-baloo text-lg font-bold text-slate-950">
+                            Tekliflerim
+                        </h2>
+
+                        <Link
+                            to="/ilanlar"
+                            className="rounded-xl border border-slate-300 px-4 py-1.5 text-sm font-medium text-slate-950 transition-colors hover:bg-slate-100"
+                        >
                             İlanları Gör
                         </Link>
                     </div>
 
                     {yukleniyor ? (
                         <div className="flex justify-center py-16">
-                            <div className="w-8 h-8 border-4 border-cargo-300 border-t-transparent rounded-full animate-spin" />
+                            <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-800 border-t-transparent" />
                         </div>
                     ) : teklifler.length === 0 ? (
                         <div className="py-16 text-center">
-                            <div className="text-4xl mb-3">📋</div>
-                            <p className="font-baloo font-bold text-gray-600">Henüz teklif vermediniz</p>
-                            <Link to="/ilanlar"
-                                className="inline-block mt-3 text-cargo-500 text-sm font-medium hover:underline">
+                            <div className="mb-3 text-4xl">📋</div>
+                            <p className="font-baloo font-bold text-slate-700">
+                                Henüz teklif vermediniz
+                            </p>
+                            <Link
+                                to="/ilanlar"
+                                className="mt-3 inline-block text-sm font-medium text-slate-950 hover:underline"
+                            >
                                 İlanları inceleyin →
                             </Link>
                         </div>
                     ) : (
-                        <div className="divide-y divide-gray-50">
+                        <div className="divide-y divide-slate-100">
                             {teklifler.map((t) => (
-                                <Link key={t.id} to={`/ilanlar/${t.ilan_id}`}
-                                    className="flex items-center justify-between p-5 hover:bg-cargo-50/60 transition-colors group">
-                                    <div className="flex-1 min-w-0">
-                                        <span className="text-sm font-semibold text-gray-800 group-hover:text-cargo-500 transition-colors">
+                                <Link
+                                    key={t.id}
+                                    to={`/ilanlar/${t.ilan_id}`}
+                                    className="group flex items-center justify-between p-5 transition-colors hover:bg-slate-50"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <span className="text-sm font-semibold text-slate-950 transition-colors group-hover:text-slate-700">
                                             {t.ilan?.baslik || `İlan #${t.ilan_id}`}
                                         </span>
-                                        <p className="text-xs text-gray-400 mt-0.5">
+
+                                        <p className="mt-0.5 text-xs text-slate-600">
                                             {t.ilan?.cikis_sehri} → {t.ilan?.varis_sehri}
                                         </p>
+
                                         {t.mesaj && (
-                                            <p className="text-xs text-gray-500 mt-1 italic">"{t.mesaj}"</p>
+                                            <p className="mt-1 text-xs italic text-slate-600">
+                                                "{t.mesaj}"
+                                            </p>
                                         )}
+
                                         {t.durum === 'beklemede' && t.ilan?.durum === 'aktif' && (
-                                            <p className="text-xs text-cargo-500 mt-1 font-medium">✏️ Güncellemek için tıkla</p>
+                                            <p className="mt-1 text-xs font-medium text-slate-700">
+                                                ✏️ Güncellemek için tıkla
+                                            </p>
                                         )}
                                     </div>
-                                    <div className="flex items-center gap-4 flex-shrink-0 ml-4">
+
+                                    <div className="ml-4 flex flex-shrink-0 items-center gap-4">
                                         <div className="text-right">
-                                            <p className="font-baloo font-bold text-cargo-500">
+                                            <p className="font-baloo font-bold text-slate-950">
                                                 ₺{Number(t.teklif_fiyat).toLocaleString('tr-TR')}
                                             </p>
-                                            <p className="text-xs text-gray-400">Teklifim</p>
+                                            <p className="text-xs text-slate-600">Teklifim</p>
                                         </div>
-                                        <span className={`text-xs px-2.5 py-1.5 rounded-full font-medium
-                      ${DURUM[t.durum]?.style || 'bg-gray-100 text-gray-600'}`}>
+
+                                        <span className={`rounded-full px-2.5 py-1.5 text-xs font-medium ${
+                                            DURUM[t.durum]?.style || 'bg-slate-100 text-slate-700'
+                                        }`}>
                                             {DURUM[t.durum]?.label || t.durum}
                                         </span>
-                                        <span className="text-gray-300 group-hover:text-cargo-400 transition-colors">›</span>
+
+                                        <span className="text-slate-400 transition-colors group-hover:text-slate-800">
+                                            ›
+                                        </span>
                                     </div>
                                 </Link>
                             ))}

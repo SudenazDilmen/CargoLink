@@ -32,10 +32,12 @@ export default function GirisPage() {
             {/* SOL PANEL */}
             <div className="relative flex flex-col justify-center w-full md:w-2/5 bg-white px-12 py-10">
                 <div className="absolute top-6 left-8 flex items-center gap-2">
-                    <div className="w-8 h-8 bg-cargo-300 rounded-lg flex items-center justify-center">
-                        <span className="text-white font-bold text-xs">CL</span>
-                    </div>
-                    <span className="text-cargo-400 font-baloo font-bold text-2xl">CargoLink</span>
+                    <Link to="/" className="absolute top-6 left-8 flex items-center gap-2">
+                        <div className="w-8 h-8 bg-cargo-300 rounded-lg flex items-center justify-center">
+                            <span className="text-white font-bold text-xs">CL</span>
+                        </div>
+                        <span className="text-cargo-400 font-baloo font-bold text-2xl">CargoLink</span>
+                    </Link>
                 </div>
 
                 <p className="font-baloo text-gray-400 italic text-base mb-1">Yola bizimle çıkın</p>
@@ -104,11 +106,18 @@ export default function GirisPage() {
             </div>
 
             {/* SAĞ PANEL */}
-            <div className="hidden md:flex flex-col justify-between flex-1 relative overflow-hidden"
-                style={{ background: 'linear-gradient(135deg, #adc69b 0%, #6e9057 50%, #3f5430 100%)' }}>
+            <div className="hidden md:block flex-1 relative overflow-y-auto overflow-x-hidden"
+                style={{ background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 50%, #020617 100%)' }}>
                 <div className="absolute top-[-80px] right-[-80px] w-80 h-80 bg-white/10 rounded-full" />
                 <div className="absolute bottom-[-60px] left-[-60px] w-64 h-64 bg-white/10 rounded-full" />
-
+                <section className="min-h-full flex flex-col justify-between relative">
+                    <video src=
+                        "/cargolink-hero.mp4"
+                        autoPlay
+                        muted
+                        loop
+                        className="absolute inset-0 z-0 h-full w-full object-cover"
+                        />
                 <div className="relative z-10 pt-16 px-12">
                     <h3 className="font-baloo text-white/80 text-xl font-medium">Yüklerinizi güvenle taşıyacak</h3>
                     <h2 className="font-baloo text-white text-4xl font-bold mt-1">"TIRLARI BULUN"</h2>
@@ -129,6 +138,18 @@ export default function GirisPage() {
                         </div>
                     ))}
                 </div>
+                </section>
+                <section className="relative z-10 min-h-full px-12 py-16 text-white bg-cover bg-top bg-no-repeat" style={{ backgroundImage: "url('/cargolink-road.png')" }}>
+                    <h2 className="font-baloo text-3xl font-bold">
+                        CargoLink nasıl çalışır?
+                    </h2>
+
+                    <ol className="mt-6 list-decimal space-y-4 pl-6">
+                        <li>Yük gönderen, güzergâh ve yük bilgileriyle ilan oluşturur.</li>
+                        <li>Taşıyıcı, uygun ilanı inceleyip teklif verir.</li>
+                        <li>İlan sahibi teklifleri karşılaştırıp taşıyıcıyı seçer.</li>
+                    </ol>
+                </section>
             </div>
         </div>
     );

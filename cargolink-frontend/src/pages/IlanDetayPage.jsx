@@ -4,29 +4,39 @@ import { useForm } from 'react-hook-form';
 import { useAuth } from '../context/AuthContext';
 import { ilanDetayAPI, ilanTamamlaAPI } from '../api/ilanlar.api';
 import {
-    teklifVerAPI, teklifGuncelleAPI, ilanTeklifleriAPI,
-    benimTekliflerimAPI, teklifKabulAPI, teklifRedAPI,
+    teklifVerAPI,
+    teklifGuncelleAPI,
+    ilanTeklifleriAPI,
+    benimTekliflerimAPI,
+    teklifKabulAPI,
+    teklifRedAPI,
 } from '../api/teklifler.api';
-import { benimDegerlendirmemAPI, degerlendirmeOlusturAPI } from '../api/degerlendirmeler.api';
+import {
+    benimDegerlendirmemAPI,
+    degerlendirmeOlusturAPI,
+} from '../api/degerlendirmeler.api';
 import Navbar from '../components/Navbar';
 import OnerilenTasiyicilar from '../components/OnerilenTasiyicilar';
 import IlanSohbeti from '../components/IlanSohbeti';
 import OdemeKarti from '../components/OdemeKarti';
 
 const DURUM_STYLE = {
-    aktif: 'bg-cargo-100 text-cargo-700',
+    aktif: 'bg-blue-50 text-slate-950',
     eslesme: 'bg-blue-100 text-blue-700',
     tamamlandi: 'bg-purple-100 text-purple-700',
     iptal: 'bg-red-100 text-red-700',
 };
 
 const DURUM_LABEL = {
-    aktif: 'Aktif', eslesme: 'Eşleşti', tamamlandi: 'Tamamlandı', iptal: 'İptal',
+    aktif: 'Aktif',
+    eslesme: 'Eşleşti',
+    tamamlandi: 'Tamamlandı',
+    iptal: 'İptal',
 };
 
 const TEKLIF_DURUM = {
     beklemede: { label: 'Beklemede', style: 'bg-yellow-100 text-yellow-700' },
-    kabul_edildi: { label: 'Kabul Edildi', style: 'bg-cargo-100 text-cargo-700' },
+    kabul_edildi: { label: 'Kabul Edildi', style: 'bg-slate-100 text-slate-900' },
     reddedildi: { label: 'Reddedildi', style: 'bg-red-100 text-red-600' },
 };
 
@@ -41,8 +51,8 @@ export default function IlanDetayPage() {
 
     const [ilan, setIlan] = useState(null);
     const [yukleniyor, setYukleniyor] = useState(true);
-    const [teklifler, setTeklifler] = useState([]);              // ilan sahibi için
-    const [benimTeklifim, setBenimTeklifim] = useState(null);    // taşıyıcı için
+    const [teklifler, setTeklifler] = useState([]);
+    const [benimTeklifim, setBenimTeklifim] = useState(null);
     const [benimDegerlendirmem, setBenimDegerlendirmem] = useState(null);
     const [teklifModal, setTeklifModal] = useState(false);
     const [degerModal, setDegerModal] = useState(false);
@@ -60,6 +70,7 @@ export default function IlanDetayPage() {
 
     const yukle = useCallback(async () => {
         let veri;
+
         try {
             const res = await ilanDetayAPI(id);
             veri = res.data.veri;
@@ -71,8 +82,8 @@ export default function IlanDetayPage() {
             return;
         }
 
-        // İlana bağlı ikincil veriler: biri başarısız olsa bile sayfa açık kalsın
         const sahibi = kullanici?.id === veri.isveren_id;
+
         try {
             if (sahibi) {
                 const r = await ilanTeklifleriAPI(id);
@@ -83,7 +94,9 @@ export default function IlanDetayPage() {
 
             if (kullanici?.rol === 'tasiyici') {
                 const r = await benimTekliflerimAPI();
-                setBenimTeklifim((r.data.veri || []).find((t) => t.ilan_id === id) || null);
+                setBenimTeklifim(
+                    (r.data.veri || []).find((t) => t.ilan_id === id) || null
+                );
             } else {
                 setBenimTeklifim(null);
             }
@@ -101,25 +114,32 @@ export default function IlanDetayPage() {
         }
     }, [id, kullanici]);
 
-    useEffect(() => { yukle(); }, [yukle]);
+    useEffect(() => {
+        yukle();
+    }, [yukle]);
 
-    // ---- Taşıyıcı: teklif ver / güncelle ----
     const teklifModalAc = () => {
         reset({
             teklif_fiyat: benimTeklifim ? Number(benimTeklifim.teklif_fiyat) : '',
-            tahmini_sure: benimTeklifim && benimTeklifim.tahmini_sure !== 'Belirtilmedi' ? benimTeklifim.tahmini_sure : '',
+            tahmini_sure:
+                benimTeklifim && benimTeklifim.tahmini_sure !== 'Belirtilmedi'
+                    ? benimTeklifim.tahmini_sure
+                    : '',
             mesaj: benimTeklifim?.mesaj || '',
         });
+
         setTeklifModal(true);
     };
 
     const handleTeklifGonder = async (data) => {
         setGonderiliyor(true);
+
         const govde = {
             teklif_fiyat: Number(data.teklif_fiyat),
             tahmini_sure: data.tahmini_sure,
             mesaj: data.mesaj,
         };
+
         try {
             if (benimTeklifim) {
                 await teklifGuncelleAPI(benimTeklifim.id, govde);
@@ -128,6 +148,7 @@ export default function IlanDetayPage() {
                 await teklifVerAPI({ ilan_id: id, ...govde });
                 bildir('success', 'Teklifiniz gönderildi!');
             }
+
             setTeklifModal(false);
             await yukle();
         } catch (err) {
@@ -137,9 +158,11 @@ export default function IlanDetayPage() {
         }
     };
 
-    // ---- İşveren: kabul / red / tamamla ----
     const handleKabul = async (teklifId) => {
-        if (!window.confirm('Bu teklifi kabul etmek istiyor musunuz? Diğer bekleyen teklifler otomatik reddedilecek.')) return;
+        if (!window.confirm(
+            'Bu teklifi kabul etmek istiyor musunuz? Diğer bekleyen teklifler otomatik reddedilecek.'
+        )) return;
+
         try {
             await teklifKabulAPI(teklifId);
             bildir('success', 'Teklif kabul edildi!');
@@ -161,6 +184,7 @@ export default function IlanDetayPage() {
 
     const handleTamamla = async () => {
         if (!window.confirm('İşi tamamlandı olarak işaretlemek istiyor musunuz?')) return;
+
         try {
             await ilanTamamlaAPI(id);
             bildir('success', 'İş tamamlandı. Şimdi taşıyıcıyı değerlendirebilirsiniz.');
@@ -170,7 +194,6 @@ export default function IlanDetayPage() {
         }
     };
 
-    // ---- Değerlendirme ----
     const degerModalAc = () => {
         setPuan(0);
         resetDeger({ yorum: '' });
@@ -182,7 +205,9 @@ export default function IlanDetayPage() {
             bildir('error', 'Lütfen 1-5 arasında bir puan seçin.');
             return;
         }
+
         setGonderiliyor(true);
+
         try {
             await degerlendirmeOlusturAPI({ ilan_id: id, puan, yorum: data.yorum });
             setDegerModal(false);
@@ -197,10 +222,10 @@ export default function IlanDetayPage() {
 
     if (yukleniyor) {
         return (
-            <div className="min-h-screen bg-cargo-50">
+            <div className="min-h-screen bg-slate-50">
                 <Navbar />
-                <div className="flex justify-center items-center py-32">
-                    <div className="w-10 h-10 border-4 border-cargo-300 border-t-transparent rounded-full animate-spin" />
+                <div className="flex items-center justify-center py-32">
+                    <div className="h-10 w-10 animate-spin rounded-full border-4 border-slate-600 border-t-transparent" />
                 </div>
             </div>
         );
@@ -208,9 +233,9 @@ export default function IlanDetayPage() {
 
     if (!ilan) {
         return (
-            <div className="min-h-screen bg-cargo-50">
+            <div className="min-h-screen bg-slate-50">
                 <Navbar />
-                <div className="text-center py-20 text-gray-500">İlan bulunamadı.</div>
+                <div className="py-20 text-center text-slate-600">İlan bulunamadı.</div>
             </div>
         );
     }
@@ -221,68 +246,72 @@ export default function IlanDetayPage() {
     const isverenAd = ilan.isveren ? `${ilan.isveren.ad} ${ilan.isveren.soyad}` : '—';
     const kabulEdilen = teklifler.find((t) => t.durum === 'kabul_edildi');
 
-    // Değerlendirme yapabilecek taraf: ilan sahibi veya kabul edilen taşıyıcı
     const degerlendirebilir =
         durum === 'tamamlandi' &&
         (benimIlanim || benimTeklifim?.durum === 'kabul_edildi');
     const karsiTaraf = benimIlanim ? 'Taşıyıcıyı' : 'İşvereni';
 
     return (
-        <div className="min-h-screen bg-cargo-50">
+        <div className="min-h-screen bg-slate-50">
             <Navbar />
 
             {mesaj && (
-                <div className={`fixed top-20 right-4 z-50 px-5 py-3 rounded-2xl shadow-lg text-sm font-medium
-          ${mesaj.type === 'success' ? 'bg-cargo-400 text-white' : 'bg-red-500 text-white'}`}>
+                <div className={`fixed right-4 top-20 z-50 rounded-2xl px-5 py-3 text-sm font-medium text-white shadow-lg ${
+                    mesaj.type === 'success' ? 'bg-slate-900' : 'bg-red-500'
+                }`}>
                     {mesaj.text}
                 </div>
             )}
 
-            <div className="max-w-6xl mx-auto px-4 py-8">
-                <Link to="/ilanlar"
-                    className="inline-flex items-center gap-1 text-sm text-cargo-500 hover:text-cargo-600 mb-5 font-medium">
+            <div className="mx-auto max-w-6xl px-4 py-8">
+                <Link
+                    to="/ilanlar"
+                    className="mb-5 inline-flex items-center gap-1 text-sm font-medium text-slate-700 hover:text-slate-950 hover:underline"
+                >
                     ← İlanlara Dön
                 </Link>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-                    {/* Sol */}
-                    <div className="lg:col-span-2 space-y-5">
-                        <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-                            <div className="flex items-start justify-between gap-3 mb-5">
-                                <h1 className="font-baloo font-bold text-xl text-gray-900">{ilan.baslik}</h1>
-                                <span className={`text-xs font-medium px-3 py-1.5 rounded-full flex-shrink-0 ${DURUM_STYLE[durum] || 'bg-gray-100 text-gray-600'}`}>
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                    <div className="space-y-5 lg:col-span-2">
+                        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                            <div className="mb-5 flex items-start justify-between gap-3">
+                                <h1 className="font-baloo text-xl font-bold text-gray-900">
+                                    {ilan.baslik}
+                                </h1>
+                                <span className={`flex-shrink-0 rounded-full px-3 py-1.5 text-xs font-medium ${
+                                    DURUM_STYLE[durum] || 'bg-gray-100 text-gray-600'
+                                }`}>
                                     {DURUM_LABEL[durum] || ilan.durum}
                                 </span>
                             </div>
 
-                            {/* Güzergah */}
-                            <div className="flex items-center gap-4 bg-cargo-50 rounded-2xl p-5 mb-5">
+                            <div className="mb-5 flex items-center gap-4 rounded-2xl bg-slate-50 p-5">
                                 <div className="flex-1 text-center">
-                                    <div className="w-8 h-8 bg-cargo-300 rounded-full flex items-center justify-center mx-auto mb-2">
-                                        <span className="text-white text-xs">📍</span>
+                                    <div className="mx-auto mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-slate-950">
+                                        <span className="text-xs text-white">📍</span>
                                     </div>
-                                    <p className="text-xs text-cargo-400 mb-0.5">Çıkış</p>
+                                    <p className="mb-0.5 text-xs text-slate-600">Çıkış</p>
                                     <p className="font-baloo font-bold text-gray-800">{ilan.cikis_sehri}</p>
                                 </div>
-                                <div className="text-cargo-300 text-2xl font-bold">→</div>
+
+                                <div className="text-2xl font-bold text-slate-500">→</div>
+
                                 <div className="flex-1 text-center">
-                                    <div className="w-8 h-8 bg-cargo-400 rounded-full flex items-center justify-center mx-auto mb-2">
-                                        <span className="text-white text-xs">🏁</span>
+                                    <div className="mx-auto mb-2 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900">
+                                        <span className="text-xs text-white">🏁</span>
                                     </div>
-                                    <p className="text-xs text-cargo-400 mb-0.5">Varış</p>
+                                    <p className="mb-0.5 text-xs text-slate-600">Varış</p>
                                     <p className="font-baloo font-bold text-gray-800">{ilan.varis_sehri}</p>
                                 </div>
                             </div>
 
                             {ilan.rota && ilan.rota.mesafe_km > 0 && (
-                                <p className="text-xs text-gray-500 text-center -mt-2 mb-5">
+                                <p className="-mt-2 mb-5 text-center text-xs text-slate-600">
                                     📏 Yaklaşık {ilan.rota.mesafe_km.toLocaleString('tr-TR')} km · ≈ {String(ilan.rota.sure_saat).replace('.', ',')} saat yolculuk
                                 </p>
                             )}
 
-                            {/* Bilgiler */}
-                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-5">
+                            <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3">
                                 {[
                                     { label: 'Yük Türü', value: ilan.yuk_turu, icon: '📦' },
                                     { label: 'Tonaj', value: `${ilan.tonaj} ton`, icon: '⚖️' },
@@ -291,81 +320,104 @@ export default function IlanDetayPage() {
                                     { label: 'Bütçe', value: ilan.beklenen_fiyat ? tl(ilan.beklenen_fiyat) : 'Belirtilmemiş', icon: '💰' },
                                     { label: 'Acil', value: ilan.acil_mi ? '🚨 Evet' : 'Hayır', icon: '⚡' },
                                 ].map(({ label, value, icon }) => (
-                                    <div key={label} className="bg-cargo-50 rounded-xl p-3">
-                                        <p className="text-xs text-gray-400 mb-1">{icon} {label}</p>
+                                    <div key={label} className="rounded-xl bg-slate-50 p-3">
+                                        <p className="mb-1 text-xs text-slate-600">{icon} {label}</p>
                                         <p className="text-sm font-semibold text-gray-800">{value}</p>
                                     </div>
                                 ))}
                             </div>
 
                             {ilan.aciklama && (
-                                <div className="bg-gray-50 rounded-xl p-4">
-                                    <p className="text-xs text-gray-400 mb-1 font-medium">Açıklama</p>
-                                    <p className="text-sm text-gray-700 leading-relaxed">{ilan.aciklama}</p>
+                                <div className="rounded-xl bg-gray-50 p-4">
+                                    <p className="mb-1 text-xs font-medium text-slate-600">Açıklama</p>
+                                    <p className="text-sm leading-relaxed text-gray-700">{ilan.aciklama}</p>
                                 </div>
                             )}
 
                             {ilan.esya_ozelligi && (
-                                <div className="bg-gray-50 rounded-xl p-4 mt-3">
-                                    <p className="text-xs text-gray-400 mb-1 font-medium">Eşya Özelliği</p>
+                                <div className="mt-3 rounded-xl bg-gray-50 p-4">
+                                    <p className="mb-1 text-xs font-medium text-slate-600">Eşya Özelliği</p>
                                     <p className="text-sm text-gray-700">{ilan.esya_ozelligi}</p>
                                 </div>
                             )}
                         </div>
 
-                        {/* Teklifler — sadece ilan sahibi görür */}
                         {benimIlanim && (
-                            <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
-                                <h2 className="font-baloo font-bold text-lg text-gray-800 mb-4">
+                            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                                <h2 className="mb-4 font-baloo text-lg font-bold text-gray-800">
                                     Gelen Teklifler ({teklifler.length})
                                 </h2>
+
                                 {teklifler.length === 0 ? (
-                                    <p className="text-sm text-gray-400 text-center py-6">Henüz teklif gelmedi.</p>
+                                    <p className="py-6 text-center text-sm text-slate-600">Henüz teklif gelmedi.</p>
                                 ) : (
                                     <div className="space-y-3">
                                         {teklifler.map((t) => {
                                             const profil = t.tasiyici?.tasiyici_profil;
                                             const puanDeger = profil ? Number(profil.ortalama_puan) : 0;
                                             const durumBilgi = TEKLIF_DURUM[t.durum];
+
                                             return (
-                                                <div key={t.id}
-                                                    className="flex items-center justify-between gap-3 p-4 bg-cargo-50 border border-cargo-100 rounded-xl">
+                                                <div
+                                                    key={t.id}
+                                                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
+                                                >
                                                     <div className="min-w-0">
                                                         <p className="text-sm font-semibold text-gray-800">
                                                             {t.tasiyici ? `${t.tasiyici.ad} ${t.tasiyici.soyad}` : 'Taşıyıcı'}
                                                             {puanDeger > 0 && (
-                                                                <span className="ml-2 text-xs font-medium text-yellow-600">⭐ {puanDeger.toFixed(1)}</span>
+                                                                <span className="ml-2 text-xs font-medium text-yellow-600">
+                                                                    ⭐ {puanDeger.toFixed(1)}
+                                                                </span>
                                                             )}
                                                         </p>
+
                                                         {profil && (
-                                                            <p className="text-xs text-gray-500 mt-0.5">
+                                                            <p className="mt-0.5 text-xs text-slate-600">
                                                                 🚛 {String(profil.arac_turu).replace('_', ' ')} · {Number(profil.kapasite_ton)} ton
                                                                 {profil.deneyim_yili > 0 && ` · ${profil.deneyim_yili} yıl deneyim`}
                                                             </p>
                                                         )}
+
                                                         {t.tahmini_sure && t.tahmini_sure !== 'Belirtilmedi' && (
-                                                            <p className="text-xs text-gray-500 mt-0.5">⏱️ {t.tahmini_sure}</p>
+                                                            <p className="mt-0.5 text-xs text-slate-600">⏱️ {t.tahmini_sure}</p>
                                                         )}
-                                                        {t.mesaj && <p className="text-xs text-gray-500 mt-0.5 italic">"{t.mesaj}"</p>}
+
+                                                        {t.mesaj && (
+                                                            <p className="mt-0.5 text-xs italic text-slate-600">"{t.mesaj}"</p>
+                                                        )}
+
                                                         {t.fiyat_loglari?.length > 0 && (
-                                                            <p className="text-[11px] text-gray-400 mt-0.5">Fiyat güncellendi (eski: {tl(t.fiyat_loglari[0].eski_fiyat)})</p>
+                                                            <p className="mt-0.5 text-[11px] text-slate-600">
+                                                                Fiyat güncellendi (eski: {tl(t.fiyat_loglari[0].eski_fiyat)})
+                                                            </p>
                                                         )}
                                                     </div>
-                                                    <div className="flex items-center gap-3 flex-shrink-0">
-                                                        <p className="font-baloo font-bold text-cargo-500">{tl(t.teklif_fiyat)}</p>
+
+                                                    <div className="flex flex-shrink-0 items-center gap-3">
+                                                        <p className="font-baloo font-bold text-slate-950">
+                                                            {tl(t.teklif_fiyat)}
+                                                        </p>
+
                                                         {t.durum === 'beklemede' && durum === 'aktif' ? (
                                                             <div className="flex gap-2">
-                                                                <button onClick={() => handleKabul(t.id)}
-                                                                    className="bg-cargo-300 hover:bg-cargo-400 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition-colors">
+                                                                <button
+                                                                    onClick={() => handleKabul(t.id)}
+                                                                    className="rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-slate-700 hover:shadow-md"
+                                                                >
                                                                     Kabul
                                                                 </button>
-                                                                <button onClick={() => handleRed(t.id)}
-                                                                    className="bg-red-100 hover:bg-red-200 text-red-600 text-xs px-3 py-1.5 rounded-lg font-medium transition-colors">
+                                                                <button
+                                                                    onClick={() => handleRed(t.id)}
+                                                                    className="rounded-lg bg-red-100 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-200"
+                                                                >
                                                                     Red
                                                                 </button>
                                                             </div>
                                                         ) : (
-                                                            <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${durumBilgi?.style || 'bg-gray-100 text-gray-600'}`}>
+                                                            <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                                                                durumBilgi?.style || 'bg-gray-100 text-gray-600'
+                                                            }`}>
                                                                 {durumBilgi?.label || t.durum}
                                                             </span>
                                                         )}
@@ -377,114 +429,151 @@ export default function IlanDetayPage() {
                                 )}
                             </div>
                         )}
-                    {(benimIlanim || benimTeklifim?.durum === 'kabul_edildi') && (durum === 'eslesme' || durum === 'tamamlandi') && (
-                        <OdemeKarti ilanId={id} ilanDurum={durum} />
-                    )}
-                    {benimIlanim && teklifler.length > 0 && durum !== 'iptal' && <IlanSohbeti ilanId={id} isverenMi />}
-                    {tasiyiciMi && benimTeklifim && durum !== 'iptal' && <IlanSohbeti ilanId={id} karsiAd={isverenAd} />}
-                    {benimIlanim && durum === 'aktif' && <OnerilenTasiyicilar ilanId={id} />}
+
+                        {(benimIlanim || benimTeklifim?.durum === 'kabul_edildi') &&
+                            (durum === 'eslesme' || durum === 'tamamlandi') && (
+                                <OdemeKarti ilanId={id} ilanDurum={durum} />
+                            )}
+
+                        {benimIlanim && teklifler.length > 0 && durum !== 'iptal' && (
+                            <IlanSohbeti ilanId={id} isverenMi />
+                        )}
+
+                        {tasiyiciMi && benimTeklifim && durum !== 'iptal' && (
+                            <IlanSohbeti ilanId={id} karsiAd={isverenAd} />
+                        )}
+
+                        {benimIlanim && durum === 'aktif' && (
+                            <OnerilenTasiyicilar ilanId={id} />
+                        )}
                     </div>
 
-                    {/* Sağ */}
                     <div className="space-y-4">
-                        <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                            <p className="text-xs text-gray-400 mb-3 font-medium uppercase tracking-wide">İşveren</p>
+                        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                            <p className="mb-3 text-xs font-medium uppercase tracking-wide text-slate-600">
+                                İşveren
+                            </p>
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-cargo-200 rounded-full flex items-center justify-center">
-                                    <span className="text-cargo-700 font-bold text-sm">
+                                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-200">
+                                    <span className="text-sm font-bold text-slate-900">
                                         {ilan.isveren?.ad?.[0]?.toUpperCase()}
                                     </span>
                                 </div>
                                 <div>
                                     <p className="text-sm font-semibold text-gray-800">{isverenAd}</p>
-                                    <p className="text-xs text-gray-400">{ilan.isveren?.telefon}</p>
+                                    <p className="text-xs text-slate-600">{ilan.isveren?.telefon}</p>
                                 </div>
                             </div>
+
                             {!benimIlanim && (
-                                <p className="text-xs text-gray-400 mt-3">{ilan.teklif_sayisi || 0} teklif verildi</p>
+                                <p className="mt-3 text-xs text-slate-600">{ilan.teklif_sayisi || 0} teklif verildi</p>
                             )}
                         </div>
 
-                        {/* Taşıyıcı: teklif durumu / teklif ver */}
                         {tasiyiciMi && benimTeklifim && (
-                            <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                                <div className="flex items-center justify-between mb-2">
-                                    <p className="text-xs text-gray-400 font-medium uppercase tracking-wide">Teklifiniz</p>
-                                    <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${TEKLIF_DURUM[benimTeklifim.durum]?.style || ''}`}>
+                            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                                <div className="mb-2 flex items-center justify-between">
+                                    <p className="text-xs font-medium uppercase tracking-wide text-slate-600">
+                                        Teklifiniz
+                                    </p>
+                                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                                        TEKLIF_DURUM[benimTeklifim.durum]?.style || ''
+                                    }`}>
                                         {TEKLIF_DURUM[benimTeklifim.durum]?.label || benimTeklifim.durum}
                                     </span>
                                 </div>
-                                <p className="font-baloo font-bold text-2xl text-cargo-500">{tl(benimTeklifim.teklif_fiyat)}</p>
+
+                                <p className="font-baloo text-2xl font-bold text-slate-950">
+                                    {tl(benimTeklifim.teklif_fiyat)}
+                                </p>
+
                                 {benimTeklifim.tahmini_sure !== 'Belirtilmedi' && (
-                                    <p className="text-xs text-gray-500 mt-1">⏱️ {benimTeklifim.tahmini_sure}</p>
+                                    <p className="mt-1 text-xs text-slate-600">⏱️ {benimTeklifim.tahmini_sure}</p>
                                 )}
+
                                 {benimTeklifim.durum === 'beklemede' && durum === 'aktif' && (
-                                    <button onClick={teklifModalAc}
-                                        className="w-full mt-3 border-2 border-cargo-200 hover:border-cargo-300 text-cargo-600
-                      py-2 rounded-xl text-sm font-medium transition-colors">
+                                    <button
+                                        onClick={teklifModalAc}
+                                        className="mt-3 w-full rounded-xl border-2 border-slate-300 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-slate-600 hover:bg-slate-100"
+                                    >
                                         ✏️ Teklifi Güncelle
                                     </button>
                                 )}
+
                                 {benimTeklifim.durum === 'kabul_edildi' && (
-                                    <p className="text-xs text-cargo-600 mt-3 font-medium">
-                                        🎉 Tebrikler! İşveren teklifinizi kabul etti.
+                                    <p className="mt-3 text-xs font-medium text-slate-800">
+                                        Tebrikler! İşveren teklifinizi kabul etti.
                                     </p>
                                 )}
                             </div>
                         )}
 
                         {tasiyiciMi && !benimTeklifim && durum === 'aktif' && (
-                            <button onClick={teklifModalAc}
-                                className="w-full bg-cargo-300 hover:bg-cargo-400 text-white font-baloo font-bold
-                  py-3 rounded-xl transition-colors text-base">
+                            <button
+                                onClick={teklifModalAc}
+                                className="w-full rounded-xl bg-slate-950 py-3 font-baloo text-base font-bold text-white transition-colors hover:bg-slate-700 hover:shadow-md"
+                            >
                                 🚛 Teklif Ver
                             </button>
                         )}
 
-                        {/* İşveren: eşleşmiş iş → tamamla */}
                         {benimIlanim && durum === 'eslesme' && (
-                            <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                                <p className="text-xs text-gray-400 mb-2 font-medium uppercase tracking-wide">Eşleşen Taşıyıcı</p>
+                            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-600">
+                                    Eşleşen Taşıyıcı
+                                </p>
+
                                 {kabulEdilen && (
-                                    <p className="text-sm font-semibold text-gray-800 mb-3">
+                                    <p className="mb-3 text-sm font-semibold text-gray-800">
                                         {kabulEdilen.tasiyici?.ad} {kabulEdilen.tasiyici?.soyad} · {tl(kabulEdilen.teklif_fiyat)}
                                     </p>
                                 )}
-                                <button onClick={handleTamamla}
-                                    className="w-full bg-cargo-400 hover:bg-cargo-500 text-white font-baloo font-bold py-2.5 rounded-xl transition-colors">
+
+                                <button
+                                    onClick={handleTamamla}
+                                    className="w-full rounded-xl bg-slate-900 py-2.5 font-baloo font-bold text-white transition-colors hover:bg-slate-700 hover:shadow-md"
+                                >
                                     🏁 İşi Tamamla
                                 </button>
                             </div>
                         )}
 
-                        {/* Değerlendirme */}
-                        {durum === 'tamamlandi' && (benimIlanim || benimTeklifim?.durum === 'kabul_edildi') && (
-                            <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                                <p className="text-xs text-gray-400 mb-2 font-medium uppercase tracking-wide">Değerlendirme</p>
-                                {benimDegerlendirmem ? (
-                                    <div>
-                                        <p className="text-sm text-gray-700">
-                                            {'⭐'.repeat(benimDegerlendirmem.puan)}
-                                            <span className="text-gray-400"> ({benimDegerlendirmem.puan}/5)</span>
-                                        </p>
-                                        {benimDegerlendirmem.yorum && (
-                                            <p className="text-xs text-gray-500 mt-1 italic">"{benimDegerlendirmem.yorum}"</p>
-                                        )}
-                                        <p className="text-xs text-gray-400 mt-2">Bu işi değerlendirdiniz.</p>
-                                    </div>
-                                ) : degerlendirebilir && (
-                                    <button onClick={degerModalAc}
-                                        className="w-full bg-yellow-400 hover:bg-yellow-500 text-white font-baloo font-bold py-2.5 rounded-xl transition-colors">
-                                        ⭐ {karsiTaraf} Değerlendir
-                                    </button>
-                                )}
-                            </div>
-                        )}
+                        {durum === 'tamamlandi' &&
+                            (benimIlanim || benimTeklifim?.durum === 'kabul_edildi') && (
+                                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                                    <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-600">
+                                        Değerlendirme
+                                    </p>
+
+                                    {benimDegerlendirmem ? (
+                                        <div>
+                                            <p className="text-sm text-gray-700">
+                                                {'⭐'.repeat(benimDegerlendirmem.puan)}
+                                                <span className="text-slate-600"> ({benimDegerlendirmem.puan}/5)</span>
+                                            </p>
+                                            {benimDegerlendirmem.yorum && (
+                                                <p className="mt-1 text-xs italic text-slate-600">
+                                                    "{benimDegerlendirmem.yorum}"
+                                                </p>
+                                            )}
+                                            <p className="mt-2 text-xs text-slate-600">Bu işi değerlendirdiniz.</p>
+                                        </div>
+                                    ) : degerlendirebilir && (
+                                        <button
+                                            onClick={degerModalAc}
+                                            className="w-full rounded-xl bg-slate-950 py-2.5 font-baloo font-bold text-white transition-colors hover:bg-slate-700 hover:shadow-md"
+                                        >
+                                            ⭐ {karsiTaraf} Değerlendir
+                                        </button>
+                                    )}
+                                </div>
+                            )}
 
                         {benimIlanim && (
-                            <button onClick={() => navigate('/isveren')}
-                                className="w-full border-2 border-gray-200 hover:border-cargo-300 text-gray-600
-                  py-2.5 rounded-xl text-sm font-medium transition-colors">
+                            <button
+                                onClick={() => navigate('/isveren')}
+                                className="w-full rounded-xl border-2 border-gray-200 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:border-slate-700 hover:bg-slate-100"
+                            >
                                 ← Panelime Dön
                             </button>
                         )}
@@ -492,52 +581,69 @@ export default function IlanDetayPage() {
                 </div>
             </div>
 
-            {/* Teklif Modal */}
             {teklifModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-                        onClick={() => setTeklifModal(false)} />
-                    <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-                        <h3 className="font-baloo font-bold text-lg text-gray-800 mb-4">
+                    <div
+                        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                        onClick={() => setTeklifModal(false)}
+                    />
+                    <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+                        <h3 className="mb-4 font-baloo text-lg font-bold text-gray-800">
                             {benimTeklifim ? 'Teklifi Güncelle' : 'Teklif Ver'}
                         </h3>
+
                         <form onSubmit={handleSubmit(handleTeklifGonder)} className="space-y-4">
                             <div>
-                                <label className="text-sm font-medium text-gray-600 block mb-1">
+                                <label className="mb-1 block text-sm font-medium text-gray-600">
                                     Teklif Fiyatı (₺) *
                                 </label>
-                                <input type="number" placeholder="12000" step="0.01" min="1"
-                                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm
-                    focus:border-cargo-300 outline-none"
-                                    {...register('teklif_fiyat', { required: true, min: 1 })} />
+                                <input
+                                    type="number"
+                                    placeholder="12000"
+                                    step="0.01"
+                                    min="1"
+                                    className="w-full rounded-xl border-2 border-gray-200 px-4 py-3 text-sm outline-none focus:border-slate-600"
+                                    {...register('teklif_fiyat', { required: true, min: 1 })}
+                                />
                             </div>
+
                             <div>
-                                <label className="text-sm font-medium text-gray-600 block mb-1">
+                                <label className="mb-1 block text-sm font-medium text-gray-600">
                                     Tahmini Teslim Süresi
                                 </label>
-                                <input type="text" placeholder="Örn: 2 gün"
-                                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm
-                    focus:border-cargo-300 outline-none"
-                                    {...register('tahmini_sure')} />
+                                <input
+                                    type="text"
+                                    placeholder="Örn: 2 gün"
+                                    className="w-full rounded-xl border-2 border-gray-200 px-4 py-3 text-sm outline-none focus:border-slate-600"
+                                    {...register('tahmini_sure')}
+                                />
                             </div>
+
                             <div>
-                                <label className="text-sm font-medium text-gray-600 block mb-1">
+                                <label className="mb-1 block text-sm font-medium text-gray-600">
                                     Mesaj (opsiyonel)
                                 </label>
-                                <textarea rows={3} placeholder="İşveren için notunuz..."
-                                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm
-                    focus:border-cargo-300 outline-none resize-none"
-                                    {...register('mesaj')} />
+                                <textarea
+                                    rows={3}
+                                    placeholder="İşveren için notunuz..."
+                                    className="w-full resize-none rounded-xl border-2 border-gray-200 px-4 py-3 text-sm outline-none focus:border-slate-600"
+                                    {...register('mesaj')}
+                                />
                             </div>
+
                             <div className="flex gap-3">
-                                <button type="button" onClick={() => setTeklifModal(false)}
-                                    className="flex-1 border-2 border-gray-200 text-gray-600 py-2.5 rounded-xl
-                    text-sm font-medium hover:border-cargo-300 transition-colors">
+                                <button
+                                    type="button"
+                                    onClick={() => setTeklifModal(false)}
+                                    className="flex-1 rounded-xl border-2 border-gray-200 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:border-slate-600 hover:bg-slate-100"
+                                >
                                     İptal
                                 </button>
-                                <button type="submit" disabled={gonderiliyor}
-                                    className="flex-1 bg-cargo-300 hover:bg-cargo-400 disabled:opacity-60 text-white py-2.5
-                    rounded-xl font-baloo font-bold transition-colors">
+                                <button
+                                    type="submit"
+                                    disabled={gonderiliyor}
+                                    className="flex-1 rounded-xl bg-slate-950 py-2.5 font-baloo font-bold text-white transition-colors enabled:hover:bg-slate-700 enabled:hover:shadow-md disabled:opacity-60"
+                                >
                                     {gonderiliyor ? 'Gönderiliyor...' : benimTeklifim ? 'Güncelle' : 'Gönder'}
                                 </button>
                             </div>
@@ -546,40 +652,62 @@ export default function IlanDetayPage() {
                 </div>
             )}
 
-            {/* Değerlendirme Modal */}
             {degerModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-                        onClick={() => setDegerModal(false)} />
-                    <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
-                        <h3 className="font-baloo font-bold text-lg text-gray-800 mb-1">{karsiTaraf} Değerlendir</h3>
-                        <p className="text-xs text-gray-400 mb-4">"{ilan.baslik}" işi için puanınızı seçin.</p>
+                    <div
+                        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                        onClick={() => setDegerModal(false)}
+                    />
+                    <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+                        <h3 className="mb-1 font-baloo text-lg font-bold text-gray-800">
+                            {karsiTaraf} Değerlendir
+                        </h3>
+                        <p className="mb-4 text-xs text-slate-600">
+                            "{ilan.baslik}" işi için puanınızı seçin.
+                        </p>
+
                         <form onSubmit={handleDeger(handleDegerGonder)} className="space-y-4">
                             <div className="flex justify-center gap-2">
                                 {[1, 2, 3, 4, 5].map((n) => (
-                                    <button type="button" key={n} onClick={() => setPuan(n)}
+                                    <button
+                                        type="button"
+                                        key={n}
+                                        onClick={() => setPuan(n)}
                                         aria-label={`${n} puan`}
-                                        className={`text-3xl transition-transform hover:scale-110 ${n <= puan ? '' : 'grayscale opacity-40'}`}>
+                                        className={`text-3xl transition-transform hover:scale-110 ${
+                                            n <= puan ? '' : 'grayscale opacity-40'
+                                        }`}
+                                    >
                                         ⭐
                                     </button>
                                 ))}
                             </div>
+
                             <div>
-                                <label className="text-sm font-medium text-gray-600 block mb-1">Yorum (opsiyonel)</label>
-                                <textarea rows={3} placeholder="Deneyiminizi paylaşın..."
-                                    className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm
-                    focus:border-cargo-300 outline-none resize-none"
-                                    {...regDeger('yorum')} />
+                                <label className="mb-1 block text-sm font-medium text-gray-600">
+                                    Yorum (opsiyonel)
+                                </label>
+                                <textarea
+                                    rows={3}
+                                    placeholder="Deneyiminizi paylaşın..."
+                                    className="w-full resize-none rounded-xl border-2 border-gray-200 px-4 py-3 text-sm outline-none focus:border-slate-600"
+                                    {...regDeger('yorum')}
+                                />
                             </div>
+
                             <div className="flex gap-3">
-                                <button type="button" onClick={() => setDegerModal(false)}
-                                    className="flex-1 border-2 border-gray-200 text-gray-600 py-2.5 rounded-xl
-                    text-sm font-medium hover:border-cargo-300 transition-colors">
+                                <button
+                                    type="button"
+                                    onClick={() => setDegerModal(false)}
+                                    className="flex-1 rounded-xl border-2 border-gray-200 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:border-slate-600 hover:bg-slate-100"
+                                >
                                     İptal
                                 </button>
-                                <button type="submit" disabled={gonderiliyor}
-                                    className="flex-1 bg-cargo-300 hover:bg-cargo-400 disabled:opacity-60 text-white py-2.5
-                    rounded-xl font-baloo font-bold transition-colors">
+                                <button
+                                    type="submit"
+                                    disabled={gonderiliyor}
+                                    className="flex-1 rounded-xl bg-slate-950 py-2.5 font-baloo font-bold text-white transition-colors enabled:hover:bg-slate-700 enabled:hover:shadow-md disabled:opacity-60"
+                                >
                                     {gonderiliyor ? 'Kaydediliyor...' : 'Kaydet'}
                                 </button>
                             </div>
