@@ -68,23 +68,23 @@ export default function TasiyiciDashboard() {
             <div className="mx-auto max-w-6xl px-4 py-8">
                 <div className="mb-6 rounded-2xl bg-gradient-to-r from-slate-950 to-slate-900 p-6 text-white shadow-sm">
                     <h1 className="mb-1 font-baloo text-2xl font-bold">
-                        Hoş geldin, {tamAd || kullanici?.email}! 🚛
+                        Hoş geldin, {tamAd || kullanici?.email}!
                     </h1>
                     <p className="text-sm text-slate-200">
                         {kabulSayisi} kabul edilmiş işiniz var.
                     </p>
                 </div>
 
-                <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+                <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4 ">
                     {stats.map(({ label, value, color }) => (
                         <div
                             key={label}
-                            className="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm"
+                            className="rounded-2xl border border-slate-200 bg-[#343A40] p-5 text-center shadow-sm"
                         >
-                            <div className={`mb-1 font-baloo text-3xl font-bold ${color}`}>
+                            <div className={`mb-1 font-baloo text-3xl font-bold text-white`}>
                                 {value}
                             </div>
-                            <div className="text-xs text-slate-600">{label}</div>
+                            <div className="text-xs text-[#F28C28]">{label}</div>
                         </div>
                     ))}
                 </div>
@@ -160,9 +160,8 @@ export default function TasiyiciDashboard() {
                                             <p className="text-xs text-slate-600">Teklifim</p>
                                         </div>
 
-                                        <span className={`rounded-full px-2.5 py-1.5 text-xs font-medium ${
-                                            DURUM[t.durum]?.style || 'bg-slate-100 text-slate-700'
-                                        }`}>
+                                        <span className={`rounded-full px-2.5 py-1.5 text-xs font-medium ${DURUM[t.durum]?.style || 'bg-slate-100 text-slate-700'
+                                            }`}>
                                             {DURUM[t.durum]?.label || t.durum}
                                         </span>
 
