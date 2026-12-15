@@ -46,6 +46,8 @@ export default function AnaSayfa() {
     }, [gecis, faydalarGorunuyor]);
 
     const { kullanici, yukleniyor } = useAuth();
+    const ilanlarHedefi = kullanici ? '/ilanlar' : '/giris';
+    const ilanlarButonYazisi = kullanici ? 'İlanları Gör' : 'İlanları Görmek İçin Giriş Yap';
     const [yuklemeGorseliHazir, setYuklemeGorseliHazir] = useState(false);
     const headerRef = useRef(null);
     const heroRef = useRef(null);
@@ -170,11 +172,11 @@ export default function AnaSayfa() {
                             <p className="mt-2 text-sm text-slate-200 sm:text-lg">Yük sahibi ile taşıyıcıyı tek yerde buluşturur.</p>
                         </div>
                         <Link
-                            to="/ilanlar"
+                            to={ilanlarHedefi}
                             className="mt-5 inline-block rounded-full bg-white px-6 py-3 font-semibold text-slate-950 transition-colors hover:bg-slate-200 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-slate-950"
                             style={{ opacity: buton, visibility: buton > 0 ? 'visible' : 'hidden', transform: 'translateY(' + (1 - buton) * 16 + 'px)' }}
                         >
-                            İlanları Gör →
+                            {ilanlarButonYazisi}
                         </Link>
                     </div>
                 </div>
@@ -310,9 +312,9 @@ export default function AnaSayfa() {
                     </div>
                 </div>
             </section>
-            <section id="hakkimizda" aria-labelledby="hakkimizda-baslik" className="scroll-mt-32 bg-white px-6 py-16 text-slate-950 md:scroll-mt-24 md:py-24">
-                <div className="mx-auto grid max-w-6xl items-center gap-5 md:grid-cols-2 md:gap-5">
-                    <div>
+            <section id="hakkimizda" aria-labelledby="hakkimizda-baslik" className="scroll-mt-32 bg-white text-slate-950 md:scroll-mt-24 md:py-24">
+                <div className="grid md:grid-cols-2">
+                    <div className="flex flex-col justify-center px-6 py-12 md:py-20 md:pl-[max(2rem,calc((100vw-72rem)/2))] md:pr-10">
                         <h2 id="hakkimizda-baslik" className="max-w-xl text-3xl font-bold leading-tight sm:text-4xl">
                             Türkiye’de yük sahipleriyle taşıyıcıları buluşturuyoruz
                         </h2>
@@ -324,10 +326,14 @@ export default function AnaSayfa() {
                             Yük İlanlarını Gör <span aria-hidden="true">→</span>
                         </Link>
                     </div>
-                    <div className="relative isolate overflow-hidden rounded-2xl">
+                    <div className="relative min-h-64 md:min-h-[28rem]">
                         <img src="/cargolink-hakkimizda.jpeg" alt="Tırın yanında bir taşıma evrakını inceleyen iki kişi"
                             loading="lazy" decoding="async" className="aspect-[16/10] w-full object-cover" />
-                        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-white to-transparent md:inset-y-0 md:left-0 md:right-auto md:h-auto md:w-[28%] md:bg-gradient-to-r" />
+                        <div aria-hidden="true"
+                                className="pointer-events-none absolute inset-x-0 top-0 h-10
+                                        bg-gradient-to-b from-white to-transparent
+                                        md:inset-y-0 md:left-0 md:right-auto md:h-auto
+                                        md:w-1/4 md:bg-gradient-to-r" />
                     </div>
                 </div>
             </section>
@@ -351,6 +357,96 @@ export default function AnaSayfa() {
                             decoding="async"
                             className="aspect-[3/2] w-full rounded-2xl object-cover"
                         />
+                </div>
+            </section>
+            <section className="bg-white">
+                <div className="grid md:grid-cols-2">
+                    <div className="flex flex-col justify-center px-6 py-12 md:py-20 md:pl-[max(2rem,calc((100vw-72rem)/2))] md:pr-10">
+                        <h2 className="text-3xl font-bold text-slate-950">
+                            Daha az yolculuk, daha fazla kazanç
+                        </h2>
+                        <p className="mt-4 text-lg leading-relaxed text-slate-700">
+                            Teslimattan sonra dönüş güzergâhınızdaki yük ilanlarına
+                            bakın. Rotanıza ve aracınıza uygun bir yük bulduğunuzda,
+                            aynı yolculukta başka bir taşıma ihtiyacını da
+                            karşılayabilirsiniz.
+                        </p>
+                    </div>
+                    <div className="relative min-h-64 md:min-h-[28rem]">
+                        <img
+                            src="/cargolink-bos-donus.webp"
+                            alt="Depo önündeki yolda CargoLink logolu bir tır"
+                            loading="lazy"
+                            className="absolute inset-0 h-full w-full object-cover"
+                        />
+
+                        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-white to-transparent md:inset-y-0 md:left-0 md:right-auto md:h-auto md:w-1/4 md:bg-gradient-to-r" />
+                    </div>
+                </div>
+
+            </section>
+
+            <section className="bg-slate-950">
+                <div className="grid md:grid-cols-2">
+                    <div className="flex flex-col justify-center px-6 py-12 md:col-start-2 md:row-start-1 md:py-20 md:pl-10 md:pr-[max(2rem,calc((100vw-72rem)/2))]">
+                        <h2 className="text-3xl font-bold text-white">
+                            İlan bilgileri üyelere açık
+                        </h2>
+
+                        <p className="mt-4 max-w-xl text-lg leading-relaxed text-slate-200">
+                            CargoLink’te yük ilanlarını ve ilan detaylarını görmek için
+                            hesabınızla giriş yapmanız gerekir.
+                        </p>
+                    </div>
+
+                    <div className="relative min-h-64 md:col-start-1 md:row-start-1 md:min-h-[28rem]">
+                        <img
+                            src="/cargolink-kisisel-veriler.webp"
+                            alt="CargoLink dorsesinin görüldüğü ofiste bilgisayarla çalışan kişi"
+                            loading="lazy"
+                            className="absolute inset-0 h-full w-full object-cover"
+                        />
+
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 top-0 h-12
+                                        bg-gradient-to-b from-slate-950 to-transparent
+                                        md:inset-y-0 md:left-auto md:right-0 md:h-auto
+                                        md:w-[18%] md:bg-gradient-to-l"
+                        />
+                    </div>
+                </div>
+            </section>
+
+            <section className="bg-white">
+                <div className="grid md:grid-cols-2">
+                    <div className="flex flex-col justify-center px-6 py-12 md:py-20 md:pl-[max(2rem,calc((100vw-72rem)/2))] md:pr-10">
+                        <h2 className="text-3xl font-bold text-slate-950">
+                            Taşıyıcı belge doğrulaması yakında
+                        </h2>
+
+                        <p className="mt-4 max-w-xl text-lg leading-relaxed text-slate-700">
+                            Taşıyıcı başvurularında sürücü, araç ve taşıma yetkisine
+                            ilişkin belgelerin inceleneceği bir süreç hazırlıyoruz.
+                        </p>
+                    </div>
+
+                    <div className="relative min-h-64 md:min-h-[28rem]">
+                        <img
+                            src="/cargolink-tasiyici-basvuru.webp"
+                            alt="CargoLink tırının yanında taşıma evrakını inceleyen iki kişi"
+                            loading="lazy"
+                            className="absolute inset-0 h-full w-full object-cover"
+                        />
+
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 top-0 h-10
+                                    bg-gradient-to-b from-white to-transparent
+                                    md:inset-y-0 md:left-0 md:right-auto md:h-auto
+                                    md:w-1/5 md:bg-gradient-to-r"
+                        />
+                    </div>
                 </div>
             </section>
 

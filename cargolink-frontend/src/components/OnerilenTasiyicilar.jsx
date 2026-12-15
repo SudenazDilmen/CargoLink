@@ -55,7 +55,7 @@ export default function OnerilenTasiyicilar({ ilanId }) {
     return (
         <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
             <div className="flex items-start justify-between gap-3 mb-1">
-                <h2 className="font-baloo font-bold text-lg text-gray-800">🎯 Önerilen Taşıyıcılar</h2>
+                <h2 className="font-baloo font-bold text-lg text-gray-800"> Önerilen Taşıyıcılar</h2>
                 <button onClick={yukle}
                     className="text-xs text-cargo-500 hover:text-cargo-600 font-medium">
                     Yenile
@@ -105,12 +105,12 @@ export default function OnerilenTasiyicilar({ ilanId }) {
                                             )}
                                             {t.bos_donus && (
                                                 <span className="text-[11px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-medium">
-                                                    🔄 Boş dönüş
+                                                     Boş dönüş
                                                 </span>
                                             )}
                                         </div>
                                         <p className="text-xs text-gray-500 mt-0.5">
-                                            🚛 {t.profil.arac_adi} · {t.profil.kapasite_ton} ton
+                                             {t.profil.arac_adi} · {t.profil.kapasite_ton} ton
                                             {t.profil.deneyim_yili > 0 && ` · ${t.profil.deneyim_yili} yıl deneyim`}
                                         </p>
                                         <div className="h-1.5 bg-gray-100 rounded-full mt-2 overflow-hidden">

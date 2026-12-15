@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate,Outlet } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 
@@ -20,13 +20,14 @@ export default function App() {
           <Route path="/" element={<AnaSayfa />} />
           <Route path="/giris" element={<GirisPage />} />
           <Route path="/kayit" element={<KayitPage />} />
-          <Route path="/ilanlar" element={<IlanlarPage />} />
-          <Route path="/ilanlar/:id" element={<IlanDetayPage />} />
-          <Route path="/ilanlar/olustur" element={
-            <ProtectedRoute izinliRoller={['isveren']}>
+          <Route element={<ProtectedRoute><Outlet/></ProtectedRoute>}>
+            <Route path="/ilanlar" element={<IlanlarPage />}/>
+            <Route path="/ilanlar/:id" element={<IlanDetayPage />}/>
+            <Route path="/ilanlar/olustur" element={<ProtectedRoute izinliRoller={['isveren']}>
               <IlanOlusturPage />
             </ProtectedRoute>
-          } />
+            }/>
+          </Route>
           <Route path="/isveren" element={
             <ProtectedRoute izinliRoller={['isveren']}>
               <IsverenDashboard />
