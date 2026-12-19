@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { JWT_SECRET } from '../config/jwt.js';
 
 
 export interface GecisliIstek extends Request {
@@ -26,7 +27,6 @@ export class AuthMiddleware {
     const token = authHeader.split(' ')[1];
 
     try {
-      const JWT_SECRET = process.env.JWT_SECRET || 'cargolink_gizli_anahtar_2026';
       
 
       const cozulenToken = jwt.verify(token, JWT_SECRET) as { id: string; rol: string };
@@ -54,7 +54,6 @@ export class AuthMiddleware {
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
       try {
-        const JWT_SECRET = process.env.JWT_SECRET || 'cargolink_gizli_anahtar_2026';
         const cozulenToken = jwt.verify(authHeader.split(' ')[1], JWT_SECRET) as { id: string; rol: string };
         req.kullanici = { id: cozulenToken.id, rol: cozulenToken.rol };
       } catch {

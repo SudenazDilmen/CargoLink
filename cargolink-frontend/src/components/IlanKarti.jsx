@@ -2,14 +2,14 @@ import { Link } from 'react-router-dom';
 
 const DURUM_STYLE = {
     aktif: 'bg-blue-50 text-slate-950',
-    eslesti: 'bg-blue-100 text-blue-700',
+    eslesme: 'bg-blue-100 text-blue-700',
     tamamlandi: 'bg-purple-100 text-purple-700',
     iptal: 'bg-red-100 text-red-700',
 };
 
 const DURUM_LABEL = {
     aktif: 'Aktif',
-    eslesti: 'Eşleşti',
+    eslesme: 'Eşleşti',
     tamamlandi: 'Tamamlandı',
     iptal: 'İptal',
 };

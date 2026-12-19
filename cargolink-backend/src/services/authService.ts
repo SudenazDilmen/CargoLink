@@ -1,6 +1,7 @@
 import db from '../config/db.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { JWT_SECRET } from '../config/jwt.js';
 export class AuthService {
 
   static async registerUser(userData: {
@@ -72,7 +73,6 @@ export class AuthService {
     if (!sifreDogru) {
       throw new Error('Geçersiz email veya şifre!');
     }
-    const JWT_SECRET = process.env.JWT_SECRET || 'cargolink_gizli_anahtar_2026'; 
     const token = jwt.sign(
       { id: kullanici.id, rol: kullanici.rol },
       JWT_SECRET,
