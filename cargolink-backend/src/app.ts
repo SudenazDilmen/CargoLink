@@ -12,6 +12,7 @@ import rotaRoutes from './routes/rotaRoutes.js';
 import eslestirmeRoutes from './routes/eslestirmeRoutes.js';
 import mesajRoutes from './routes/mesajRoutes.js';
 import odemeRoutes from './routes/odemeRoutes.js';
+import profilRoutes from './routes/profilRoutes.js';
 
 const app = express();
 
@@ -33,6 +34,7 @@ app.use('/api/rota', rotaRoutes);
 app.use('/api/eslestirme', eslestirmeRoutes);
 app.use('/api/mesajlar', mesajRoutes);
 app.use('/api/odemeler', odemeRoutes);
+app.use('/api/profil', profilRoutes);
 
 app.get('/test', (req, res) => {
   res.json({ message: 'API çalışıyor!' });

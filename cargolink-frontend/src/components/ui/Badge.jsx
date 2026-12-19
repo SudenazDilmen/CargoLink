@@ -1,6 +1,6 @@
 const variants = {
     aktif: 'bg-slate-100 text-slate-900',
-    eslesti: 'bg-blue-100 text-blue-800',
+    eslesme: 'bg-blue-100 text-blue-800',
     tamamlandi: 'bg-purple-100 text-purple-800',
     iptal: 'bg-red-100 text-red-800',
     beklemede: 'bg-yellow-100 text-yellow-800',
@@ -13,7 +13,7 @@ const variants = {
 };
 
 const labels = {
-    aktif: 'Aktif', eslesti: 'Eşleşti', tamamlandi: 'Tamamlandı',
+    aktif: 'Aktif', eslesme: 'Eşleşti', tamamlandi: 'Tamamlandı',
     iptal: 'İptal', beklemede: 'Beklemede', kabul: 'Kabul',
     red: 'Reddedildi', isveren: 'İşveren', tasiyici: 'Taşıyıcı', admin: 'Admin',
 };
