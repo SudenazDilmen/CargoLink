@@ -1,0 +1,58 @@
+import type { BelgeTuru, TasimaDurumu } from '@prisma/client';
+
+export type Yukleyen = 'isveren' | 'tasiyici';
+
+export interface BelgeKurali {
+  tur: BelgeTuru;
+  kapsam: 'profil' | 'ilan';        // profil: taşıyıcıya/araca ait, bir kez yüklenir; ilan: her taşımaya özel
+  etiket: string;
+  yukleyen: Yukleyen;
+  zorunlu: boolean;                 // zorunlu ise eksikse uyarı üretilir
+  sadece_uluslararasi?: boolean;    // yalnızca uluslararası taşımada listelenir
+  zorunlu_asama?: TasimaDurumu;     // zorunluluk bu taşıma aşamasından itibaren başlar
+  gecerlilik_gerekli: boolean;      // son geçerlilik tarihi girilmeli mi
+  anahtar_kelimeler: string[];      // OCR ön kontrolünde tür tahmini (ASCII, küçük harf)
+}
+
+// Taşıma türüne (yurt içi / uluslararası) ve aşamaya göre dinamik belge listesi bu tablodan üretilir.
+export const BELGE_KURALLARI: BelgeKurali[] = [
+  { tur: 'sevk_irsaliyesi', kapsam: 'ilan', etiket: 'Sevk irsaliyesi', yukleyen: 'isveren', zorunlu: true, gecerlilik_gerekli: false, anahtar_kelimeler: ['irsaliye', 'sevk irsaliyesi'] },
+  { tur: 'fatura', kapsam: 'ilan', etiket: 'Fatura', yukleyen: 'isveren', zorunlu: false, gecerlilik_gerekli: false, anahtar_kelimeler: ['fatura', 'e-fatura', 'invoice'] },
+  { tur: 'tasima_sozlesmesi', kapsam: 'ilan', etiket: 'Taşıma sözleşmesi', yukleyen: 'isveren', zorunlu: false, gecerlilik_gerekli: false, anahtar_kelimeler: ['sozlesme', 'taraflar', 'taahhut'] },
+  { tur: 'teslim_tutanagi', kapsam: 'ilan', etiket: 'Teslim tutanağı', yukleyen: 'tasiyici', zorunlu: true, zorunlu_asama: 'teslimat_noktasinda', gecerlilik_gerekli: false, anahtar_kelimeler: ['teslim tutanagi', 'tutanak', 'teslim alan', 'teslim eden'] },
+  { tur: 'arac_ruhsati', kapsam: 'profil', etiket: 'Araç ruhsatı', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: false, anahtar_kelimeler: ['ruhsat', 'tescil', 'sasi no', 'motor no'] },
+  { tur: 'surucu_ehliyeti', kapsam: 'profil', etiket: 'Sürücü ehliyeti', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: true, anahtar_kelimeler: ['surucu belgesi', 'ehliyet', 'driving licence', 'driving license'] },
+  { tur: 'src_belgesi', kapsam: 'profil', etiket: 'SRC belgesi', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: true, anahtar_kelimeler: ['src', 'mesleki yeterlilik'] },
+  { tur: 'psikoteknik', kapsam: 'profil', etiket: 'Psikoteknik belgesi', yukleyen: 'tasiyici', zorunlu: false, gecerlilik_gerekli: true, anahtar_kelimeler: ['psikoteknik'] },
+  { tur: 'yetki_belgesi', kapsam: 'profil', etiket: 'Yetki belgesi', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: true, anahtar_kelimeler: ['yetki belgesi', 'k1', 'k2', 'unds', 'u-nds'] },
+  { tur: 'trafik_sigortasi', kapsam: 'profil', etiket: 'Zorunlu trafik sigortası', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: true, anahtar_kelimeler: ['trafik sigortasi', 'zorunlu mali sorumluluk', 'police'] },
+  { tur: 'arac_muayene', kapsam: 'profil', etiket: 'Araç muayene belgesi', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: true, anahtar_kelimeler: ['muayene', 'tuvturk', 'tuv turk'] },
+  { tur: 'cmr', kapsam: 'ilan', etiket: 'CMR taşıma senedi', yukleyen: 'tasiyici', zorunlu: true, sadece_uluslararasi: true, gecerlilik_gerekli: false, anahtar_kelimeler: ['cmr', 'tasima senedi', 'consignment note'] },
+  { tur: 'gumruk_beyannamesi', kapsam: 'ilan', etiket: 'Gümrük beyannamesi', yukleyen: 'isveren', zorunlu: true, sadece_uluslararasi: true, gecerlilik_gerekli: false, anahtar_kelimeler: ['gumruk', 'beyanname'] },
+  { tur: 'tir_karnesi', kapsam: 'profil', etiket: 'TIR karnesi', yukleyen: 'tasiyici', zorunlu: false, gecerlilik_gerekli: true, anahtar_kelimeler: ['tir karnesi', 'carnet tir', 'carnet'] },
+  { tur: 'mensei_sahadetnamesi', kapsam: 'ilan', etiket: 'Menşe şahadetnamesi', yukleyen: 'isveren', zorunlu: false, sadece_uluslararasi: true, gecerlilik_gerekli: false, anahtar_kelimeler: ['mensei', 'certificate of origin'] },
+  { tur: 'atr_eur1', kapsam: 'ilan', etiket: 'ATR / EUR.1 dolaşım belgesi', yukleyen: 'isveren', zorunlu: false, sadece_uluslararasi: true, gecerlilik_gerekli: false, anahtar_kelimeler: ['atr', 'eur.1', 'eur1', 'dolasim'] }
+];
+
+export function kuralBul(tur: string): BelgeKurali | undefined {
+  return BELGE_KURALLARI.find(k => k.tur === tur);
+}
+
+// İlana uygulanan belge listesi
+export function ilanKurallari(uluslararasi: boolean): BelgeKurali[] {
+  return BELGE_KURALLARI.filter(k => k.kapsam === 'ilan' && (uluslararasi || !k.sadece_uluslararasi));
+}
+
+// Taşıyıcı profil belgeleri (kayıtta bir kez yüklenir, doğrulanınca profilde kalır)
+export function profilKurallari(): BelgeKurali[] {
+  return BELGE_KURALLARI.filter(k => k.kapsam === 'profil');
+}
+
+const SIRA: TasimaDurumu[] = ['yukleme_bekleniyor', 'yukleniyor', 'tasima_basladi', 'yolda', 'teslimat_noktasinda', 'teslim_edildi'];
+
+// Belge, mevcut taşıma aşamasında zorunlu mu?
+export function simdiZorunluMu(kural: BelgeKurali, asama: TasimaDurumu): boolean {
+  if (!kural.zorunlu) return false;
+  if (!kural.zorunlu_asama) return true;
+  return SIRA.indexOf(asama) >= SIRA.indexOf(kural.zorunlu_asama);
+}

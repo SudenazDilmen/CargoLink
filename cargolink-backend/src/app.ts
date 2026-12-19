@@ -13,6 +13,9 @@ import eslestirmeRoutes from './routes/eslestirmeRoutes.js';
 import mesajRoutes from './routes/mesajRoutes.js';
 import odemeRoutes from './routes/odemeRoutes.js';
 import profilRoutes from './routes/profilRoutes.js';
+import takipRoutes from './routes/takipRoutes.js';
+import belgeRoutes from './routes/belgeRoutes.js';
+import tasiyiciBelgeRoutes from './routes/tasiyiciBelgeRoutes.js';
 
 const app = express();
 
@@ -22,6 +25,10 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
+
+// Belge yükleme base64 gövde taşır; bu rota genel 100 KB sınırından önce, kendi sınırıyla bağlanır
+app.use('/api/belgeler', express.json({ limit: '8mb' }), belgeRoutes);
+app.use('/api/tasiyici-belgeleri', express.json({ limit: '8mb' }), tasiyiciBelgeRoutes);
 
 app.use(express.json());
 
@@ -35,6 +42,7 @@ app.use('/api/eslestirme', eslestirmeRoutes);
 app.use('/api/mesajlar', mesajRoutes);
 app.use('/api/odemeler', odemeRoutes);
 app.use('/api/profil', profilRoutes);
+app.use('/api/takip', takipRoutes);
 
 app.get('/test', (req, res) => {
   res.json({ message: 'API çalışıyor!' });

@@ -19,7 +19,7 @@ export default function GirisPage() {
             // Backend: { basarili, mesaj, veri: { kullanici, token } }
             const { kullanici, token } = res.data.veri;
             girisYap(token, kullanici);
-            kullanici.rol === 'isveren' ? navigate('/isveren') : navigate('/tasiyici');
+            navigate(kullanici.rol === 'isveren' ? '/isveren' : kullanici.rol === 'admin' ? '/admin/belgeler' : '/tasiyici');
         } catch (err) {
             setHata(err.response?.data?.mesaj || 'Giriş başarısız. Tekrar deneyin.');
         } finally {

@@ -19,6 +19,8 @@ import Navbar from '../components/Navbar';
 import OnerilenTasiyicilar from '../components/OnerilenTasiyicilar';
 import IlanSohbeti from '../components/IlanSohbeti';
 import OdemeKarti from '../components/OdemeKarti';
+import CanliHarita from '../components/CanliHarita';
+import BelgeKarti from '../components/BelgeKarti';
 
 const DURUM_STYLE = {
     aktif: 'bg-blue-50 text-slate-950',
@@ -365,6 +367,9 @@ export default function IlanDetayPage() {
                                                     <div className="min-w-0">
                                                         <p className="text-sm font-semibold text-gray-800">
                                                             {t.tasiyici ? `${t.tasiyici.ad} ${t.tasiyici.soyad}` : 'Taşıyıcı'}
+                                                            {profil?.onaylandi && (
+                                                                <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800">✓ Onaylı taşıyıcı</span>
+                                                            )}
                                                             {puanDeger > 0 && (
                                                                 <span className="ml-2 text-xs font-medium text-yellow-600">
                                                                     ⭐ {puanDeger.toFixed(1)}
@@ -429,6 +434,16 @@ export default function IlanDetayPage() {
                                 )}
                             </div>
                         )}
+
+                        {(benimIlanim || benimTeklifim?.durum === 'kabul_edildi') &&
+                            (durum === 'eslesme' || durum === 'tamamlandi') && (
+                                <CanliHarita ilanId={id} rol={benimIlanim ? 'isveren' : 'tasiyici'} />
+                            )}
+
+                        {(benimIlanim || benimTeklifim?.durum === 'kabul_edildi') &&
+                            (durum === 'eslesme' || durum === 'tamamlandi') && (
+                                <BelgeKarti ilanId={id} />
+                            )}
 
                         {(benimIlanim || benimTeklifim?.durum === 'kabul_edildi') &&
                             (durum === 'eslesme' || durum === 'tamamlandi') && (

@@ -2,6 +2,7 @@ import db from '../config/db.js';
 import { Prisma } from '@prisma/client';
 import { HttpError } from '../utils/httpError.js';
 import { BildirimService } from './bildirimService.js';
+import { TasiyiciBelgeService } from './tasiyiciBelgeService.js';
 
 const para = (d: Prisma.Decimal | number) =>
   Number(d).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -23,6 +24,9 @@ export class TeklifService {
     const ilan = await db.ilan.findUnique({ where: { id: veri.ilan_id } });
     if (!ilan) throw new HttpError(404, 'İlan bulunamadı.');
     if (ilan.durum !== 'aktif') throw new HttpError(400, 'Bu ilan artık teklif kabul etmiyor.');
+
+    // Güvenilirlik: yalnızca belgeleri doğrulanmış (onaylı) taşıyıcılar teklif verebilir
+    await TasiyiciBelgeService.onayiDogrula(tasiyici_id);
     if (ilan.isveren_id === tasiyici_id) throw new HttpError(400, 'Kendi ilanınıza teklif veremezsiniz.');
 
     const mevcut = await db.teklif.findFirst({
@@ -125,7 +129,7 @@ export class TeklifService {
           select: {
             id: true, ad: true, soyad: true, telefon: true,
             tasiyici_profil: {
-              select: { arac_turu: true, kapasite_ton: true, ortalama_puan: true, deneyim_yili: true }
+              select: { arac_turu: true, kapasite_ton: true, ortalama_puan: true, deneyim_yili: true, onaylandi: true }
             }
           }
         },

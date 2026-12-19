@@ -20,6 +20,40 @@ enum IlanDurumu {
   iptal
 }
 
+enum TasimaDurumu {
+  yukleme_bekleniyor
+  yukleniyor
+  tasima_basladi
+  yolda
+  teslimat_noktasinda
+  teslim_edildi
+}
+
+enum BelgeTuru {
+  sevk_irsaliyesi
+  fatura
+  tasima_sozlesmesi
+  teslim_tutanagi
+  cmr
+  arac_ruhsati
+  surucu_ehliyeti
+  src_belgesi
+  psikoteknik
+  yetki_belgesi
+  trafik_sigortasi
+  arac_muayene
+  gumruk_beyannamesi
+  tir_karnesi
+  mensei_sahadetnamesi
+  atr_eur1
+}
+
+enum BelgeDurumu {
+  beklemede
+  onaylandi
+  reddedildi
+}
+
 enum OdemeDurumu {
   emanette
   serbest_birakildi
@@ -67,6 +101,7 @@ Lowbed
     degerlendirilen    Degerlendirme[] @relation("Degerlendirilen")
     odeme_yapilan      Odeme[]         @relation("OdemeIsveren")
     odeme_alinan       Odeme[]         @relation("OdemeTasiyici")
+    yuklenen_belgeler  TasimaBelgesi[] @relation("BelgeYukleyen")
   }
 
 model TasiyiciProfil {
@@ -83,6 +118,7 @@ model TasiyiciProfil {
   onaylandi        Boolean     @default(false)
   belgeler         Belge[]
   konumlar         AracKonum[]
+  profil_belgeleri TasiyiciBelgesi[]
 }
 
 model Ilan {
@@ -103,6 +139,9 @@ model Ilan {
   enlem            Float?
   boylam           Float?
   durum            IlanDurumu      @default(aktif)
+  tasima_durumu    TasimaDurumu    @default(yukleme_bekleniyor)
+  sapma_bildirim_tarihi DateTime?
+  uluslararasi     Boolean         @default(false)
   olusturma_tarihi DateTime        @default(now())
   teklifler        Teklif[]
   favoriler        Favori[]
@@ -111,6 +150,8 @@ model Ilan {
   is_gecmisi       IsGecmisi[]
   mesajlar         Mesaj[]
   odeme            Odeme?
+  tasima_olaylari  TasimaOlayi[]
+  tasima_belgeleri TasimaBelgesi[]
 }
 
 model Teklif {
@@ -251,4 +292,64 @@ model Odeme {
   durum             OdemeDurumu @default(emanette)
   olusturma_tarihi  DateTime    @default(now())
   serbest_tarihi    DateTime?
+}
+
+model TasimaOlayi {
+  id       String       @id @default(uuid())
+  ilan_id  String
+  ilan     Ilan         @relation(fields: [ilan_id], references: [id], onDelete: Cascade)
+  durum    TasimaDurumu
+  tarih    DateTime     @default(now())
+
+  @@index([ilan_id])
+}
+
+model TasimaBelgesi {
+  id                String      @id @default(uuid())
+  ilan_id           String
+  ilan              Ilan        @relation(fields: [ilan_id], references: [id], onDelete: Cascade)
+  yukleyen_id       String
+  yukleyen          Kullanici   @relation("BelgeYukleyen", fields: [yukleyen_id], references: [id])
+  belge_turu        BelgeTuru
+  dosya_adi         String      @db.VarChar(255)
+  dosya_yolu        String      @db.VarChar(255)
+  mime              String      @db.VarChar(100)
+  boyut             Int
+  gecerlilik_tarihi DateTime?
+  durum             BelgeDurumu @default(beklemede)
+  red_aciklamasi    String?     @db.Text
+  inceleyen_id      String?
+  inceleme_tarihi   DateTime?
+  on_kontrol        Json?
+  dosya_hash        String?     @db.VarChar(64)
+  sure_uyarisi_gonderildi Boolean @default(false)
+  yuklenme_tarihi   DateTime    @default(now())
+
+  @@index([ilan_id])
+  @@index([durum])
+}
+
+// Taşıyıcıya / araca ait belgeler: bir kez yüklenir, doğrulanınca profilde kalır
+model TasiyiciBelgesi {
+  id                 String         @id @default(uuid())
+  tasiyici_profil_id String
+  tasiyici_profil    TasiyiciProfil @relation(fields: [tasiyici_profil_id], references: [id], onDelete: Cascade)
+  belge_turu         BelgeTuru
+  dosya_adi          String         @db.VarChar(255)
+  dosya_yolu         String         @db.VarChar(255)
+  mime               String         @db.VarChar(100)
+  boyut              Int
+  dosya_hash         String         @db.VarChar(64)
+  gecerlilik_tarihi  DateTime?
+  durum              BelgeDurumu    @default(beklemede)
+  red_aciklamasi     String?        @db.Text
+  inceleyen_id       String?
+  inceleme_tarihi    DateTime?
+  on_kontrol         Json?
+  sure_uyarisi_gonderildi Boolean   @default(false)
+  yuklenme_tarihi    DateTime       @default(now())
+
+  @@index([tasiyici_profil_id])
+  @@index([durum])
+  @@index([dosya_hash])
 }

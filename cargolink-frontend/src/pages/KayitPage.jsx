@@ -37,7 +37,7 @@ export default function KayitPage() {
             const loginRes = await loginAPI({ email: data.email, sifre: data.sifre });
             const { kullanici, token } = loginRes.data.veri;
             girisYap(token, kullanici);
-            navigate(kullanici.rol === 'isveren' ? '/isveren' : '/tasiyici');
+            navigate(kullanici.rol === 'isveren' ? '/isveren' : '/belgelerim?ilk=1');
         } catch (err) {
             setHata(err.response?.data?.mesaj || 'Kayıt başarısız. Tekrar deneyin.');
         } finally {

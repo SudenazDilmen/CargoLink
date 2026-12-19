@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAuth } from '../hooks/useAuth';
@@ -222,6 +223,7 @@ export default function ProfilPage() {
                                         >
                                             {p.onaylandi ? '✅ Onaylı' : '⏳ Onay bekliyor'}
                                         </span>
+                                        <Link to="/belgelerim" className="text-xs font-medium text-slate-700 underline">Belgelerim</Link>
                                     </div>
                                 </div>
                             </div>

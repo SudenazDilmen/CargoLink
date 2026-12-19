@@ -23,10 +23,16 @@ export default function Navbar() {
     const tasiyiciLinks = [
         { to: '/ilanlar', label: 'İlanlar' },
         { to: '/tasiyici', label: 'Panelim' },
+        { to: '/belgelerim', label: 'Belgelerim' },
+    ];
+
+    const adminLinks = [
+        { to: '/admin/belgeler', label: 'Belge İnceleme' },
     ];
 
     const links = kullanici?.rol === 'isveren' ? isverenLinks
-        : kullanici?.rol === 'tasiyici' ? tasiyiciLinks : [];
+        : kullanici?.rol === 'tasiyici' ? tasiyiciLinks
+            : kullanici?.rol === 'admin' ? adminLinks : [];
 
     const handleCikis = () => {
         cikisYap();
@@ -70,7 +76,7 @@ export default function Navbar() {
                                         <p className="text-xs font-semibold text-gray-800 leading-tight">{tamAd}</p>
                                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium
                         ${kullanici.rol === 'isveren' ? 'bg-slate-100 text-slate-900' : 'bg-blue-100 text-blue-700'}`}>
-                                            {kullanici.rol === 'isveren' ? 'İşveren' : 'Taşıyıcı'}
+                                            {kullanici.rol === 'isveren' ? 'İşveren' : kullanici.rol === 'admin' ? 'Yönetici' : 'Taşıyıcı'}
                                         </span>
                                     </div>
                                     <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

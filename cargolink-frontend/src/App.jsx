@@ -11,6 +11,8 @@ import IsverenDashboard from './pages/IsverenDashboard';
 import TasiyiciDashboard from './pages/TasiyiciDashboard';
 import ProfilPage from './pages/ProfilPage';
 import AnaSayfa from './pages/AnaSayfa';
+import AdminBelgelerPage from './pages/AdminBelgelerPage';
+import BelgelerimPage from './pages/BelgelerimPage';
 
 export default function App() {
   return (
@@ -36,6 +38,16 @@ export default function App() {
           <Route path="/tasiyici" element={
             <ProtectedRoute izinliRoller={['tasiyici']}>
               <TasiyiciDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/belgelerim" element={
+            <ProtectedRoute izinliRoller={['tasiyici']}>
+              <BelgelerimPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/admin/belgeler" element={
+            <ProtectedRoute izinliRoller={['admin']}>
+              <AdminBelgelerPage />
             </ProtectedRoute>
           } />
           <Route path="/profil" element={

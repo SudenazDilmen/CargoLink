@@ -218,7 +218,7 @@ CREATE UNIQUE INDEX "SistemAyarlari_anahtar_key" ON "SistemAyarlari"("anahtar");
 ALTER TABLE "TasiyiciProfil" ADD CONSTRAINT "TasiyiciProfil_kullanici_id_fkey" FOREIGN KEY ("kullanici_id") REFERENCES "Kullanici"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Ilan" ADD CONSTRAINT "Ilan_isveren_id_fkey" FOREIGN KEY ("isveren_id") REFERENCES "Kullanici"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Ilan" ADD CONSTRAINT "Ilan_isveren_id_fkey" FOREIGN KEY ("isveren_id") REFERENCES "Kullanici"("id") ON DELETE NO ACTION ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Teklif" ADD CONSTRAINT "Teklif_ilan_id_fkey" FOREIGN KEY ("ilan_id") REFERENCES "Ilan"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -254,10 +254,10 @@ ALTER TABLE "IsGecmisi" ADD CONSTRAINT "IsGecmisi_ilan_id_fkey" FOREIGN KEY ("il
 ALTER TABLE "AracKonum" ADD CONSTRAINT "AracKonum_tasiyici_profil_id_fkey" FOREIGN KEY ("tasiyici_profil_id") REFERENCES "TasiyiciProfil"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Anlasma" ADD CONSTRAINT "Anlasma_ilan_id_fkey" FOREIGN KEY ("ilan_id") REFERENCES "Ilan"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Anlasma" ADD CONSTRAINT "Anlasma_ilan_id_fkey" FOREIGN KEY ("ilan_id") REFERENCES "Ilan"("id") ON DELETE NO ACTION ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Anlasma" ADD CONSTRAINT "Anlasma_teklif_id_fkey" FOREIGN KEY ("teklif_id") REFERENCES "Teklif"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Anlasma" ADD CONSTRAINT "Anlasma_teklif_id_fkey" FOREIGN KEY ("teklif_id") REFERENCES "Teklif"("id") ON DELETE NO ACTION ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Bildirim" ADD CONSTRAINT "Bildirim_kullanici_id_fkey" FOREIGN KEY ("kullanici_id") REFERENCES "Kullanici"("id") ON DELETE CASCADE ON UPDATE CASCADE;
