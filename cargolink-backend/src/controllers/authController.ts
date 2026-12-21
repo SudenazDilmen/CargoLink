@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { AuthService } from '../services/authService.js';
+import { GecisliIstek } from '../middlewares/authMiddleware.js';
 
 export class AutoController {
   // 1. KAYIT
@@ -69,6 +70,16 @@ export class AutoController {
         mesaj: hata.message || 'Giriş esnasında bilinmeyen bir hata oluştu!'
       });
       return;
+    }
+  }
+
+  // 3. TÜM OTURUMLARI KAPAT
+  static async oturumlariKapat(req: GecisliIstek, res: Response) {
+    try {
+      await AuthService.oturumlariKapat(req.kullanici!.id);
+      res.status(200).json({ basarili: true, mesaj: 'Tüm cihazlardaki oturumlar kapatıldı.' });
+    } catch (hata: any) {
+      res.status(500).json({ basarili: false, mesaj: hata.message || 'İşlem sırasında hata oluştu.' });
     }
   }
 }

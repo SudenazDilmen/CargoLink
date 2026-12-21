@@ -491,7 +491,7 @@ export default function IlanDetayPage() {
                                 </div>
                                 <div>
                                     <p className="text-sm font-semibold text-gray-800">{isverenAd}</p>
-                                    <p className="text-xs text-slate-600">{ilan.isveren?.telefon}</p>
+                                    {ilan.isveren?.telefon && <p className="text-xs text-slate-600">{ilan.isveren.telefon}</p>}
                                 </div>
                             </div>
 

@@ -3,6 +3,8 @@ dotenv.config();
 
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import { genelLimit } from './middlewares/limitler.js';
 import authRoutes from './routes/authRoutes.js';
 import jobRoutes from './routes/jobRoutes.js';
 import teklifRoutes from './routes/teklifRoutes.js';
@@ -23,12 +25,23 @@ import davetRoutes from './routes/davetRoutes.js';
 
 const app = express();
 
+// Ters vekil (reverse proxy) arkasında gerçek istemci IP'sini görmek için (oran sınırı): TRUST_PROXY=1
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
+
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+
+// İzinli kökenler CORS_ORIGINS (virgülle ayrılmış) ile verilir; yoksa yerel geliştirme adresleri
+const izinliKokenler = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:5174')
+  .split(',').map((k) => k.trim()).filter(Boolean);
+
 app.use(cors({
-  origin: ['http://localhost:5173', 'http://localhost:5174'],
+  origin: izinliKokenler,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
+
+app.use('/api', genelLimit);
 
 // Belge yükleme base64 gövde taşır; bu rota genel 100 KB sınırından önce, kendi sınırıyla bağlanır
 app.use('/api/belgeler', express.json({ limit: '8mb' }), belgeRoutes);

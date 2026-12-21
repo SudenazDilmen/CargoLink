@@ -148,10 +148,13 @@ export class AuthService {
     const sifreDogru = await bcrypt.compare(sifre, kullanici.sifre_hash);
     if (!sifreDogru) throw new Error('Geçersiz email veya şifre!');
 
-    const token = jwt.sign({ id: kullanici.id, rol: kullanici.rol }, JWT_SECRET, { expiresIn: '1d' });
+    if (!kullanici.aktif) throw new Error('Hesabınız pasif durumda. Destek ile iletişime geçin.');
+
+    const token = jwt.sign({ id: kullanici.id, rol: kullanici.rol, tv: kullanici.token_surumu }, JWT_SECRET, { expiresIn: '1d', algorithm: 'HS256' });
+    await db.kullanici.update({ where: { id: kullanici.id }, data: { son_giris_tarihi: new Date() } });
 
     const uyelik = kullanici.rol === 'tasiyici' ? await SirketService.uyelikBul(kullanici.id) : null;
-    const { sifre_hash, ...guvenliKullanici } = kullanici;
+    const { sifre_hash, token_surumu, ...guvenliKullanici } = kullanici;
     return {
       kullanici: {
         ...guvenliKullanici,
@@ -160,5 +163,10 @@ export class AuthService {
       },
       token
     };
+  }
+
+  // Tüm cihazlardaki oturumları kapatır: token sürümü artar, eski token'lar geçersiz olur
+  static async oturumlariKapat(kullanici_id: string) {
+    await db.kullanici.update({ where: { id: kullanici_id }, data: { token_surumu: { increment: 1 } } });
   }
 }

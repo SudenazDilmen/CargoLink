@@ -50,7 +50,8 @@ export class JobService {
       orderBy: { olusturma_tarihi: 'desc' },
       include: {
         isveren: {
-          select: { id: true, ad: true, soyad: true, telefon: true }
+          // telefon listede dönmez (KVKK): yalnızca ilan sahibi / eşleşen taraf detayda görür
+          select: { id: true, ad: true, soyad: true }
         },
         teklifler: { select: { id: true } }
       }

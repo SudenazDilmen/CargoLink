@@ -103,6 +103,7 @@ Lowbed
     profil_foto        String?
     email_dogrulandi   Boolean         @default(false)
     aktif              Boolean         @default(true)
+    token_surumu       Int             @default(0)
     son_giris_tarihi   DateTime?
     olusturma_tarihi   DateTime        @default(now())
     tasiyici_profil    TasiyiciProfil?

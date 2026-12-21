@@ -3,6 +3,8 @@ import { GecisliIstek } from '../middlewares/authMiddleware.js';
 import { JobService } from '../services/jobService.js';
 import { hataGonder } from '../utils/httpError.js';
 import { rotaBilgisi } from '../utils/sehirler.js';
+import { tasimaErisimi } from '../services/tasimaYetki.js';
+import { isverenTelefonuGorunurMu } from '../utils/gorunurluk.js';
 
 export class JobController {
 
@@ -64,8 +66,18 @@ export class JobController {
       }
 
       const sahibiMi = req.kullanici?.id === ilan.isveren_id;
-      const { teklifler, ...ilanDigerAlanlar } = ilan;
+      const { teklifler, ...ilanTam } = ilan;
       const rota = rotaBilgisi(ilan.cikis_sehri, ilan.varis_sehri);
+
+      // İşveren telefonu: ilan sahibi, admin veya kabul edilen taşımaya erişimi olan taraf görür
+      const kabul = teklifler.find((t) => t.durum === 'kabul_edildi') || null;
+      const erisim = req.kullanici && kabul ? await tasimaErisimi(kabul, req.kullanici.id) : null;
+      const telefonGorunur = isverenTelefonuGorunurMu({
+        izleyen_id: req.kullanici?.id, izleyen_rol: req.kullanici?.rol, isveren_id: ilan.isveren_id, tasimaErisimiVar: !!erisim
+      });
+      const ilanDigerAlanlar = telefonGorunur
+        ? ilanTam
+        : { ...ilanTam, isveren: ilanTam.isveren ? { ...ilanTam.isveren, telefon: undefined } : ilanTam.isveren };
       const veri = sahibiMi
         ? { ...ilanDigerAlanlar, teklifler, teklif_sayisi: teklifler.length, rota }
         : { ...ilanDigerAlanlar, teklifler: [], teklif_sayisi: teklifler.length, rota };
