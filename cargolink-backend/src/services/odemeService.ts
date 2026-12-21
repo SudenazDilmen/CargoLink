@@ -1,6 +1,7 @@
 import db from '../config/db.js';
 import { HttpError } from '../utils/httpError.js';
 import { BildirimService } from './bildirimService.js';
+import { teklifTarafindaMi, teklifTarafiKullanicilari } from './teklifTarafi.js';
 
 // SİMÜLASYON: bu servis gerçek para hareketi yapmaz, yalnızca emanet durumunu takip eder.
 
@@ -11,7 +12,9 @@ async function baglam(ilan_id: string, kullanici_id: string) {
   const kabul = await db.teklif.findFirst({ where: { ilan_id, durum: 'kabul_edildi' } });
 
   const isverenMi = ilan.isveren_id === kullanici_id;
-  const tasiyiciMi = !!kabul && kabul.tasiyici_id === kullanici_id;
+  // Ödeme şirkete bağlıdır: görüntüleme yetkisi ('odeme.gor': sahip ve yönetici), teklifi giren kişiye değil şirketteki güncel role bağlıdır.
+  // Operasyon ve filo yöneticisi ödemeyi göremez.
+  const tasiyiciMi = !!kabul && await teklifTarafindaMi(kullanici_id, kabul, 'odeme.gor');
   if (!isverenMi && !tasiyiciMi) throw new HttpError(403, 'Bu ilanın ödeme bilgisini görme yetkiniz yok.');
 
   return { ilan, kabul, isverenMi };
@@ -54,16 +57,19 @@ export class OdemeService {
           teklif_id: kabul.id,
           isveren_id: kullanici_id,
           tasiyici_id: kabul.tasiyici_id,
+          sirket_id: kabul.sirket_id,
           tutar: kabul.teklif_fiyat
         }
       });
-      await BildirimService.olustur({
-        kullanici_id: kabul.tasiyici_id,
-        tip: 'odeme_emanette',
-        baslik: 'Ödeme emanete alındı',
-        mesaj: `"${ilan.baslik}" işi için ${Number(kabul.teklif_fiyat).toLocaleString('tr-TR')} ₺ emanete alındı. İş tamamlanınca size aktarılır.`,
-        link: `/ilanlar/${ilan_id}`
-      }, tx);
+      for (const alici of await teklifTarafiKullanicilari(kabul, 'odeme.gor')) {
+        await BildirimService.olustur({
+          kullanici_id: alici,
+          tip: 'odeme_emanette',
+          baslik: 'Ödeme emanete alındı',
+          mesaj: `"${ilan.baslik}" işi için ${Number(kabul.teklif_fiyat).toLocaleString('tr-TR')} ₺ emanete alındı. İş tamamlanınca şirketinize aktarılır.`,
+          link: `/ilanlar/${ilan_id}`
+        }, tx);
+      }
       return yeni;
     }).catch((hata: any) => {
       // Aynı anda iki istek gelirse unique kısıtı ikincisini reddeder
@@ -91,13 +97,15 @@ export class OdemeService {
       });
       if (sonuc.count === 0) throw new HttpError(409, 'Bu ödeme zaten serbest bırakılmış.');
 
-      await BildirimService.olustur({
-        kullanici_id: odeme.tasiyici_id,
-        tip: 'odeme_serbest',
-        baslik: 'Ödemeniz serbest bırakıldı',
-        mesaj: `"${ilan.baslik}" işi için ${Number(odeme.tutar).toLocaleString('tr-TR')} ₺ ödemeniz serbest bırakıldı.`,
-        link: `/ilanlar/${ilan_id}`
-      }, tx);
+      for (const alici of await teklifTarafiKullanicilari({ tasiyici_id: odeme.tasiyici_id, sirket_id: odeme.sirket_id }, 'odeme.gor')) {
+        await BildirimService.olustur({
+          kullanici_id: alici,
+          tip: 'odeme_serbest',
+          baslik: 'Ödemeniz serbest bırakıldı',
+          mesaj: `"${ilan.baslik}" işi için ${Number(odeme.tutar).toLocaleString('tr-TR')} ₺ ödemeniz serbest bırakıldı.`,
+          link: `/ilanlar/${ilan_id}`
+        }, tx);
+      }
 
       return tx.odeme.findUniqueOrThrow({ where: { id: odeme.id } });
     });

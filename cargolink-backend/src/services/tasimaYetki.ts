@@ -1,4 +1,4 @@
-import { SirketService } from './sirketService.js';
+import { sirketRolu } from './teklifTarafi.js';
 import { izinVarMi } from '../config/izinler.js';
 
 export interface TasimaErisimi { yazma: boolean }
@@ -13,12 +13,12 @@ export async function tasimaErisimi(
   kullanici_id: string
 ): Promise<TasimaErisimi | null> {
   if (!kabul) return null;
-  if (kabul.tasiyici_id === kullanici_id) return { yazma: true };
+  if (!kabul.sirket_id) return kabul.tasiyici_id === kullanici_id ? { yazma: true } : null;
 
-  const u = await SirketService.uyelikBul(kullanici_id);
-  if (!u || !kabul.sirket_id || u.sirket_id !== kabul.sirket_id) return null;
-
-  if (u.sirket_rolu === 'surucu') return kabul.surucu_id === kullanici_id ? { yazma: true } : null;
-  if (!izinVarMi(u.sirket_rolu, 'tasima.gor')) return null;
-  return { yazma: izinVarMi(u.sirket_rolu, 'tasima.yonet') };
+  // Şirket işi: yetki, kişinin O ŞİRKETTEKİ güncel üyeliğinden gelir (aktif şirket seçimi gerekmez; ayrılan çalışan erişimini kaybeder)
+  const rol = await sirketRolu(kullanici_id, kabul.sirket_id);
+  if (!rol) return null;
+  if (rol === 'surucu') return kabul.surucu_id === kullanici_id ? { yazma: true } : null;
+  if (!izinVarMi(rol, 'tasima.gor')) return null;
+  return { yazma: izinVarMi(rol, 'tasima.yonet') };
 }

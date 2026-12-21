@@ -1,12 +1,12 @@
 import { randomInt } from 'node:crypto';
 import type { SirketRolu } from '@prisma/client';
 
-export const DAVET_ROLLERI: SirketRolu[] = ['yonetici', 'operasyon', 'belge_sorumlusu', 'surucu'];
+export const DAVET_ROLLERI: SirketRolu[] = ['yonetici', 'operasyon', 'belge_sorumlusu', 'filo_yoneticisi', 'surucu'];
 const ALFABE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // karışan karakterler (0/O, 1/I) yok
 
 export const ROL_ETIKET: Record<SirketRolu, string> = {
   sahip: 'Şirket sahibi', yonetici: 'Yönetici', operasyon: 'Operasyon sorumlusu',
-  belge_sorumlusu: 'Belge sorumlusu', surucu: 'Sürücü'
+  belge_sorumlusu: 'Belge sorumlusu', filo_yoneticisi: 'Filo yöneticisi', surucu: 'Sürücü'
 };
 
 export function kodUret(): string {

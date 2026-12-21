@@ -22,6 +22,15 @@ export const AuthProvider = ({ children }) => {
         setKullanici(kullaniciVerisi);
     };
 
+    // Aktif şirket değişince kullanıcının sirket bilgisini günceller (menü ve yetkiler yeni şirkete göre kurulur)
+    const sirketiGuncelle = (sirket) => {
+        setKullanici((onceki) => {
+            const yeni = { ...onceki, sirket, hesap_turu: sirket?.tur === 'kurumsal' ? 'kurumsal_tasiyici' : 'bireysel_tasiyici' };
+            localStorage.setItem('kullanici', JSON.stringify(yeni));
+            return yeni;
+        });
+    };
+
     const cikisYap = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('kullanici');
@@ -39,6 +48,7 @@ export const AuthProvider = ({ children }) => {
             kullaniciTamAd,
             yukleniyor,
             girisYap,
+            sirketiGuncelle,
             cikisYap
         }}>
             {children}

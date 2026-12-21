@@ -22,7 +22,7 @@ import OdemeKarti from '../components/OdemeKarti';
 import CanliHarita from '../components/CanliHarita';
 import BelgeKarti from '../components/BelgeKarti';
 import AracAtaKarti from '../components/AracAtaKarti';
-import { teklifVerebilir, aracYonetebilir } from '../utils/yetki';
+import { teklifVerebilir, aracYonetebilir, odemeGorebilir } from '../utils/yetki';
 import { tasiyiciGosterim } from '../utils/isim';
 
 const DURUM_STYLE = {
@@ -460,7 +460,7 @@ export default function IlanDetayPage() {
                                 <BelgeKarti ilanId={id} />
                             )}
 
-                        {(benimIlanim || benimTeklifim?.durum === 'kabul_edildi') &&
+                        {(benimIlanim || (benimTeklifim?.durum === 'kabul_edildi' && odemeGorebilir(kullanici))) &&
                             (durum === 'eslesme' || durum === 'tamamlandi') && (
                                 <OdemeKarti ilanId={id} ilanDurum={durum} />
                             )}

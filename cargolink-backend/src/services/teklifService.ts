@@ -5,6 +5,8 @@ import { HttpError } from '../utils/httpError.js';
 import { BildirimService } from './bildirimService.js';
 import { TasiyiciBelgeService } from './tasiyiciBelgeService.js';
 import { SirketService } from './sirketService.js';
+import { izinVarMi } from '../config/izinler.js';
+import { teklifTarafindaMi, teklifTarafiKullanicilari } from './teklifTarafi.js';
 
 const para = (d: Prisma.Decimal | number) =>
   Number(d).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -31,8 +33,11 @@ export class TeklifService {
     await TasiyiciBelgeService.onayiDogrula(tasiyici_id);
     if (ilan.isveren_id === tasiyici_id) throw new HttpError(400, 'Kendi ilanınıza teklif veremezsiniz.');
 
+    // Teklif AKTİF ŞİRKET adına verilir (bireyselde kişinin kendi adına). Bir şirket bir ilana tek teklif verir;
+    // aynı şirketin yetkili üyeleri aynı ilana ikinci teklif açamaz, mevcut teklifi güncelleyebilir.
+    const uyelik = await SirketService.uyelikBul(tasiyici_id);
     const mevcut = await db.teklif.findFirst({
-      where: { ilan_id: veri.ilan_id, tasiyici_id }
+      where: { ilan_id: veri.ilan_id, OR: [{ tasiyici_id }, ...(uyelik ? [{ sirket_id: uyelik.sirket_id }] : [])] }
     });
     if (mevcut) {
       throw new HttpError(409, 'Bu ilana zaten teklif verdiniz. Mevcut teklifinizi güncelleyebilirsiniz.');
@@ -42,8 +47,6 @@ export class TeklifService {
       where: { id: tasiyici_id },
       select: { ad: true, soyad: true }
     });
-
-    const uyelik = await SirketService.uyelikBul(tasiyici_id);
 
     return db.$transaction(async (tx) => {
       const teklif = await tx.teklif.create({
@@ -61,7 +64,9 @@ export class TeklifService {
         kullanici_id: ilan.isveren_id,
         tip: 'yeni_teklif',
         baslik: 'Yeni teklif aldınız',
-        mesaj: `${tasiyici?.ad ?? ''} ${tasiyici?.soyad ?? ''} "${ilan.baslik}" ilanınıza ₺${para(veri.teklif_fiyat)} teklif verdi.`.replace(/\s+/g, ' '),
+        mesaj: (uyelik?.sirket_tur === 'kurumsal'
+          ? `${uyelik.unvan} (${tasiyici?.ad ?? ''} ${tasiyici?.soyad ?? ''}) "${ilan.baslik}" ilanınıza ₺${para(veri.teklif_fiyat)} teklif verdi.`
+          : `${tasiyici?.ad ?? ''} ${tasiyici?.soyad ?? ''} "${ilan.baslik}" ilanınıza ₺${para(veri.teklif_fiyat)} teklif verdi.`).replace(/\s+/g, ' '),
         link: `/ilanlar/${ilan.id}`
       }, tx);
 
@@ -77,7 +82,7 @@ export class TeklifService {
   }) {
     const teklif = await db.teklif.findUnique({ where: { id }, include: { ilan: true } });
     if (!teklif) throw new HttpError(404, 'Teklif bulunamadı.');
-    if (teklif.tasiyici_id !== tasiyici_id) throw new HttpError(403, 'Bu teklif size ait değil.');
+    if (!(await teklifTarafindaMi(tasiyici_id, teklif))) throw new HttpError(403, 'Bu teklif size ya da şirketinize ait değil veya yönetme yetkiniz yok.');
     if (teklif.durum !== 'beklemede') throw new HttpError(400, 'Sadece beklemedeki teklifler güncellenebilir.');
     if (teklif.ilan.durum !== 'aktif') throw new HttpError(400, 'Bu ilan artık aktif değil.');
 
@@ -149,12 +154,13 @@ export class TeklifService {
     // Şirket çalışanları şirketin işlerini görür: sahip/yönetici/operasyon hepsini, belge sorumlusu kabul edilenleri,
     // sürücü yalnızca kendisine atananları.
     const uyelik = await SirketService.uyelikBul(tasiyici_id);
-    const kosullar: Prisma.TeklifWhereInput[] = [{ tasiyici_id }];
-    if (uyelik) {
-      if (uyelik.sirket_rolu === 'surucu') kosullar.push({ surucu_id: tasiyici_id, durum: 'kabul_edildi' });
-      else if (uyelik.sirket_rolu === 'belge_sorumlusu') kosullar.push({ sirket_id: uyelik.sirket_id, durum: 'kabul_edildi' });
-      else kosullar.push({ sirket_id: uyelik.sirket_id });
-    }
+    // Şirket bağlamı AKTİF şirkettir; kişinin başka şirketler adına verdiği teklifler o şirketlere geçince görünür.
+    const kosullar: Prisma.TeklifWhereInput[] = [];
+    // Üyeliği olmayan (ayrılmış) kişi şirket adına girdiği teklifleri artık görmez; yalnızca şirketsiz eski kayıtları
+    if (!uyelik) kosullar.push({ tasiyici_id, sirket_id: null });
+    else if (uyelik.sirket_rolu === 'surucu') kosullar.push({ surucu_id: tasiyici_id, durum: 'kabul_edildi' });
+    else if (izinVarMi(uyelik.sirket_rolu, 'teklif.ver')) kosullar.push({ sirket_id: uyelik.sirket_id });
+    else kosullar.push({ sirket_id: uyelik.sirket_id, durum: 'kabul_edildi' });   // belge sorumlusu, filo yöneticisi: yalnızca kabul edilen işler
     return db.teklif.findMany({
       where: { OR: kosullar },
       orderBy: { olusturma_tarihi: 'desc' },
@@ -207,7 +213,7 @@ export class TeklifService {
 
       const digerleri = await tx.teklif.findMany({
         where: { ilan_id: teklif.ilan_id, durum: 'beklemede', id: { not: teklif_id } },
-        select: { id: true, tasiyici_id: true }
+        select: { id: true, tasiyici_id: true, sirket_id: true }
       });
       if (digerleri.length > 0) {
         await tx.teklif.updateMany({
@@ -220,22 +226,26 @@ export class TeklifService {
         data: { ilan_id: teklif.ilan_id, teklif_id }
       });
 
-      await BildirimService.olustur({
-        kullanici_id: teklif.tasiyici_id,
-        tip: 'teklif_kabul',
-        baslik: 'Teklifiniz kabul edildi 🎉',
-        mesaj: `"${teklif.ilan.baslik}" ilanı için ₺${para(teklif.teklif_fiyat)} teklifiniz kabul edildi.`,
-        link: `/ilanlar/${teklif.ilan_id}`
-      }, tx);
-
-      for (const diger of digerleri) {
+      for (const alici of await teklifTarafiKullanicilari(teklif)) {
         await BildirimService.olustur({
-          kullanici_id: diger.tasiyici_id,
-          tip: 'teklif_red',
-          baslik: 'Teklifiniz reddedildi',
-          mesaj: `"${teklif.ilan.baslik}" ilanı için başka bir teklif tercih edildi.`,
+          kullanici_id: alici,
+          tip: 'teklif_kabul',
+          baslik: 'Teklifiniz kabul edildi 🎉',
+          mesaj: `"${teklif.ilan.baslik}" ilanı için ₺${para(teklif.teklif_fiyat)} teklifiniz kabul edildi.`,
           link: `/ilanlar/${teklif.ilan_id}`
         }, tx);
+      }
+
+      for (const diger of digerleri) {
+        for (const alici of await teklifTarafiKullanicilari(diger)) {
+          await BildirimService.olustur({
+            kullanici_id: alici,
+            tip: 'teklif_red',
+            baslik: 'Teklifiniz reddedildi',
+            mesaj: `"${teklif.ilan.baslik}" ilanı için başka bir teklif tercih edildi.`,
+            link: `/ilanlar/${teklif.ilan_id}`
+          }, tx);
+        }
       }
 
       return kabul;
@@ -255,13 +265,15 @@ export class TeklifService {
         data: { durum: 'reddedildi' }
       });
 
-      await BildirimService.olustur({
-        kullanici_id: teklif.tasiyici_id,
-        tip: 'teklif_red',
-        baslik: 'Teklifiniz reddedildi',
-        mesaj: `"${teklif.ilan.baslik}" ilanı için verdiğiniz teklif reddedildi.`,
-        link: `/ilanlar/${teklif.ilan_id}`
-      }, tx);
+      for (const alici of await teklifTarafiKullanicilari(teklif)) {
+        await BildirimService.olustur({
+          kullanici_id: alici,
+          tip: 'teklif_red',
+          baslik: 'Teklifiniz reddedildi',
+          mesaj: `"${teklif.ilan.baslik}" ilanı için verdiğiniz teklif reddedildi.`,
+          link: `/ilanlar/${teklif.ilan_id}`
+        }, tx);
+      }
 
       return red;
     });

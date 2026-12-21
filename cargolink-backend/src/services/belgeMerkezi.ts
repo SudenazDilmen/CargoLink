@@ -37,6 +37,14 @@ export async function gorunurlukKosulu(k: Kullanici): Promise<Prisma.BelgeWhereI
     { kapsam: 'ilan', ilan: { teklifler: { some: { tasiyici_id: k.id, durum: 'kabul_edildi' } } } }
   ];
   const u = await SirketService.uyelikBul(k.id);
+  if (u && !izinVarMi(u.sirket_rolu, 'belge.gor') && izinVarMi(u.sirket_rolu, 'arac.belge')) {
+    // Filo yöneticisi: yalnızca şirketinin ARAÇ belgeleri (şirket ve kişisel belgeler hariç)
+    veya.push({ kapsam: 'arac', arac: { sirket_id: u.sirket_id } });
+  }
+  if (u && izinVarMi(u.sirket_rolu, 'tasima.gor') && u.sirket_rolu !== 'surucu') {
+    // Şirketin kabul edilmiş işlerinin evrakı (sürücü hariç: sürücü yalnızca kendi kişisel belgelerini görür)
+    veya.push({ kapsam: 'ilan', ilan: { teklifler: { some: { sirket_id: u.sirket_id, durum: 'kabul_edildi' } } } });
+  }
   if (u && izinVarMi(u.sirket_rolu, 'belge.gor')) {
     const uyeler = await db.sirketUyesi.findMany({ where: { sirket_id: u.sirket_id, aktif: true }, select: { kullanici_id: true } });
     veya.push(

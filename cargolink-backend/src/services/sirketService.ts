@@ -16,14 +16,44 @@ export interface Uyelik {
 export class SirketService {
 
   // Kullanıcının aktif şirket üyeliği (yoksa null). İstek başına taze okunur; rol değişikliği anında geçerli olur.
+  // Bir kişi birden çok şirkette çalışabilir; o an hangi şirket adına işlem yaptığı "aktif şirket"tir
+  // (Kullanici.aktif_sirket_id). Seçilen üyelik artık geçerli değilse (kapatıldı/pasif) ilk aktif üyelik kullanılır.
   static async uyelikBul(kullanici_id: string): Promise<Uyelik | null> {
-    const u = await db.sirketUyesi.findFirst({
+    const liste = await db.sirketUyesi.findMany({
       where: { kullanici_id, aktif: true },
       orderBy: { olusturma_tarihi: 'asc' },
       include: { sirket: { select: { id: true, tur: true, unvan: true, onaylandi: true } } }
     });
-    if (!u) return null;
+    if (liste.length === 0) return null;
+    let u = liste[0];
+    if (liste.length > 1) {
+      const k = await db.kullanici.findUnique({ where: { id: kullanici_id }, select: { aktif_sirket_id: true } });
+      u = liste.find(x => x.sirket_id === k?.aktif_sirket_id) ?? liste[0];
+    }
     return { sirket_id: u.sirket.id, sirket_rolu: u.rol, sirket_tur: u.sirket.tur, unvan: u.sirket.unvan, onaylandi: u.sirket.onaylandi };
+  }
+
+  // Kullanıcının tüm aktif üyelikleri (şirket değiştirici için)
+  static async uyelikleri(kullanici_id: string) {
+    const aktif = await SirketService.uyelikBul(kullanici_id);
+    const liste = await db.sirketUyesi.findMany({
+      where: { kullanici_id, aktif: true }, orderBy: { olusturma_tarihi: 'asc' },
+      include: { sirket: { select: { id: true, tur: true, unvan: true, onaylandi: true } } }
+    });
+    return liste.map(u => ({
+      sirket_id: u.sirket_id, unvan: u.sirket.unvan, tur: u.sirket.tur, rol: u.rol, onaylandi: u.sirket.onaylandi,
+      aktif_secili: u.sirket_id === aktif?.sirket_id
+    }));
+  }
+
+  // Aktif şirketi değiştir: yalnızca kendi aktif üyeliklerinden biri seçilebilir
+  static async aktifSec(kullanici_id: string, sirket_id: unknown) {
+    if (typeof sirket_id !== 'string' || !sirket_id) throw new HttpError(400, 'sirket_id gerekli.');
+    const uye = await db.sirketUyesi.findFirst({ where: { kullanici_id, sirket_id, aktif: true } });
+    if (!uye) throw new HttpError(403, 'Bu şirkette aktif üyeliğiniz yok.');
+    await db.kullanici.update({ where: { id: kullanici_id }, data: { aktif_sirket_id: sirket_id } });
+    const u = await SirketService.uyelikBul(kullanici_id);
+    return { id: u!.sirket_id, tur: u!.sirket_tur, unvan: u!.unvan, rol: u!.sirket_rolu, onaylandi: u!.onaylandi };
   }
 
   static hesapTuru(rol: string, uyelik: Uyelik | null): HesapTuru {

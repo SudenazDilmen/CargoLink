@@ -2,8 +2,10 @@
 export const sirketRolu = (k) => k?.sirket?.rol || null;
 export const rolIn = (k, ...roller) => roller.includes(sirketRolu(k));
 
-export const teklifVerebilir = (k) => k?.rol === 'tasiyici' && (!k.sirket || k.sirket.rol === 'sahip');
-export const aracYonetebilir = (k) => rolIn(k, 'sahip', 'yonetici', 'operasyon');
+// Teklif şirket adına verilir: sahip, yönetici ve operasyon sorumlusu (sunucudaki 'teklif.ver' izni)
+export const teklifVerebilir = (k) => k?.rol === 'tasiyici' && (!k.sirket || rolIn(k, 'sahip', 'yonetici', 'operasyon'));
+export const odemeGorebilir = (k) => k?.rol === 'tasiyici' && (!k.sirket || rolIn(k, 'sahip', 'yonetici'));
+export const aracYonetebilir = (k) => rolIn(k, 'sahip', 'yonetici', 'operasyon', 'filo_yoneticisi');
 
 // Girişten sonra gidilecek sayfa
 export const anaSayfa = (k) => {
@@ -13,6 +15,7 @@ export const anaSayfa = (k) => {
         case 'surucu': return '/gorevlerim';
         case 'belge_sorumlusu': return '/belgelerim';
         case 'operasyon': return '/filo';
+        case 'filo_yoneticisi': return '/filo';
         case 'yonetici': return '/sirket';
         default: return '/tasiyici';
     }

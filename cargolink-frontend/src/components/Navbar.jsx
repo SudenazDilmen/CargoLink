@@ -1,13 +1,44 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { anaSayfa } from '../utils/yetki';
+import { uyeliklerimAPI, aktifSirketSecAPI, sirketeKatilAPI } from '../api/sirket.api';
 import BildirimZili from './BildirimZili';
 
 export default function Navbar() {
-    const { kullanici, kullaniciTamAd, cikisYap } = useAuth();
+    const { kullanici, kullaniciTamAd, cikisYap, sirketiGuncelle } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const [menuAcik, setMenuAcik] = useState(false);
+    const [uyelikler, setUyelikler] = useState([]);
+    const [hata, setHata] = useState('');
+
+    const tasiyiciMi = kullanici?.rol === 'tasiyici';
+    useEffect(() => {
+        if (!tasiyiciMi) return;
+        let iptal = false;
+        uyeliklerimAPI().then((r) => { if (!iptal) setUyelikler(r.data.veri); }).catch(() => {});
+        return () => { iptal = true; };
+    }, [tasiyiciMi, kullanici?.sirket?.id]);
+
+    const sirketDegistir = async (id) => {
+        setHata('');
+        try {
+            const r = await aktifSirketSecAPI(id);
+            sirketiGuncelle(r.data.veri);
+            setMenuAcik(false);
+            navigate(anaSayfa({ ...kullanici, sirket: r.data.veri }), { replace: true });   // yeni şirketin rolüne uygun ana sayfa
+        } catch (e) { setHata(e.response?.data?.mesaj || 'Şirket değiştirilemedi.'); }
+    };
+    const davetleKatil = async () => {
+        const kod = window.prompt('Davet kodunu girin (CL-XXXXXXXX):');
+        if (!kod) return;
+        setHata('');
+        try {
+            await sirketeKatilAPI(kod);
+            setUyelikler((await uyeliklerimAPI()).data.veri);
+        } catch (e) { setHata(e.response?.data?.mesaj || 'Katılamadınız.'); }
+    };
 
     const isActive = (path) =>
         location.pathname === path
@@ -37,6 +68,7 @@ export default function Navbar() {
         const kurumsal = kullanici?.hesap_turu === 'kurumsal_tasiyici';
         if (rol === 'surucu') return [{ to: '/gorevlerim', label: 'Görevlerim' }, { to: '/belgelerim', label: 'Belge Merkezi' }];
         if (rol === 'belge_sorumlusu') return [{ to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/belge-kayitlari', label: 'Belge Kayıtları' }, { to: '/araclar', label: 'Araçlar' }, { to: '/sirket', label: 'Şirketim' }];
+        if (rol === 'filo_yoneticisi') return [{ to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/belge-kayitlari', label: 'Araç Belgeleri' }, { to: '/sirket', label: 'Şirketim' }];
         if (rol === 'operasyon') return [{ to: '/ilanlar', label: 'İlanlar' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
         if (rol === 'yonetici') return [{ to: '/ilanlar', label: 'İlanlar' }, { to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/belge-kayitlari', label: 'Belge Kayıtları' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
         return kurumsal
@@ -106,11 +138,25 @@ export default function Navbar() {
                                 </button>
 
                                 {menuAcik && (
-                                    <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-2xl shadow-lg border border-gray-100 py-2 z-50">
+                                    <div className="absolute right-0 top-full mt-2 w-64 bg-white rounded-2xl shadow-lg border border-gray-100 py-2 z-50">
                                         <Link to="/profil" onClick={() => setMenuAcik(false)}
                                             className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-slate-100">
                                             👤 Profilim
                                         </Link>
+                                        {tasiyiciMi && (
+                                            <>
+                                                <hr className="my-1 border-gray-100" />
+                                                <p className="px-4 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Çalıştığım şirket</p>
+                                                {uyelikler.map((u) => (
+                                                    <button key={u.sirket_id} disabled={u.aktif_secili} onClick={() => sirketDegistir(u.sirket_id)}
+                                                        className={`w-full px-4 py-1.5 text-left text-sm ${u.aktif_secili ? 'font-semibold text-slate-900' : 'text-gray-700 hover:bg-slate-100'}`}>
+                                                        {u.aktif_secili ? '✓ ' : ''}{u.unvan}
+                                                    </button>
+                                                ))}
+                                                <button onClick={davetleKatil} className="w-full px-4 py-1.5 text-left text-sm text-slate-600 hover:bg-slate-100">＋ Davet koduyla katıl</button>
+                                                {hata && <p className="px-4 py-1 text-xs text-red-600">{hata}</p>}
+                                            </>
+                                        )}
                                         <hr className="my-1 border-gray-100" />
                                         <button onClick={handleCikis}
                                             className="w-full text-left flex items-center gap-2 px-4 py-2 text-sm text-red-500 hover:bg-red-50">

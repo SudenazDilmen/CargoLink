@@ -6,6 +6,8 @@ import { JWT_SECRET } from '../../src/config/jwt.js';
 import belgeRoutes from '../../src/routes/belgeRoutes.js';
 import tasiyiciBelgeRoutes from '../../src/routes/tasiyiciBelgeRoutes.js';
 import dosyaRoutes from '../../src/routes/dosyaRoutes.js';
+import sirketRoutes from '../../src/routes/sirketRoutes.js';
+import aracRoutes from '../../src/routes/aracRoutes.js';
 import belgeMerkeziRoutes from '../../src/routes/belgeMerkeziRoutes.js';
 
 export function uygulama() {
@@ -14,6 +16,8 @@ export function uygulama() {
   app.use('/api/tasiyici-belgeleri', express.json({ limit: '8mb' }), tasiyiciBelgeRoutes);
   app.use('/api/belge-merkezi', express.json(), belgeMerkeziRoutes);
   app.use('/api/dosya', dosyaRoutes);
+  app.use('/api/sirket', express.json(), sirketRoutes);
+  app.use('/api/araclar', express.json(), aracRoutes);
   return app;
 }
 

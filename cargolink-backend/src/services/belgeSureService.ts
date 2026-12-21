@@ -33,7 +33,7 @@ export async function sureKontrolu(simdi: number = Date.now()): Promise<SureSonu
       const sirketId = b.sirket_id ?? b.arac?.sirket_id;
       if (sirketId) {
         const yetkililer = await db.sirketUyesi.findMany({
-          where: { sirket_id: sirketId, aktif: true, rol: { in: ['sahip', 'yonetici', 'belge_sorumlusu'] } }, select: { kullanici_id: true }
+          where: { sirket_id: sirketId, aktif: true, rol: { in: b.kapsam === 'arac' ? ['sahip', 'yonetici', 'belge_sorumlusu', 'filo_yoneticisi'] : ['sahip', 'yonetici', 'belge_sorumlusu'] } }, select: { kullanici_id: true }
         });
         yetkililer.forEach(y => alicilar.add(y.kullanici_id));
       }

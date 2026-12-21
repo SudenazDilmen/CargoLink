@@ -60,6 +60,28 @@ export class EkipService {
     return { unvan: d.sirket.unvan, rol: d.rol, rol_etiket: ROL_ETIKET[d.rol] };
   }
 
+  // Mevcut hesapla davet koduna katılma (birden fazla şirkette çalışma). Kod tek kullanımlıktır.
+  static async katil(kullanici_id: string, kodGirdi: unknown) {
+    const kod = String(kodGirdi ?? '').trim().toUpperCase();
+    if (!kod) throw new HttpError(400, 'Davet kodu gerekli.');
+    const d = await db.sirketDavet.findUnique({ where: { kod }, include: { sirket: { select: { unvan: true, tur: true } } } });
+    if (!d || d.iptal || d.kullanan_id || d.son_kullanma <= new Date()) throw new HttpError(404, 'Davet kodu geçersiz veya süresi dolmuş.');
+    if (d.sirket.tur !== 'kurumsal') throw new HttpError(400, 'Bu davet kurumsal bir şirkete ait değil.');
+    if (d.rol === 'sahip') throw new HttpError(400, 'Geçersiz davet.');
+
+    const var_ = await db.sirketUyesi.findUnique({ where: { sirket_id_kullanici_id: { sirket_id: d.sirket_id, kullanici_id } } });
+    if (var_?.aktif) throw new HttpError(400, 'Bu şirkette zaten üyesiniz.');
+
+    await db.$transaction(async (tx) => {
+      // Kodu atomik tüket: aynı kodla ikinci kullanım başarısız olur
+      const t = await tx.sirketDavet.updateMany({ where: { id: d.id, kullanan_id: null, iptal: false }, data: { kullanan_id: kullanici_id, kullanim_tarihi: new Date() } });
+      if (t.count === 0) throw new HttpError(400, 'Davet kodu az önce kullanılmış.');
+      if (var_) await tx.sirketUyesi.update({ where: { id: var_.id }, data: { aktif: true, rol: d.rol } });
+      else await tx.sirketUyesi.create({ data: { sirket_id: d.sirket_id, kullanici_id, rol: d.rol } });
+    });
+    return { sirket_id: d.sirket_id, unvan: d.sirket.unvan, rol: d.rol, rol_etiket: ROL_ETIKET[d.rol] };
+  }
+
   // Üye rolü değiştirme / pasife alma
   static async uyeGuncelle(kullanici_id: string, uye_id: string, veri: { rol?: unknown; aktif?: unknown }) {
     const u = await yonetenBul(kullanici_id);

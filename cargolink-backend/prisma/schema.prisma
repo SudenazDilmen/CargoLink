@@ -68,6 +68,7 @@ enum SirketRolu {
   yonetici
   operasyon
   belge_sorumlusu
+  filo_yoneticisi
   surucu
 }
 
@@ -111,6 +112,7 @@ Lowbed
     email_dogrulandi   Boolean         @default(false)
     aktif              Boolean         @default(true)
     token_surumu       Int             @default(0)
+    aktif_sirket_id    String?         // birden fazla şirkette üyelik varsa son seçilen çalışma şirketi (geçersizse ilk aktif üyelik kullanılır)
     son_giris_tarihi   DateTime?
     olusturma_tarihi   DateTime        @default(now())
     tasiyici_profil    TasiyiciProfil?
@@ -119,6 +121,7 @@ Lowbed
     bildirimler        Bildirim[]
     gonderilen_mesajlar Mesaj[]         @relation("GonderenMesaj")
     alinan_mesajlar    Mesaj[]         @relation("AliciMesaj")
+    yazilan_mesajlar   Mesaj[]         @relation("MesajYazan")
     favoriler          Favori[]
     is_gecmisi         IsGecmisi[]
     degerlendiren      Degerlendirme[] @relation("Degerlendirici")
@@ -208,6 +211,8 @@ model Teklif {
   anlasmalar       Anlasma[]
   odeme            Odeme?
   tasima           Tasima?
+
+  @@unique([ilan_id, sirket_id])   // bir şirket bir ilana tek teklif verir (sirket_id boşsa kısıt uygulanmaz)
 }
 
 model FiyatTeklifLog {
@@ -230,6 +235,10 @@ model Mesaj {
   mesaj_metni     String    @db.Text
   okundu          Boolean   @default(false)
   gonderim_tarihi DateTime  @default(now())
+  sirket_id       String?   // taşıyıcı tarafı şirketse: yazışma şirkete bağlıdır
+  sirket          Sirket?   @relation("MesajSirket", fields: [sirket_id], references: [id], onDelete: SetNull)
+  yazan_id        String?   // mesajı fiilen yazan kişi (şirket adına yazıyorsa gonderen_id sohbet anahtarıdır)
+  yazan           Kullanici? @relation("MesajYazan", fields: [yazan_id], references: [id], onDelete: SetNull)
 
   @@index([ilan_id, gonderim_tarihi])
 }
@@ -325,6 +334,8 @@ model Odeme {
   isveren           Kullanici   @relation("OdemeIsveren", fields: [isveren_id], references: [id])
   tasiyici_id       String
   tasiyici          Kullanici   @relation("OdemeTasiyici", fields: [tasiyici_id], references: [id])
+  sirket_id         String?     // alacaklı taraf: kurumsal/bireysel şirket; ödeme şirkete bağlıdır
+  sirket            Sirket?     @relation("OdemeSirket", fields: [sirket_id], references: [id], onDelete: Restrict)
   tutar             Decimal     @db.Decimal(12, 2)
   durum             OdemeDurumu @default(emanette)
   olusturma_tarihi  DateTime    @default(now())
@@ -437,6 +448,8 @@ model Sirket {
   belgeler         Belge[]
   tasimalar        Tasima[]
   davetler         SirketDavet[]
+  mesajlar         Mesaj[]      @relation("MesajSirket")
+  odemeler         Odeme[]      @relation("OdemeSirket")
 }
 
 // Şirkete çalışan katma: tek kullanımlık davet kodu

@@ -6,6 +6,11 @@ import { AuthMiddleware } from '../middlewares/authMiddleware.js';
 const router = Router();
 router.use(AuthMiddleware.tokenDogrula, AuthMiddleware.rolKontrol('tasiyici'));
 
+// Çoklu şirket: üyeliklerim, aktif şirketi değiştir, davet koduyla başka bir şirkete katıl
+router.get('/uyeliklerim', SirketController.uyeliklerim);
+router.put('/aktif', SirketController.aktifSec);
+router.post('/katil', SirketController.katil);
+
 router.get('/', AuthMiddleware.izinKontrol('sirket.gor'), SirketController.benim);
 router.put('/', AuthMiddleware.izinKontrol('sirket.yonet'), SirketController.guncelle);
 

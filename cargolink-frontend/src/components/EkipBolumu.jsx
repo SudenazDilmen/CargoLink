@@ -2,12 +2,13 @@ import { useState, useEffect, useCallback } from 'react';
 import { davetlerAPI, davetOlusturAPI, davetIptalAPI, uyeGuncelleAPI } from '../api/ekip.api';
 
 const ROL_ETIKET = {
-    sahip: 'Şirket sahibi', yonetici: 'Yönetici', operasyon: 'Operasyon sorumlusu', belge_sorumlusu: 'Belge sorumlusu', surucu: 'Sürücü',
+    sahip: 'Şirket sahibi', yonetici: 'Yönetici', operasyon: 'Operasyon sorumlusu', belge_sorumlusu: 'Belge sorumlusu', filo_yoneticisi: 'Filo yöneticisi', surucu: 'Sürücü',
 };
 const ROL_ACIKLAMA = {
-    yonetici: 'Ekip, araç, filo ve işler (ödeme dahil) — teklif veremez',
-    operasyon: 'Araç, filo ve taşıma yönetimi; sürücü atama',
+    yonetici: 'Ekip, araç, filo, teklif ve işler (ödeme dahil) — şirket adına teklif verir',
+    operasyon: 'Araç, filo ve taşıma yönetimi; sürücü atama; şirket adına teklif verir (ödemeyi göremez)',
     belge_sorumlusu: 'Şirket ve araç belgelerini yükler; taşımaları yalnızca izler',
+    filo_yoneticisi: 'Araç, filo, araç belgeleri ve müsaitlik; şirket yönetimi, ödeme ve diğer belgeleri göremez',
     surucu: 'Yalnızca kendisine atanan taşımaları görür; konum paylaşır, aşama günceller',
 };
 
@@ -18,7 +19,7 @@ export default function EkipBolumu({ uyeler, benimRolum, yonetebilir, onYenile }
     const [hata, setHata] = useState('');
     const [kopya, setKopya] = useState('');
 
-    const verilebilir = benimRolum === 'sahip' ? ['yonetici', 'operasyon', 'belge_sorumlusu', 'surucu'] : ['operasyon', 'belge_sorumlusu', 'surucu'];
+    const verilebilir = benimRolum === 'sahip' ? ['yonetici', 'operasyon', 'belge_sorumlusu', 'filo_yoneticisi', 'surucu'] : ['operasyon', 'belge_sorumlusu', 'filo_yoneticisi', 'surucu'];
 
     const davetleriYukle = useCallback(async () => {
         if (!yonetebilir) return;
