@@ -23,7 +23,7 @@ export default function Navbar() {
     const tasiyiciLinks = [
         { to: '/ilanlar', label: 'İlanlar' },
         { to: '/tasiyici', label: 'Panelim' },
-        { to: '/belgelerim', label: 'Belgelerim' },
+        { to: '/belgelerim', label: 'Belge Merkezi' },
     ];
 
     const adminLinks = [
@@ -35,9 +35,9 @@ export default function Navbar() {
         const rol = kullanici?.sirket?.rol;
         const kurumsal = kullanici?.hesap_turu === 'kurumsal_tasiyici';
         if (rol === 'surucu') return [{ to: '/gorevlerim', label: 'Görevlerim' }];
-        if (rol === 'belge_sorumlusu') return [{ to: '/belgelerim', label: 'Belgeler' }, { to: '/araclar', label: 'Araçlar' }, { to: '/sirket', label: 'Şirketim' }];
+        if (rol === 'belge_sorumlusu') return [{ to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/araclar', label: 'Araçlar' }, { to: '/sirket', label: 'Şirketim' }];
         if (rol === 'operasyon') return [{ to: '/ilanlar', label: 'İlanlar' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
-        if (rol === 'yonetici') return [{ to: '/ilanlar', label: 'İlanlar' }, { to: '/belgelerim', label: 'Belgeler' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
+        if (rol === 'yonetici') return [{ to: '/ilanlar', label: 'İlanlar' }, { to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
         return kurumsal
             ? [...tasiyiciLinks, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }]
             : tasiyiciLinks;
@@ -93,6 +93,7 @@ export default function Navbar() {
                                     </div>
                                     <div className="hidden md:block text-left">
                                         <p className="text-xs font-semibold text-gray-800 leading-tight">{tamAd}</p>
+                                        {kullanici.sirket?.tur === 'kurumsal' && <p className="max-w-[160px] truncate text-[11px] text-slate-500 leading-tight">{kullanici.sirket.unvan}</p>}
                                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium
                         ${kullanici.rol === 'isveren' ? 'bg-slate-100 text-slate-900' : 'bg-blue-100 text-blue-700'}`}>
                                             {hesapEtiketi}

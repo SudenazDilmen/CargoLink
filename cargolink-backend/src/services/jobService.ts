@@ -69,7 +69,8 @@ export class JobService {
           include: {
             tasiyici: {
               select: { id: true, ad: true, soyad: true }
-            }
+            },
+            sirket: { select: { unvan: true, tur: true } }
           }
         }
       }

@@ -223,7 +223,7 @@ export default function ProfilPage() {
                                         >
                                             {p.onaylandi ? '✅ Onaylı' : '⏳ Onay bekliyor'}
                                         </span>
-                                        <Link to="/belgelerim" className="text-xs font-medium text-slate-700 underline">Belgelerim</Link>
+                                        <Link to="/belgelerim" className="text-xs font-medium text-slate-700 underline">Belge Merkezi</Link>
                                     </div>
                                 </div>
                             </div>

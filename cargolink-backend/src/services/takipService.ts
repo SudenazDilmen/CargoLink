@@ -36,7 +36,8 @@ async function baglam(ilan_id: string, kullanici_id: string) {
     where: { ilan_id, durum: 'kabul_edildi' },
     include: {
       tasiyici: { select: { id: true, ad: true, soyad: true, tasiyici_profil: { select: { id: true, plaka: true, arac_turu: true } } } },
-      arac: { select: { id: true, plaka: true, arac_turu: true } }
+      arac: { select: { id: true, plaka: true, arac_turu: true } },
+      sirket: { select: { unvan: true, tur: true } }
     }
   });
 
@@ -118,6 +119,7 @@ export class TakipService {
       tasiyici: kabul ? {
         ad: kabul.tasiyici.ad,
         soyad: kabul.tasiyici.soyad,
+        sirket_unvan: kabul.sirket?.tur === 'kurumsal' ? kabul.sirket.unvan : null,
         plaka: arac?.plaka ?? profil?.plaka ?? null,
         arac_turu: arac?.arac_turu ?? profil?.arac_turu ?? null
       } : null,

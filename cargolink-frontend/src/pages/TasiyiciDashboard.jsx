@@ -68,7 +68,7 @@ export default function TasiyiciDashboard() {
             <div className="mx-auto max-w-6xl px-4 py-8">
                 <div className="mb-6 rounded-2xl bg-gradient-to-r from-slate-950 to-slate-900 p-6 text-white shadow-sm">
                     <h1 className="mb-1 font-baloo text-2xl font-bold">
-                        Hoş geldin, {tamAd || kullanici?.email}!
+                        Hoş geldin, {tamAd || kullanici?.email}!{kullanici?.sirket?.tur === 'kurumsal' && <span className="block text-sm font-normal text-slate-500">{kullanici.sirket.unvan}</span>}
                     </h1>
                     <p className="text-sm text-slate-200">
                         {kabulSayisi} kabul edilmiş işiniz var.

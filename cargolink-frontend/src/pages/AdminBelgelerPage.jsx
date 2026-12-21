@@ -53,8 +53,8 @@ export default function AdminBelgelerPage() {
                 </p>
 
                 <div className="mb-4 flex gap-2 border-b border-slate-200 pb-3">
-                    <button onClick={() => setKapsam('profil')} className={`rounded-xl px-4 py-2 text-sm font-medium ${kapsam === 'profil' ? 'bg-emerald-700 text-white' : 'border border-slate-200 bg-white text-slate-700'}`}>Taşıyıcı belgeleri</button>
-                    <button onClick={() => setKapsam('ilan')} className={`rounded-xl px-4 py-2 text-sm font-medium ${kapsam === 'ilan' ? 'bg-emerald-700 text-white' : 'border border-slate-200 bg-white text-slate-700'}`}>Taşıma belgeleri</button>
+                    <button onClick={() => setKapsam('profil')} className={`rounded-xl px-4 py-2 text-sm font-medium ${kapsam === 'profil' ? 'bg-emerald-700 text-white' : 'border border-slate-200 bg-white text-slate-700'}`}>Kalıcı belgeler (şirket · araç · sürücü)</button>
+                    <button onClick={() => setKapsam('ilan')} className={`rounded-xl px-4 py-2 text-sm font-medium ${kapsam === 'ilan' ? 'bg-emerald-700 text-white' : 'border border-slate-200 bg-white text-slate-700'}`}>İşe özel evraklar</button>
                 </div>
                 <p className="mb-3 rounded-xl bg-blue-50 px-3 py-2 text-xs text-blue-900">
                     İnceleme ipucu: belgedeki barkod/doğrulama kodunu e-Devlet belge doğrulama ile, sigorta ve muayeneyi ilgili kurumun sorgulama sayfasıyla teyit edin.

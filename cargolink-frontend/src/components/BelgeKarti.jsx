@@ -88,13 +88,15 @@ export default function BelgeKarti({ ilanId }) {
     return (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="mb-1 flex items-center justify-between gap-3">
-                <h2 className="font-baloo text-lg font-bold text-slate-950">📄 Taşıma Belgeleri</h2>
+                <h2 className="font-baloo text-lg font-bold text-slate-950">📄 Bu işe özel evraklar</h2>
                 {ozet.eksik > 0
                     ? <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-800">{ozet.eksik} eksik</span>
                     : <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-800">Eksik belge yok</span>}
             </div>
             <p className="mb-3 text-xs text-slate-500">
-                Gerekli belgeler taşıma türüne ve aşamaya göre belirlenir. Yüklenen belgeleri yönetici inceler; otomatik ön kontrol hukuki onay değildir.
+                Yalnızca bu taşımaya ait evraklar (irsaliye, fatura, CMR, teslim tutanağı…). Gerekli olanlar taşıma türüne ve aşamaya göre belirlenir.
+                Yüklenen belgeleri yönetici inceler; otomatik ön kontrol hukuki onay değildir.
+                {rol === 'tasiyici' && <> Ehliyet, ruhsat, sigorta gibi kalıcı belgeleriniz <a href="/belgelerim" className="underline">Belge Merkezi</a>'ndedir.</>}
             </p>
 
             {rol === 'isveren' && (

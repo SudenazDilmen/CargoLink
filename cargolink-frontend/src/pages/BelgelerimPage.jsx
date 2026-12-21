@@ -16,6 +16,7 @@ export default function BelgelerimPage() {
     const [gecerlilik, setGecerlilik] = useState('');
     const [mesgul, setMesgul] = useState('');
     const [sonOnKontrol, setSonOnKontrol] = useState(null);
+    const [sekme, setSekme] = useState(null);
 
     const yukle = useCallback(async () => {
         try {
@@ -61,67 +62,84 @@ export default function BelgelerimPage() {
         }
     };
 
-    const satir = (k, i, dizi, aracId) => {
+    // ---- Sekmeler ve ilerleme hesapları ----
+    const sirketKalemleri = veri?.liste.filter((k) => k.kapsam === 'sirket') ?? [];
+    const surucuKalemleri = veri?.liste.filter((k) => k.kapsam === 'profil') ?? [];
+    const sayim = (kalemler) => {
+        const z = kalemler.filter((k) => k.zorunlu);
+        return { tamam: z.filter((k) => k.durum === 'onaylandi').length, toplam: z.length };
+    };
+    const aracSayim = (a) => sayim(a.liste);
+
+    const sekmeler = veri ? [
+        ...(veri.kurumsal ? [{ id: 'sirket', baslik: '🏭 Şirket', s: sayim(sirketKalemleri) }] : []),
+        { id: 'araclar', baslik: '🚛 Araçlar', s: veri.araclar.reduce((t, a) => { const x = aracSayim(a); return { tamam: t.tamam + x.tamam, toplam: t.toplam + x.toplam }; }, { tamam: 0, toplam: 0 }) },
+        ...(surucuKalemleri.length > 0 ? [{ id: 'surucu', baslik: '👤 Sürücü', s: sayim(surucuKalemleri) }] : []),
+    ] : [];
+    const aktifSekme = sekme && sekmeler.some((x) => x.id === sekme)
+        ? sekme
+        : (sekmeler.find((x) => x.s.tamam < x.s.toplam) || sekmeler[0])?.id;
+
+    const satir = (k, aracId) => {
         const anahtar = `${aracId || ''}:${k.tur}`;
         const d = DURUM_ETIKET[k.durum];
-                            const son = k.belgeler[0];
-                            const baslik = k.kapsam === 'sirket' ? '🏭 Şirket belgeleri' : '👤 Sürücü belgeleri';
-                            const ilkMi = !aracId && (i === 0 || dizi[i - 1].kapsam !== k.kapsam);
-                            return (
-                                <li key={anahtar} className="py-3">
-                                    {ilkMi && veri.kurumsal && <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{baslik}</p>}
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <p className="text-sm font-medium text-slate-900">
-                                            {k.etiket} {k.zorunlu && <span className="text-red-500" title="Zorunlu">*</span>}
-                                        </p>
-                                        <div className="flex items-center gap-2">
-                                            <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${d.sinif}`}>{d.yazi}</span>
-                                            {son && <button onClick={() => belgeAc(son.id, 'profil').catch(() => setHata('Dosya açılamadı.'))} className="text-xs font-medium text-slate-700 underline">Görüntüle</button>}
-                                            <button onClick={() => formAc(anahtar)} className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-50">
-                                                {acik === anahtar ? 'Kapat' : son ? 'Yenile' : 'Yükle'}
-                                            </button>
-                                        </div>
-                                    </div>
+        const son = k.belgeler[0];
+        return (
+            <li key={anahtar} className="py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-medium text-slate-900">
+                        {k.etiket} {k.zorunlu && <span className="text-red-500" title="Zorunlu">*</span>}
+                    </p>
+                    <div className="flex items-center gap-2">
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${d.sinif}`}>{d.yazi}</span>
+                        {son && <button onClick={() => belgeAc(son.id, 'profil').catch(() => setHata('Dosya açılamadı.'))} className="text-xs font-medium text-slate-700 underline">Görüntüle</button>}
+                        <button onClick={() => formAc(anahtar)} className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-50">
+                            {acik === anahtar ? 'Kapat' : son ? 'Yenile' : 'Yükle'}
+                        </button>
+                    </div>
+                </div>
 
-                                    {son?.durum === 'reddedildi' && son.red_aciklamasi && (
-                                        <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800">Ret nedeni: {son.red_aciklamasi}</p>
-                                    )}
-                                    {son?.gecerlilik_tarihi && (
-                                        <p className={`mt-1 text-[11px] ${son.gecerlilik_durumu === 'dolmus' ? 'text-red-600' : son.gecerlilik_durumu === 'yaklasiyor' ? 'text-amber-700' : 'text-slate-400'}`}>
-                                            Son geçerlilik: {new Date(son.gecerlilik_tarihi).toLocaleDateString('tr-TR')}
-                                            {son.gecerlilik_durumu === 'yaklasiyor' && ' (süresi yaklaşıyor)'}
-                                            {son.gecerlilik_durumu === 'dolmus' && ' (süresi dolmuş)'}
-                                        </p>
-                                    )}
+                {son?.durum === 'reddedildi' && son.red_aciklamasi && (
+                    <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800">Ret nedeni: {son.red_aciklamasi}</p>
+                )}
+                {son?.gecerlilik_tarihi && (
+                    <p className={`mt-1 text-[11px] ${son.gecerlilik_durumu === 'dolmus' ? 'text-red-600' : son.gecerlilik_durumu === 'yaklasiyor' ? 'text-amber-700' : 'text-slate-400'}`}>
+                        Son geçerlilik: {new Date(son.gecerlilik_tarihi).toLocaleDateString('tr-TR')}
+                        {son.gecerlilik_durumu === 'yaklasiyor' && ' (süresi yaklaşıyor)'}
+                        {son.gecerlilik_durumu === 'dolmus' && ' (süresi dolmuş)'}
+                    </p>
+                )}
 
-                                    {acik === anahtar && (
-                                        <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                                            <input type="file" accept="application/pdf,image/png,image/jpeg"
-                                                onChange={(e) => setDosya(e.target.files?.[0] || null)} className="block w-full text-xs" />
-                                            <p className="mt-1 text-[11px] text-slate-400">PDF, JPG veya PNG · en fazla {MAX_MB} MB · görsellerde otomatik OCR ön kontrolü yapılır</p>
-                                            {k.gecerlilik_gerekli && (
-                                                <label className="mt-2 block text-xs text-slate-700">Son geçerlilik tarihi
-                                                    <input type="date" value={gecerlilik} onChange={(e) => setGecerlilik(e.target.value)}
-                                                        className="mt-1 block rounded-lg border border-slate-300 px-2 py-1 text-sm" />
-                                                </label>
-                                            )}
-                                            <button onClick={() => gonder(k, aracId)} disabled={!!mesgul}
-                                                className="mt-3 rounded-xl bg-slate-950 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60">
-                                                {mesgul || 'Belgeyi gönder'}
-                                            </button>
-                                            {sonOnKontrol && (
-                                                <div className="mt-2 rounded-lg bg-white p-2 text-[11px] leading-relaxed text-slate-600">
-                                                    <p className="font-semibold text-slate-700">🤖 Otomatik ön kontrol {sonOnKontrol.ocr_yapildi ? '' : '(OCR yapılamadı)'}</p>
-                                                    {sonOnKontrol.ilana_ait_ipuclari?.map((i) => <p key={i} className="text-emerald-700">✓ {i}</p>)}
-                                                    {sonOnKontrol.uyarilar?.map((u) => <p key={u} className="text-amber-700">⚠ {u}</p>)}
-                                                    <p className="mt-1 italic text-slate-400">{sonOnKontrol.not}</p>
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-                                </li>
-                            );
+                {acik === anahtar && (
+                    <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                        <input type="file" accept="application/pdf,image/png,image/jpeg"
+                            onChange={(e) => setDosya(e.target.files?.[0] || null)} className="block w-full text-xs" />
+                        <p className="mt-1 text-[11px] text-slate-400">PDF, JPG veya PNG · en fazla {MAX_MB} MB · görsellerde otomatik OCR ön kontrolü yapılır</p>
+                        {k.gecerlilik_gerekli && (
+                            <label className="mt-2 block text-xs text-slate-700">Son geçerlilik tarihi
+                                <input type="date" value={gecerlilik} onChange={(e) => setGecerlilik(e.target.value)}
+                                    className="mt-1 block rounded-lg border border-slate-300 px-2 py-1 text-sm" />
+                            </label>
+                        )}
+                        <button onClick={() => gonder(k, aracId)} disabled={!!mesgul}
+                            className="mt-3 rounded-xl bg-slate-950 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60">
+                            {mesgul || 'Belgeyi gönder'}
+                        </button>
+                        {sonOnKontrol && (
+                            <div className="mt-2 rounded-lg bg-white p-2 text-[11px] leading-relaxed text-slate-600">
+                                <p className="font-semibold text-slate-700">🤖 Otomatik ön kontrol {sonOnKontrol.ocr_yapildi ? '' : '(OCR yapılamadı)'}</p>
+                                {sonOnKontrol.ilana_ait_ipuclari?.map((i) => <p key={i} className="text-emerald-700">✓ {i}</p>)}
+                                {sonOnKontrol.uyarilar?.map((u) => <p key={u} className="text-amber-700">⚠ {u}</p>)}
+                                <p className="mt-1 italic text-slate-400">{sonOnKontrol.not}</p>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </li>
+        );
     };
+
+    const kutu = 'rounded-2xl border border-slate-200 bg-white p-6 shadow-sm';
 
     return (
         <div className="min-h-screen bg-slate-50">
@@ -134,43 +152,87 @@ export default function BelgelerimPage() {
                     </div>
                 )}
 
-                <div className="mb-2 flex items-center justify-between gap-3">
-                    <h1 className="font-baloo text-2xl font-bold text-slate-950">Belgelerim</h1>
-                    {veri && (veri.onayli
-                        ? <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-800">✅ Hesabınız onaylı</span>
-                        : <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-900">⏳ Onay bekliyor</span>)}
-                </div>
+                <h1 className="font-baloo text-2xl font-bold text-slate-950">Belge Merkezi</h1>
                 <p className="mb-5 text-sm text-slate-500">
-                    Sürücü ve araç belgeleri bir kez yüklenir ve doğrulanır. Süresi dolan belgeler için bildirim alırsınız; süresi dolunca onayınız kalkar.
-                    Hesabınızdaki ad-soyad ve plaka ({veri?.plaka || '...'}) belgelerle karşılaştırılır. <Link to="/profil" className="underline">Profilime dön</Link>
+                    {veri?.sirket_unvan ? <><strong>{veri.sirket_unvan}</strong> · </> : null}
+                    Kalıcı belgeleriniz burada bir kez yüklenir ve doğrulanır. Süresi yaklaşan belgeler için bildirim alırsınız.
+                    Bir işe özel evraklar (irsaliye, fatura, CMR…) ise ilgili işin sayfasındadır.
                 </p>
 
-                {veri && !veri.onayli && (
-                    <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-900">
-                        Onay için eksik/onaysız zorunlu belgeler: <strong>{veri.eksikler.join(', ')}</strong>
-                    </p>
-                )}
                 {hata && <p className="mb-3 text-sm text-red-600">{hata}</p>}
+                {!veri && !hata && <p className="text-sm text-slate-500">Yükleniyor…</p>}
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                    <ul className="divide-y divide-slate-100">
-                        {veri?.liste.map((k, i, dizi) => satir(k, i, dizi, null))}
-                    </ul>
-                </div>
-                {veri?.araclar?.map((a) => (
-                    <div key={a.arac_id} className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                        <div className="mb-2 flex items-center justify-between gap-2">
-                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">🚛 Araç belgeleri · {a.plaka} ({a.arac_turu})</p>
-                            {a.onaylandi
-                                ? <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-800">✅ Araç onaylı</span>
-                                : <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">⏳ Onay bekliyor</span>}
+                {veri && (
+                    <>
+                        {/* Onay durumu özeti */}
+                        <div className={`mb-5 rounded-2xl border p-5 ${veri.onayli ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="font-baloo text-lg font-bold text-slate-950">
+                                    {veri.onayli ? '✅ Hesabınız onaylı' : '⏳ Onay bekleniyor'}
+                                </p>
+                                {!veri.onayli && <span className="text-xs text-amber-900">Tüm zorunlu (*) belgeler onaylanınca teklif verebilirsiniz</span>}
+                            </div>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                {sekmeler.map((x) => (
+                                    <button key={x.id} onClick={() => setSekme(x.id)}
+                                        className="rounded-xl bg-white/80 px-3 py-2 text-left text-xs shadow-sm hover:bg-white">
+                                        <span className="block font-semibold text-slate-900">{x.baslik}</span>
+                                        <span className={x.s.tamam === x.s.toplam && x.s.toplam > 0 ? 'text-emerald-700' : 'text-amber-800'}>
+                                            {x.s.toplam === 0 ? 'Zorunlu belge yok' : `${x.s.tamam}/${x.s.toplam} zorunlu belge onaylı`}
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
+                            {!veri.onayli && veri.eksikler.length > 0 && (
+                                <p className="mt-3 text-xs text-amber-900">Eksik / onaysız: <strong>{veri.eksikler.join(', ')}</strong></p>
+                            )}
                         </div>
-                        <ul className="divide-y divide-slate-100">
-                            {a.liste.map((k, i, dizi) => satir(k, i, dizi, a.arac_id))}
-                        </ul>
-                    </div>
-                ))}
-                <p className="mt-3 text-[11px] text-slate-400">Belgeleriniz yalnızca size ve yönetici ekibine görünür.</p>
+
+                        {/* Sekmeler */}
+                        <div className="mb-3 flex gap-1 border-b border-slate-200">
+                            {sekmeler.map((x) => (
+                                <button key={x.id} onClick={() => setSekme(x.id)}
+                                    className={`-mb-px rounded-t-lg border-b-2 px-4 py-2 text-sm font-medium ${aktifSekme === x.id ? 'border-slate-900 text-slate-950' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
+                                    {x.baslik}
+                                </button>
+                            ))}
+                        </div>
+
+                        {aktifSekme === 'sirket' && (
+                            <div className={kutu}>
+                                <p className="mb-2 text-xs text-slate-500">Şirketin ticari varlığını doğrulayan belgeler (vergi levhası, ticaret sicil, imza sirküleri).</p>
+                                <ul className="divide-y divide-slate-100">{sirketKalemleri.map((k) => satir(k, null))}</ul>
+                            </div>
+                        )}
+
+                        {aktifSekme === 'araclar' && (
+                            veri.araclar.length === 0 ? (
+                                <div className={kutu}>
+                                    <p className="text-sm text-slate-600">Aktif araç yok. <Link to="/araclar" className="underline">Araçlarım</Link> sayfasından araç ekleyin.</p>
+                                </div>
+                            ) : veri.araclar.map((a) => (
+                                <div key={a.arac_id} className={`${kutu} mb-4`}>
+                                    <div className="mb-1 flex items-center justify-between gap-2">
+                                        <p className="text-sm font-semibold text-slate-900">{a.plaka} <span className="font-normal text-slate-500">· {String(a.arac_turu).replace('_', ' ')}</span></p>
+                                        {a.onaylandi
+                                            ? <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-800">✅ Araç onaylı</span>
+                                            : <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">⏳ {aracSayim(a).tamam}/{aracSayim(a).toplam} belge onaylı</span>}
+                                    </div>
+                                    <ul className="divide-y divide-slate-100">{a.liste.map((k) => satir(k, a.arac_id))}</ul>
+                                </div>
+                            ))
+                        )}
+
+                        {aktifSekme === 'surucu' && (
+                            <div className={kutu}>
+                                <p className="mb-2 text-xs text-slate-500">Sürücünün kişisel belgeleri (ehliyet, SRC, psikoteknik…). Hesaptaki ad-soyada göre karşılaştırılır.</p>
+                                <ul className="divide-y divide-slate-100">{surucuKalemleri.map((k) => satir(k, null))}</ul>
+                            </div>
+                        )}
+
+                        <p className="mt-3 text-[11px] text-slate-400">Belgeleriniz yalnızca şirketinizin yetkili kişilerine ve yönetici ekibine görünür.</p>
+                    </>
+                )}
             </main>
         </div>
     );

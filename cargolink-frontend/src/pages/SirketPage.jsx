@@ -91,6 +91,14 @@ export default function SirketPage() {
                             <p className="mt-3 text-[11px] text-slate-400">Vergi numarasında biçim ve sağlama basamağı denetlenir; GİB kaydı sorgulanmaz. Vergi levhası ve ticaret sicil belgesi yönetici tarafından incelenir.</p>
                         </form>
 
+                        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                            <div>
+                                <h2 className="text-sm font-semibold text-slate-950">📄 Belge Merkezi</h2>
+                                <p className="text-xs text-slate-500">Şirket, araç ve sürücü belgeleri ile onay durumu tek ekranda.</p>
+                            </div>
+                            <Link to="/belgelerim" className="rounded-xl bg-slate-950 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Belge Merkezi'ne git</Link>
+                        </div>
+
                         <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                             <h2 className="mb-3 text-sm font-semibold text-slate-950">Araçlar ({veri.araclar.length})</h2>
                             <ul className="divide-y divide-slate-100">

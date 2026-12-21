@@ -234,7 +234,7 @@ export default function CanliHarita({ ilanId, rol }) {
                 {tasiyiciMi
                     ? 'Telefonunuzun konumunu paylaşarak işverenin yükünü haritada izlemesini sağlayın.'
                     : veri?.tasiyici
-                        ? `${veri.tasiyici.ad} ${veri.tasiyici.soyad}${veri.tasiyici.plaka ? ` · ${veri.tasiyici.plaka}` : ''} aracının konumu haritada görünür.`
+                        ? `${veri.tasiyici.sirket_unvan || `${veri.tasiyici.ad} ${veri.tasiyici.soyad}`}${veri.tasiyici.plaka ? ` · ${veri.tasiyici.plaka}` : ''} aracının konumu haritada görünür.`
                         : 'Taşıyıcı konum paylaştığında araç haritada görünür.'}
             </p>
 

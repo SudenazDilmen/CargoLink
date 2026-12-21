@@ -23,6 +23,7 @@ import CanliHarita from '../components/CanliHarita';
 import BelgeKarti from '../components/BelgeKarti';
 import AracAtaKarti from '../components/AracAtaKarti';
 import { teklifVerebilir, aracYonetebilir } from '../utils/yetki';
+import { tasiyiciGosterim } from '../utils/isim';
 
 const DURUM_STYLE = {
     aktif: 'bg-blue-50 text-slate-950',
@@ -373,7 +374,7 @@ export default function IlanDetayPage() {
                                                 >
                                                     <div className="min-w-0">
                                                         <p className="text-sm font-semibold text-gray-800">
-                                                            {t.tasiyici ? `${t.tasiyici.ad} ${t.tasiyici.soyad}` : 'Taşıyıcı'}
+                                                            {tasiyiciGosterim(t).ana}
                                                             {profil?.onaylandi && (
                                                                 <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800">✓ Onaylı taşıyıcı</span>
                                                             )}
@@ -383,6 +384,9 @@ export default function IlanDetayPage() {
                                                                 </span>
                                                             )}
                                                         </p>
+                                                        {tasiyiciGosterim(t).yetkili && (
+                                                            <p className="mt-0.5 text-xs text-slate-500">Yetkili: {tasiyiciGosterim(t).yetkili}</p>
+                                                        )}
 
                                                         {profil && (
                                                             <p className="mt-0.5 text-xs text-slate-600">
@@ -551,7 +555,7 @@ export default function IlanDetayPage() {
 
                                 {kabulEdilen && (
                                     <p className="mb-3 text-sm font-semibold text-gray-800">
-                                        {kabulEdilen.tasiyici?.ad} {kabulEdilen.tasiyici?.soyad} · {tl(kabulEdilen.teklif_fiyat)}
+                                        {tasiyiciGosterim(kabulEdilen).ana} · {tl(kabulEdilen.teklif_fiyat)}
                                     </p>
                                 )}
 

@@ -25,6 +25,7 @@ export default function KayitPage() {
     const [davetKodu, setDavetKodu] = useState('');
     const [davet, setDavet] = useState(null);       // { unvan, rol_etiket }
     const davetModu = seciliTur === 'davet';
+    const aracGerekli = seciliTur === 'bireysel' || seciliTur === 'kurumsal';   // davetli çalışan araç sahibi değildir
 
     const davetKontrol = async () => {
         setHata(''); setDavet(null);
@@ -235,11 +236,11 @@ export default function KayitPage() {
                     )}
 
                     {/* Taşıyıcı ek alanlar */}
-                    {seciliRol === 'tasiyici' && (
+                    {aracGerekli && (
                         <div className="bg-cargo-50 rounded-xl p-4 border border-cargo-200 space-y-3">
                             <p className="text-xs font-semibold text-cargo-600 uppercase tracking-wide">{seciliTur === 'kurumsal' ? 'İlk Araç Bilgileri (diğerlerini sonra eklersiniz)' : 'Araç Bilgileri'}</p>
                             <select className={inputClass(errors.arac_tipi)}
-                                {...register('arac_tipi', { required: seciliRol === 'tasiyici' })}>
+                                {...register('arac_tipi', { required: aracGerekli })}>
                                 <option value="">Araç Tipi Seçin *</option>
                                 {ARAC_TIPLERI.map((t) => <option key={t} value={t}>{t}</option>)}
                             </select>
@@ -251,13 +252,13 @@ export default function KayitPage() {
                                     step="0.1"
                                     className={inputClass(errors.kapasite_ton)}
                                     {...register('kapasite_ton', {
-                                        required: seciliRol === 'tasiyici',
+                                        required: aracGerekli,
                                         min: { value: 0, message: 'En az 0 olmalı' }
                                     })} />
                                 <input
                                     placeholder="Plaka *"
                                     className={inputClass(errors.plaka)}
-                                    {...register('plaka', { required: seciliRol === 'tasiyici' })} />
+                                    {...register('plaka', { required: aracGerekli })} />
                             </div>
                         </div>
                     )}
