@@ -6,9 +6,17 @@ export class BildirimService {
 
   // Transaction içinde de çağrılabilsin diye tx parametresi alır
   static async olustur(
-    veri: { kullanici_id: string; tip: string; baslik: string; mesaj: string; link?: string },
+    veri: { kullanici_id: string; tip: string; baslik: string; mesaj: string; link?: string; anahtar?: string },
     tx: Prisma.TransactionClient = db
   ) {
+    // anahtar verilirse aynı kullanıcıya aynı olay için ikinci bildirim açılmaz (tekrarlanan hatırlatmaları önler)
+    if (veri.anahtar) {
+      const s = await tx.bildirim.createMany({
+        data: [{ kullanici_id: veri.kullanici_id, tip: veri.tip, baslik: veri.baslik, mesaj: veri.mesaj, link: veri.link ?? null, tekrar_anahtari: veri.anahtar }],
+        skipDuplicates: true
+      });
+      return s.count > 0;
+    }
     return tx.bildirim.create({
       data: {
         kullanici_id: veri.kullanici_id,

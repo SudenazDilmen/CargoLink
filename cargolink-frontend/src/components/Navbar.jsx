@@ -28,6 +28,7 @@ export default function Navbar() {
 
     const adminLinks = [
         { to: '/admin/belgeler', label: 'Belge İnceleme' },
+        { to: '/belge-kayitlari', label: 'Tüm Belgeler' },
     ];
 
     // Taşıyıcı menüsü şirket içi role göre belirlenir (sunucu yine de her isteği ayrıca denetler)
@@ -35,11 +36,11 @@ export default function Navbar() {
         const rol = kullanici?.sirket?.rol;
         const kurumsal = kullanici?.hesap_turu === 'kurumsal_tasiyici';
         if (rol === 'surucu') return [{ to: '/gorevlerim', label: 'Görevlerim' }, { to: '/belgelerim', label: 'Belge Merkezi' }];
-        if (rol === 'belge_sorumlusu') return [{ to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/araclar', label: 'Araçlar' }, { to: '/sirket', label: 'Şirketim' }];
+        if (rol === 'belge_sorumlusu') return [{ to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/belge-kayitlari', label: 'Belge Kayıtları' }, { to: '/araclar', label: 'Araçlar' }, { to: '/sirket', label: 'Şirketim' }];
         if (rol === 'operasyon') return [{ to: '/ilanlar', label: 'İlanlar' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
-        if (rol === 'yonetici') return [{ to: '/ilanlar', label: 'İlanlar' }, { to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
+        if (rol === 'yonetici') return [{ to: '/ilanlar', label: 'İlanlar' }, { to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/belge-kayitlari', label: 'Belge Kayıtları' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
         return kurumsal
-            ? [...tasiyiciLinks, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }]
+            ? [...tasiyiciLinks, { to: '/belge-kayitlari', label: 'Belge Kayıtları' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }]
             : tasiyiciLinks;
     })();
 

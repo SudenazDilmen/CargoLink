@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/app.ts",
     "test": "tsx --test tests/*.test.ts",
+    "test:entegrasyon:kur": "node scripts/testVeritabaniKur.mjs",
+    "test:entegrasyon": "tsx --test --test-concurrency=1 tests/entegrasyon/*.entegrasyon.ts",
     "admin:olustur": "tsx scripts/adminOlustur.ts",
     "depo:tasi": "tsx scripts/depoyaTasi.ts"
   },
@@ -34,6 +36,7 @@
     "cross-env": "^10.1.0",
     "dotenv-cli": "^11.0.0",
     "nodemon": "^3.1.14",
+    "pg": "^8.23.1",
     "ts-node-dev": "^2.0.0",
     "tsx": "^4.22.4",
     "typescript": "^6.0.3"

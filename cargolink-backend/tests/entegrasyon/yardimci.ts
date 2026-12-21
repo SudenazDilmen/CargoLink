@@ -1,0 +1,33 @@
+// Entegrasyon testleri GERÇEK bir PostgreSQL'e bağlanır (DATABASE_URL). Üretim/geliştirme veritabanında ÇALIŞTIRMAYIN:
+// ayrı bir test veritabanı kullanın (örn. cargolink_test).
+import express from 'express';
+import jwt from 'jsonwebtoken';
+import { JWT_SECRET } from '../../src/config/jwt.js';
+import belgeRoutes from '../../src/routes/belgeRoutes.js';
+import tasiyiciBelgeRoutes from '../../src/routes/tasiyiciBelgeRoutes.js';
+import dosyaRoutes from '../../src/routes/dosyaRoutes.js';
+import belgeMerkeziRoutes from '../../src/routes/belgeMerkeziRoutes.js';
+
+export function uygulama() {
+  const app = express();
+  app.use('/api/belgeler', express.json({ limit: '8mb' }), belgeRoutes);
+  app.use('/api/tasiyici-belgeleri', express.json({ limit: '8mb' }), tasiyiciBelgeRoutes);
+  app.use('/api/belge-merkezi', express.json(), belgeMerkeziRoutes);
+  app.use('/api/dosya', dosyaRoutes);
+  return app;
+}
+
+export function token(id: string, rol: string, tv = 0) { return jwt.sign({ id, rol, tv }, JWT_SECRET, { expiresIn: '1h' }); }
+
+export const pdf = (metin = 'deneme') => ({ dosya_adi: 'belge.pdf', icerik_base64: Buffer.from(`%PDF-1.4\n${metin}\n`).toString('base64') });
+export const yarin = (gun = 400) => new Date(Date.now() + gun * 86400000).toISOString().slice(0, 10);
+
+export async function istek(taban: string, yol: string, opt: { token?: string; method?: string; body?: unknown } = {}) {
+  const r = await fetch(taban + yol, {
+    method: opt.method ?? 'GET',
+    headers: { 'content-type': 'application/json', ...(opt.token ? { authorization: 'Bearer ' + opt.token } : {}) },
+    body: opt.body ? JSON.stringify(opt.body) : undefined
+  });
+  const ct = r.headers.get('content-type') || '';
+  return { durum: r.status, json: ct.includes('json') ? await r.json() : null, metin: ct.includes('json') ? null : await r.text(), baslik: r.headers };
+}

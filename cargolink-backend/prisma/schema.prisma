@@ -129,6 +129,8 @@ Lowbed
     sirket_uyelikleri  SirketUyesi[]
     surucu_isleri      Teklif[]    @relation("TeklifSurucu")
     yuklenen_evraklar  Belge[] @relation("BelgeYukleyenKisi")
+    sorumlu_belgeler   Belge[] @relation("BelgeSorumlu")
+    incelenen_belgeler Belge[] @relation("BelgeInceleyen")
     surucu_atamalari   TasimaAtamasi[] @relation("AtamaSurucu")
     yapilan_atamalar   TasimaAtamasi[] @relation("AtamaYapan")
     kisisel_belgeler   Belge[] @relation("BelgeKisi")
@@ -286,6 +288,9 @@ model Bildirim {
   okundu       Boolean   @default(false)
   link         String?   @db.VarChar(255)
   tarih        DateTime  @default(now())
+  tekrar_anahtari String?  // aynı olayın tekrar bildirilmesini engeller (kullanıcı + anahtar tekil)
+
+  @@unique([kullanici_id, tekrar_anahtari])
 }
 
 model Degerlendirme {
@@ -378,8 +383,10 @@ model Belge {
   arac               Arac?          @relation(fields: [arac_id], references: [id])
   kullanici_id       String?        // kişisel (sürücü) belgelerde belgenin sahibi olan kişi
   kisi               Kullanici?     @relation("BelgeKisi", fields: [kullanici_id], references: [id], onDelete: SetNull)
-  yukleyen_id        String?
+  yukleyen_id        String?        // belgeyi sisteme yükleyen kişi
   yukleyen           Kullanici?     @relation("BelgeYukleyenKisi", fields: [yukleyen_id], references: [id], onDelete: Restrict)
+  sorumlu_id         String?        // belgenin takibinden sorumlu kişi (süre bildirimleri ona gider); sahibi/yükleyeni/onaylayanı değildir
+  sorumlu            Kullanici?     @relation("BelgeSorumlu", fields: [sorumlu_id], references: [id], onDelete: SetNull)
   belge_turu         BelgeTuru
   surum_no           Int            @default(1)
   dosya_adi          String         @db.VarChar(255)
@@ -390,13 +397,18 @@ model Belge {
   gecerlilik_tarihi  DateTime?
   durum              BelgeDurumu    @default(beklemede)
   red_aciklamasi     String?        @db.Text
-  inceleyen_id       String?
+  inceleyen_id       String?        // belgeyi onaylayan/reddeden platform yöneticisi
+  inceleyen          Kullanici?     @relation("BelgeInceleyen", fields: [inceleyen_id], references: [id], onDelete: SetNull)
   inceleme_tarihi    DateTime?
   on_kontrol         Json?
   sure_uyarisi_gonderildi Boolean   @default(false)
+  sure_uyari_seviyesi Int           @default(0) // 0 yok, 1 yaklaşıyor bildirildi, 2 doldu bildirildi
+  guncel_surum       Boolean        @default(true)  // aynı sahip+tür içinde en son yüklenen sürüm
+  yerine_gecen_id    String?        // bu sürümün yerine onaylanıp geçen daha yeni sürüm (varsa bu sürüm artık geçerli sayılmaz)
   yuklenme_tarihi    DateTime       @default(now())
 
   @@index([tasiyici_profil_id])
+  @@index([sorumlu_id])
   @@index([kullanici_id])
   @@index([durum])
   @@index([dosya_hash])

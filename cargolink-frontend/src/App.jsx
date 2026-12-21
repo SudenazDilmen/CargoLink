@@ -13,6 +13,7 @@ import ProfilPage from './pages/ProfilPage';
 import AnaSayfa from './pages/AnaSayfa';
 import AdminBelgelerPage from './pages/AdminBelgelerPage';
 import BelgelerimPage from './pages/BelgelerimPage';
+import BelgeKayitlariPage from './pages/BelgeKayitlariPage';
 import AraclarPage from './pages/AraclarPage';
 import GorevlerimPage from './pages/GorevlerimPage';
 import FiloPage from './pages/FiloPage';
@@ -67,6 +68,11 @@ export default function App() {
           <Route path="/belgelerim" element={
             <ProtectedRoute izinliRoller={['tasiyici']}>
               <BelgelerimPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/belge-kayitlari" element={
+            <ProtectedRoute izinliRoller={['tasiyici', 'isveren', 'admin']}>
+              <BelgeKayitlariPage />
             </ProtectedRoute>
           } />
           <Route path="/admin/belgeler" element={

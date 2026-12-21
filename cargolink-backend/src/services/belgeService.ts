@@ -8,10 +8,9 @@ import { HttpError } from '../utils/httpError.js';
 import { BildirimService } from './bildirimService.js';
 import { analizEt } from './belgeAnaliz.js';
 import { ilanKurallari, kuralBul, simdiZorunluMu } from '../config/belgeKurallari.js';
-import { surumNo } from './belgeSurum.js';
+import { yeniSurumAc, yerineGecir } from './belgeSurum.js';
 
 export const MAX_BOYUT = 5 * 1024 * 1024; // 5 MB
-const YAKLASAN_GUN = 30;
 export const YUKLEME_KLASORU = DEPO_KLASORU; // geriye dönük uyumluluk (yerel sürücü klasörü)
 
 interface Kullanici { id: string; rol: string }
@@ -24,13 +23,8 @@ export function dosyaTuruBul(tampon: Buffer): { mime: string; uzanti: string } |
   return null;
 }
 
-export function gecerlilikDurumu(tarih: Date | null): 'gecerli' | 'yaklasiyor' | 'dolmus' | null {
-  if (!tarih) return null;
-  const simdi = Date.now();
-  if (tarih.getTime() + 24 * 60 * 60 * 1000 <= simdi) return 'dolmus';
-  if (tarih.getTime() - simdi <= YAKLASAN_GUN * 24 * 60 * 60 * 1000) return 'yaklasiyor';
-  return 'gecerli';
-}
+export { gecerlilikDurumu } from '../utils/belgeSure.js';
+import { gecerlilikDurumu } from '../utils/belgeSure.js';
 
 async function baglam(ilan_id: string, kullanici: Kullanici) {
   const ilan = await db.ilan.findUnique({ where: { id: ilan_id } });
@@ -57,8 +51,6 @@ export class BelgeService {
       where: { kapsam: 'ilan', ilan_id }, orderBy: { yuklenme_tarihi: 'desc' },
       include: { yukleyen: { select: { ad: true, soyad: true } } }
     });
-
-    await BelgeService.sureUyarilari(belgeler, ilan.baslik, ilan_id);
 
     const liste = ilanKurallari(ilan.uluslararasi).map(k => {
       const buTur = belgeler.filter(b => b.belge_turu === k.tur);
@@ -104,28 +96,6 @@ export class BelgeService {
     };
   }
 
-  // Yaklaşan / dolan geçerlilik tarihleri için yükleyene (bir kez) bildirim
-  private static async sureUyarilari(
-    belgeler: { id: string; belge_turu: BelgeTuru; yukleyen_id: string | null; gecerlilik_tarihi: Date | null; durum: BelgeDurumu; sure_uyarisi_gonderildi: boolean }[],
-    baslik: string, ilan_id: string
-  ) {
-    for (const b of belgeler) {
-      if (b.sure_uyarisi_gonderildi || b.durum === 'reddedildi') continue;
-      const gd = gecerlilikDurumu(b.gecerlilik_tarihi);
-      if (gd !== 'yaklasiyor' && gd !== 'dolmus') continue;
-      const etiket = kuralBul(b.belge_turu)?.etiket ?? b.belge_turu;
-      b.sure_uyarisi_gonderildi = true;
-      await db.belge.update({ where: { id: b.id }, data: { sure_uyarisi_gonderildi: true } });
-      if (!b.yukleyen_id) continue;
-      await BildirimService.olustur({
-        kullanici_id: b.yukleyen_id, tip: 'belge_sure',
-        baslik: gd === 'dolmus' ? 'Belgenin süresi dolmuş' : 'Belgenin süresi yaklaşıyor',
-        mesaj: `"${baslik}" işindeki ${etiket} belgesinin geçerlilik tarihi ${gd === 'dolmus' ? 'dolmuş' : 'yaklaşıyor'}. Güncel belgeyi yükleyin.`,
-        link: `/ilanlar/${ilan_id}`
-      });
-    }
-  }
-
   static async yukle(ilan_id: string, kullanici: Kullanici, girdi: {
     belge_turu?: string; dosya_adi?: string; icerik_base64?: string; gecerlilik_tarihi?: string | null; ocr_metin?: string | null;
   }) {
@@ -167,15 +137,15 @@ export class BelgeService {
       girilen_gecerlilik: girdi.gecerlilik_tarihi ?? null
     });
 
-    const belge = await db.belge.create({
+    const belge = await db.$transaction(async (tx) => tx.belge.create({
       data: {
-        kapsam: 'ilan', surum_no: await surumNo({ kapsam: 'ilan', ilan_id }, kural.tur),
+        kapsam: 'ilan', surum_no: await yeniSurumAc({ kapsam: 'ilan', ilan_id }, kural.tur, tx), guncel_surum: true,
         ilan_id, yukleyen_id: kullanici.id, belge_turu: kural.tur,
         dosya_adi: adTemiz, dosya_yolu: depoAdi, mime: tur.mime, boyut: tampon.length,
         gecerlilik_tarihi: gecerlilik, on_kontrol: onKontrol as any,
         dosya_hash: createHash('sha256').update(tampon).digest('hex')
       }
-    });
+    }));
 
     // Yöneticilere inceleme bildirimi
     const adminler = await db.kullanici.findMany({ where: { rol: 'admin', aktif: true }, select: { id: true } });
@@ -229,9 +199,12 @@ export class BelgeService {
     if (belge.durum !== 'beklemede') throw new HttpError(400, 'Bu belge için zaten karar verilmiş.');
 
     const etiket = kuralBul(belge.belge_turu)?.etiket ?? belge.belge_turu;
-    await db.belge.update({
-      where: { id: belge_id },
-      data: { durum: karar, red_aciklamasi: karar === 'reddedildi' ? metin : null, inceleyen_id: kullanici.id, inceleme_tarihi: new Date() }
+    await db.$transaction(async (tx) => {
+      await tx.belge.update({
+        where: { id: belge_id },
+        data: { durum: karar, red_aciklamasi: karar === 'reddedildi' ? metin : null, inceleyen_id: kullanici.id, inceleme_tarihi: new Date() }
+      });
+      if (karar === 'onaylandi') await yerineGecir(tx, belge);
     });
     if (belge.yukleyen_id) await BildirimService.olustur({
       kullanici_id: belge.yukleyen_id,

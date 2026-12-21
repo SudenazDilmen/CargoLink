@@ -9,7 +9,7 @@ import { analizEt } from './belgeAnaliz.js';
 import { sirketKurallari, aracKurallari, kisiKurallari, kuralBul, BelgeKurali } from '../config/belgeKurallari.js';
 import { izinVarMi } from '../config/izinler.js';
 import { SirketService } from './sirketService.js';
-import { surumNo } from './belgeSurum.js';
+import { yeniSurumAc, yerineGecir } from './belgeSurum.js';
 import { kapsamAdi } from '../utils/belgeSahip.js';
 import { MAX_BOYUT, dosyaTuruBul, gecerlilikDurumu } from './belgeService.js';
 
@@ -31,13 +31,13 @@ async function profilBul(kullanici_id: string) {
   throw new HttpError(404, 'Taşıyıcı profili bulunamadı.');
 }
 
-type BelgeSatiri = { belge_turu: string; durum: BelgeDurumu; gecerlilik_tarihi: Date | null; yuklenme_tarihi: Date; arac_id: string | null; kullanici_id?: string | null };
+type BelgeSatiri = { belge_turu: string; durum: BelgeDurumu; yerine_gecen_id?: string | null; gecerlilik_tarihi: Date | null; yuklenme_tarihi: Date; arac_id: string | null; kullanici_id?: string | null };
 
 // Bir tür için "geçerli" sayılan belge: onaylı ve süresi dolmamış en az bir kayıt.
 // aracId verilirse yalnızca o aracın belgeleri dikkate alınır (araç belgeleri araç başınadır).
 export function turGecerliMi(belgeler: BelgeSatiri[], tur: string, aracId?: string) {
   return belgeler.some(b => b.belge_turu === tur && (aracId === undefined || b.arac_id === aracId)
-    && b.durum === 'onaylandi' && gecerlilikDurumu(b.gecerlilik_tarihi) !== 'dolmus');
+    && b.durum === 'onaylandi' && !b.yerine_gecen_id && gecerlilikDurumu(b.gecerlilik_tarihi) !== 'dolmus');
 }
 
 // Taşıyıcı onayı: (şirket + sürücü belgeleri tamam) VE (en az bir aracın ruhsat/sigorta/muayenesi onaylı).
@@ -131,22 +131,7 @@ export class TasiyiciBelgeService {
     const rol = uyelik?.sirket_rolu ?? null;
     const belgeler = await db.belge.findMany({ where: { tasiyici_profil_id: profil.id }, orderBy: { yuklenme_tarihi: 'desc' } });
 
-    // Süre uyarıları (bir kez): kişisel belgede sahibine, şirket/araç belgesinde hesap sahibine
-    for (const b of belgeler) {
-      if (b.sure_uyarisi_gonderildi || b.durum === 'reddedildi') continue;
-      const gd = gecerlilikDurumu(b.gecerlilik_tarihi);
-      if (gd !== 'yaklasiyor' && gd !== 'dolmus') continue;
-      const hedef = kuralBul(b.belge_turu)?.kapsam === 'profil' ? b.kullanici_id : profil.kullanici_id;
-      b.sure_uyarisi_gonderildi = true;
-      await db.belge.update({ where: { id: b.id }, data: { sure_uyarisi_gonderildi: true } });
-      if (!hedef) continue;
-      await BildirimService.olustur({
-        kullanici_id: hedef, tip: 'belge_sure',
-        baslik: gd === 'dolmus' ? 'Belgenizin süresi dolmuş' : 'Belgenizin süresi yaklaşıyor',
-        mesaj: `${kuralBul(b.belge_turu)?.etiket ?? b.belge_turu} belgenizin geçerlilik tarihi ${gd === 'dolmus' ? 'dolmuş' : 'yaklaşıyor'}. Güncel belgeyi yükleyin.`,
-        link: '/belgelerim'
-      });
-    }
+    // Süre uyarıları artık zamanlanmış kontrol tarafından gönderilir (belgeSureService); sayfa açılışına bağlı değildir.
 
     // Sürücü kendi kişisel durumunu görür; diğer roller şirketin durumunu
     const { onayli, eksikler } = rol === 'surucu' ? await kisiOnayHesapla(kullanici.id) : await onayHesapla(profil.id);
@@ -256,14 +241,14 @@ export class TasiyiciBelgeService {
 
     const kapsam = kapsamAdi(kural.kapsam);
     const sahip = { kapsam, arac_id: arac?.id ?? null, kullanici_id: kural.kapsam === 'profil' ? kullanici.id : null, sirket_id: uyelik?.sirket_id ?? null };
-    const belge = await db.belge.create({
+    const belge = await db.$transaction(async (tx) => tx.belge.create({
       data: {
-        kapsam, surum_no: await surumNo(sahip, kural.tur), yukleyen_id: kullanici.id,
+        kapsam, surum_no: await yeniSurumAc(sahip, kural.tur, tx), guncel_surum: true, yukleyen_id: kullanici.id,
         tasiyici_profil_id: profil.id, sirket_id: uyelik?.sirket_id ?? null, arac_id: arac?.id ?? null, kullanici_id: kural.kapsam === 'profil' ? kullanici.id : null, belge_turu: kural.tur,
         dosya_adi: adTemiz, dosya_yolu: depoAdi, mime: tur.mime, boyut: tampon.length, dosya_hash: hash,
         gecerlilik_tarihi: gecerlilik, on_kontrol: onKontrol as any
       }
-    });
+    }));
 
     const adminler = await db.kullanici.findMany({ where: { rol: 'admin', aktif: true }, select: { id: true } });
     for (const a of adminler) {
@@ -322,9 +307,12 @@ export class TasiyiciBelgeService {
     if (belge.durum !== 'beklemede') throw new HttpError(400, 'Bu belge için zaten karar verilmiş.');
 
     const etiket = kuralBul(belge.belge_turu)?.etiket ?? belge.belge_turu;
-    await db.belge.update({
-      where: { id: belge_id },
-      data: { durum: karar, red_aciklamasi: karar === 'reddedildi' ? metin : null, inceleyen_id: kullanici.id, inceleme_tarihi: new Date() }
+    await db.$transaction(async (tx) => {
+      await tx.belge.update({
+        where: { id: belge_id },
+        data: { durum: karar, red_aciklamasi: karar === 'reddedildi' ? metin : null, inceleyen_id: kullanici.id, inceleme_tarihi: new Date() }
+      });
+      if (karar === 'onaylandi') await yerineGecir(tx, belge);
     });
     const hedef = belge.kullanici_id ?? belge.tasiyici_profil.kullanici_id;
     await BildirimService.olustur({
