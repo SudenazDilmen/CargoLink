@@ -22,6 +22,7 @@ import OdemeKarti from '../components/OdemeKarti';
 import CanliHarita from '../components/CanliHarita';
 import BelgeKarti from '../components/BelgeKarti';
 import AracAtaKarti from '../components/AracAtaKarti';
+import { teklifVerebilir, aracYonetebilir } from '../utils/yetki';
 
 const DURUM_STYLE = {
     aktif: 'bg-blue-50 text-slate-950',
@@ -97,8 +98,12 @@ export default function IlanDetayPage() {
 
             if (kullanici?.rol === 'tasiyici') {
                 const r = await benimTekliflerimAPI();
+                const buIlan = (r.data.veri || []).filter((t) => t.ilan_id === id);
+                // Önce kendi teklifim; yoksa şirketimin kabul edilmiş teklifi (çalışanlar için)
                 setBenimTeklifim(
-                    (r.data.veri || []).find((t) => t.ilan_id === id) || null
+                    buIlan.find((t) => t.tasiyici_id === kullanici.id)
+                    || buIlan.find((t) => t.durum === 'kabul_edildi')
+                    || null
                 );
             } else {
                 setBenimTeklifim(null);
@@ -245,6 +250,7 @@ export default function IlanDetayPage() {
 
     const benimIlanim = kullanici?.id === ilan.isveren_id;
     const tasiyiciMi = kullanici?.rol === 'tasiyici';
+    const kendiTeklifim = !!benimTeklifim && benimTeklifim.tasiyici_id === kullanici?.id;
     const durum = ilan.durum?.toLowerCase();
     const isverenAd = ilan.isveren ? `${ilan.isveren.ad} ${ilan.isveren.soyad}` : '—';
     const kabulEdilen = teklifler.find((t) => t.durum === 'kabul_edildi');
@@ -436,7 +442,7 @@ export default function IlanDetayPage() {
                             </div>
                         )}
 
-                        {!benimIlanim && benimTeklifim?.durum === 'kabul_edildi' && durum === 'eslesme' && (
+                        {!benimIlanim && benimTeklifim?.durum === 'kabul_edildi' && durum === 'eslesme' && aracYonetebilir(kullanici) && (
                             <AracAtaKarti ilanId={id} />
                         )}
 
@@ -459,7 +465,7 @@ export default function IlanDetayPage() {
                             <IlanSohbeti ilanId={id} isverenMi />
                         )}
 
-                        {tasiyiciMi && benimTeklifim && durum !== 'iptal' && (
+                        {tasiyiciMi && kendiTeklifim && durum !== 'iptal' && (
                             <IlanSohbeti ilanId={id} karsiAd={isverenAd} />
                         )}
 
@@ -490,7 +496,7 @@ export default function IlanDetayPage() {
                             )}
                         </div>
 
-                        {tasiyiciMi && benimTeklifim && (
+                        {tasiyiciMi && kendiTeklifim && (
                             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                                 <div className="mb-2 flex items-center justify-between">
                                     <p className="text-xs font-medium uppercase tracking-wide text-slate-600">
@@ -528,7 +534,7 @@ export default function IlanDetayPage() {
                             </div>
                         )}
 
-                        {tasiyiciMi && !benimTeklifim && durum === 'aktif' && (
+                        {teklifVerebilir(kullanici) && !benimTeklifim && durum === 'aktif' && (
                             <button
                                 onClick={teklifModalAc}
                                 className="w-full rounded-xl bg-slate-950 py-3 font-baloo text-base font-bold text-white transition-colors hover:bg-slate-700 hover:shadow-md"

@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { ilanAtamaAPI, aracAtaAPI } from '../api/araclar.api';
+import { ilanAtamaAPI, aracAtaAPI, surucuAtaAPI } from '../api/araclar.api';
 
 // Kabul edilen işe şirketin hangi aracıyla gidileceğini seçtirir
 export default function AracAtaKarti({ ilanId }) {
     const [veri, setVeri] = useState(null);
     const [secili, setSecili] = useState('');
+    const [seciliSurucu, setSeciliSurucu] = useState('');
     const [hata, setHata] = useState('');
     const [bilgi, setBilgi] = useState('');
     const [mesgul, setMesgul] = useState(false);
@@ -15,6 +16,7 @@ export default function AracAtaKarti({ ilanId }) {
             const res = await ilanAtamaAPI(ilanId);
             setVeri(res.data.veri);
             setSecili(res.data.veri.atanan?.id || '');
+            setSeciliSurucu(res.data.veri.atanan_surucu?.id || '');
         } catch (err) {
             setHata(err.response?.data?.mesaj || 'Atama bilgisi alınamadı.');
         }
@@ -30,6 +32,19 @@ export default function AracAtaKarti({ ilanId }) {
             await yukle();
         } catch (err) {
             setHata(err.response?.data?.mesaj || 'Atama yapılamadı.');
+        } finally {
+            setMesgul(false);
+        }
+    };
+
+    const surucuAta = async () => {
+        setHata(''); setBilgi(''); setMesgul(true);
+        try {
+            await surucuAtaAPI(ilanId, seciliSurucu || null);
+            setBilgi(seciliSurucu ? 'Sürücü atandı, bildirim gönderildi.' : 'Sürücü ataması kaldırıldı.');
+            await yukle();
+        } catch (err) {
+            setHata(err.response?.data?.mesaj || 'Sürücü atanamadı.');
         } finally {
             setMesgul(false);
         }
@@ -72,6 +87,24 @@ export default function AracAtaKarti({ ilanId }) {
                 )
             )}
             {!veri.degistirilebilir && veri.atanan && <p className="mt-2 text-[11px] text-slate-400">Taşıma başladığı için araç değiştirilemez.</p>}
+
+            {veri.suruculer.length > 0 && (
+                <div className="mt-4 border-t border-slate-100 pt-3">
+                    <p className="text-sm text-slate-700">Sürücü: <strong>{veri.atanan_surucu ? `${veri.atanan_surucu.ad} ${veri.atanan_surucu.soyad}` : 'atanmadı'}</strong></p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <select value={seciliSurucu} onChange={(e) => setSeciliSurucu(e.target.value)}
+                            className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <option value="">Sürücü yok</option>
+                            {veri.suruculer.map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}
+                        </select>
+                        <button onClick={surucuAta} disabled={mesgul || seciliSurucu === (veri.atanan_surucu?.id || '')}
+                            className="rounded-xl bg-slate-950 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">
+                            Sürücüyü kaydet
+                        </button>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-400">Atanan sürücü bu işi kendi hesabından görür, aşamayı ilerletir ve telefonundan konum paylaşır.</p>
+                </div>
+            )}
             {hata && <p className="mt-2 text-sm text-red-600">{hata}</p>}
             {bilgi && <p className="mt-2 text-sm text-emerald-700">{bilgi}</p>}
         </section>

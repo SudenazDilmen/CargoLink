@@ -30,12 +30,22 @@ export default function Navbar() {
         { to: '/admin/belgeler', label: 'Belge İnceleme' },
     ];
 
-    const tasiyiciMenu = kullanici?.hesap_turu === 'kurumsal_tasiyici'
-        ? [...tasiyiciLinks, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }]
-        : tasiyiciLinks;
+    // Taşıyıcı menüsü şirket içi role göre belirlenir (sunucu yine de her isteği ayrıca denetler)
+    const tasiyiciMenu = (() => {
+        const rol = kullanici?.sirket?.rol;
+        const kurumsal = kullanici?.hesap_turu === 'kurumsal_tasiyici';
+        if (rol === 'surucu') return [{ to: '/gorevlerim', label: 'Görevlerim' }];
+        if (rol === 'belge_sorumlusu') return [{ to: '/belgelerim', label: 'Belgeler' }, { to: '/araclar', label: 'Araçlar' }, { to: '/sirket', label: 'Şirketim' }];
+        if (rol === 'operasyon') return [{ to: '/ilanlar', label: 'İlanlar' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
+        if (rol === 'yonetici') return [{ to: '/ilanlar', label: 'İlanlar' }, { to: '/belgelerim', label: 'Belgeler' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
+        return kurumsal
+            ? [...tasiyiciLinks, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }]
+            : tasiyiciLinks;
+    })();
 
     const hesapEtiketi = kullanici?.rol === 'isveren' ? 'İşveren'
         : kullanici?.rol === 'admin' ? 'Yönetici'
+            : kullanici?.sirket?.rol && kullanici.sirket.rol !== 'sahip' ? 'Çalışan'
             : kullanici?.hesap_turu === 'kurumsal_tasiyici' ? 'Kurumsal'
                 : 'Taşıyıcı';
 

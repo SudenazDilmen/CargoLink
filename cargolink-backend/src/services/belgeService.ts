@@ -2,6 +2,7 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { randomUUID, createHash } from 'crypto';
 import type { BelgeDurumu, BelgeTuru } from '@prisma/client';
+import { tasimaErisimi } from './tasimaYetki.js';
 import db from '../config/db.js';
 import { HttpError } from '../utils/httpError.js';
 import { BildirimService } from './bildirimService.js';
@@ -40,7 +41,7 @@ async function baglam(ilan_id: string, kullanici: Kullanici) {
   let rol: 'isveren' | 'tasiyici' | 'admin';
   if (kullanici.rol === 'admin') rol = 'admin';
   else if (ilan.isveren_id === kullanici.id) rol = 'isveren';
-  else if (kabul && kabul.tasiyici_id === kullanici.id) rol = 'tasiyici';
+  else if (await tasimaErisimi(kabul, kullanici.id)) rol = 'tasiyici';
   else throw new HttpError(403, 'Bu ilanın belgelerine erişim yetkiniz yok.');
   return { ilan, kabul, rol };
 }

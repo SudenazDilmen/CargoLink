@@ -4,6 +4,7 @@ import { sehirBul, yolKm, ORTALAMA_HIZ } from '../utils/sehirler.js';
 import { dogruyaUzaklikKm } from '../utils/cografya.js';
 import { BildirimService } from './bildirimService.js';
 import { BelgeService } from './belgeService.js';
+import { tasimaErisimi } from './tasimaYetki.js';
 import type { TasimaDurumu } from '@prisma/client';
 
 export const GUNCEL_SANIYE = 120;          // bu süreden yeni konum "canlı" sayılır
@@ -40,17 +41,17 @@ async function baglam(ilan_id: string, kullanici_id: string) {
   });
 
   const isverenMi = ilan.isveren_id === kullanici_id;
-  const tasiyiciMi = !!kabul && kabul.tasiyici_id === kullanici_id;
-  if (!isverenMi && !tasiyiciMi) throw new HttpError(403, 'Bu ilanın takip bilgisini görme yetkiniz yok.');
+  const erisim = isverenMi ? null : await tasimaErisimi(kabul, kullanici_id);
+  if (!isverenMi && !erisim) throw new HttpError(403, 'Bu ilanın takip bilgisini görme yetkiniz yok.');
 
-  return { ilan, kabul, isverenMi };
+  return { ilan, kabul, isverenMi, erisim };
 }
 
 export class TakipService {
 
   // İlan sahibi ve kabul edilen taşıyıcı: rota, taşıyıcının son konumu ve kalan mesafe
   static async durum(ilan_id: string, kullanici_id: string) {
-    const { ilan, kabul, isverenMi } = await baglam(ilan_id, kullanici_id);
+    const { ilan, kabul, isverenMi, erisim } = await baglam(ilan_id, kullanici_id);
 
     const cikis = sehirBul(ilan.cikis_sehri);
     const varis = sehirBul(ilan.varis_sehri);
@@ -103,6 +104,7 @@ export class TakipService {
 
     return {
       rol: isverenMi ? 'isveren' : 'tasiyici',
+      yazma: !!erisim?.yazma,
       ilan: { id: ilan.id, baslik: ilan.baslik, durum: ilan.durum },
       tasima: {
         durum: ilan.tasima_durumu,
@@ -132,8 +134,8 @@ export class TakipService {
       throw new HttpError(400, 'Geçersiz konum bilgisi.');
     }
 
-    const { ilan, kabul } = await baglam(ilan_id, kullanici_id);
-    if (!kabul || kabul.tasiyici_id !== kullanici_id) throw new HttpError(403, 'Konumu yalnızca işi alan taşıyıcı paylaşabilir.');
+    const { ilan, kabul, erisim } = await baglam(ilan_id, kullanici_id);
+    if (!kabul || !erisim?.yazma) throw new HttpError(403, 'Konumu yalnızca işi yürüten taşıyıcı ekibi paylaşabilir.');
     if (ilan.durum !== 'eslesme') throw new HttpError(400, 'Konum yalnızca devam eden işler için paylaşılabilir.');
 
     const profil = kabul.tasiyici.tasiyici_profil;
@@ -207,8 +209,8 @@ export class TakipService {
 
   // Taşıyıcı, taşıma aşamasını yalnızca bir sonraki adıma ilerletebilir
   static async asamaIlerlet(ilan_id: string, kullanici_id: string) {
-    const { ilan, kabul } = await baglam(ilan_id, kullanici_id);
-    if (!kabul || kabul.tasiyici_id !== kullanici_id) throw new HttpError(403, 'Taşıma aşamasını yalnızca işi alan taşıyıcı güncelleyebilir.');
+    const { ilan, kabul, erisim } = await baglam(ilan_id, kullanici_id);
+    if (!kabul || !erisim?.yazma) throw new HttpError(403, 'Taşıma aşamasını yalnızca işi yürüten taşıyıcı ekibi güncelleyebilir.');
     if (ilan.durum !== 'eslesme') throw new HttpError(400, 'Aşama yalnızca devam eden işlerde güncellenebilir.');
 
     const i = TASIMA_ASAMALARI.indexOf(ilan.tasima_durumu);

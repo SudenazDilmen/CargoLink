@@ -13,13 +13,20 @@ import { MAX_BOYUT, YUKLEME_KLASORU, dosyaTuruBul, gecerlilikDurumu } from './be
 
 interface Kullanici { id: string; rol: string }
 
+// Kendi profili varsa o; çalışan hesabıysa (profili yoksa) şirket sahibinin profili "vekil" olarak kullanılır.
+// Vekil modda yalnızca şirket ve araç belgeleri yönetilir; kişisel (sürücü) belgeler sahibine aittir.
 async function profilBul(kullanici_id: string) {
-  const profil = await db.tasiyiciProfil.findUnique({
-    where: { kullanici_id },
-    include: { kullanici: { select: { ad: true, soyad: true } } }
-  });
-  if (!profil) throw new HttpError(404, 'Taşıyıcı profili bulunamadı.');
-  return profil;
+  const sec = { kullanici: { select: { ad: true, soyad: true } } };
+  const profil = await db.tasiyiciProfil.findUnique({ where: { kullanici_id }, include: sec });
+  if (profil) return { ...profil, vekil: false };
+
+  const u = await SirketService.uyelikBul(kullanici_id);
+  if (u) {
+    const sahip = await db.sirketUyesi.findFirst({ where: { sirket_id: u.sirket_id, rol: 'sahip', aktif: true } });
+    const sahipProfil = sahip ? await db.tasiyiciProfil.findUnique({ where: { kullanici_id: sahip.kullanici_id }, include: sec }) : null;
+    if (sahipProfil) return { ...sahipProfil, vekil: true };
+  }
+  throw new HttpError(404, 'Taşıyıcı profili bulunamadı.');
 }
 
 type BelgeSatiri = { belge_turu: string; durum: BelgeDurumu; gecerlilik_tarihi: Date | null; yuklenme_tarihi: Date; arac_id: string | null };
@@ -98,7 +105,7 @@ export class TasiyiciBelgeService {
   // Teklif vermeden önce çağrılır
   static async onayiDogrula(kullanici_id: string) {
     const profil = await db.tasiyiciProfil.findUnique({ where: { kullanici_id }, select: { id: true } });
-    if (!profil) throw new HttpError(404, 'Taşıyıcı profili bulunamadı.');
+    if (!profil) throw new HttpError(403, 'Teklifi şirket sahibi verir; çalışan hesapları teklif veremez.');
     const { onayli, eksikler } = await onayHesapla(profil.id);
     if (!onayli) {
       throw new HttpError(403, `Teklif verebilmek için hesabınızın onaylanması gerekir. Eksik/onaysız belgeler: ${eksikler.join(', ')}. "Belgelerim" sayfasından yükleyin.`);
@@ -117,7 +124,7 @@ export class TasiyiciBelgeService {
       b.sure_uyarisi_gonderildi = true;
       await db.tasiyiciBelgesi.update({ where: { id: b.id }, data: { sure_uyarisi_gonderildi: true } });
       await BildirimService.olustur({
-        kullanici_id: kullanici.id, tip: 'belge_sure',
+        kullanici_id: profil.kullanici_id, tip: 'belge_sure',
         baslik: gd === 'dolmus' ? 'Belgenizin süresi dolmuş' : 'Belgenizin süresi yaklaşıyor',
         mesaj: `${kuralBul(b.belge_turu)?.etiket ?? b.belge_turu} belgenizin geçerlilik tarihi ${gd === 'dolmus' ? 'dolmuş' : 'yaklaşıyor'}. Güncel belgeyi yükleyin.`,
         link: '/belgelerim'
@@ -128,7 +135,7 @@ export class TasiyiciBelgeService {
 
     const uyelik = await SirketService.uyelikBul(kullanici.id);
     const kurumsal = uyelik?.sirket_tur === 'kurumsal';
-    const liste = kalemlerOlustur([...(kurumsal ? sirketKurallari() : []), ...profilKurallari()], belgeler);
+    const liste = kalemlerOlustur([...(kurumsal ? sirketKurallari() : []), ...(profil.vekil ? [] : profilKurallari())], belgeler);
 
     const araclar = uyelik
       ? await db.arac.findMany({ where: { sirket_id: uyelik.sirket_id, aktif: true }, orderBy: { olusturma_tarihi: 'asc' } })
@@ -150,6 +157,7 @@ export class TasiyiciBelgeService {
     const kural = kuralBul(String(girdi.belge_turu));
     const turGecerli = kural && (kural.kapsam === 'profil' || kural.kapsam === 'arac' || (kural.kapsam === 'sirket' && uyelik?.sirket_tur === 'kurumsal'));
     if (!kural || !turGecerli) throw new HttpError(400, 'Geçersiz belge türü.');
+    if (profil.vekil && kural.kapsam === 'profil') throw new HttpError(403, 'Kişisel sürücü belgelerini yalnızca şirket sahibi yükleyebilir.');
 
     // Araç belgesi: araç şirkete ait ve aktif olmalı
     let arac: { id: string; plaka: string } | null = null;
@@ -221,7 +229,13 @@ export class TasiyiciBelgeService {
   static async dosyaGetir(belge_id: string, kullanici: Kullanici) {
     const belge = await db.tasiyiciBelgesi.findUnique({ where: { id: belge_id }, include: { tasiyici_profil: { select: { kullanici_id: true } } } });
     if (!belge) throw new HttpError(404, 'Belge bulunamadı.');
-    if (kullanici.rol !== 'admin' && belge.tasiyici_profil.kullanici_id !== kullanici.id) throw new HttpError(403, 'Bu belgeye erişim yetkiniz yok.');
+    if (kullanici.rol !== 'admin' && belge.tasiyici_profil.kullanici_id !== kullanici.id) {
+      // Şirket çalışanı (belge.gor izni olan) yalnızca şirket/araç belgelerini görebilir
+      const u = await SirketService.uyelikBul(kullanici.id);
+      const kapsam = kuralBul(belge.belge_turu)?.kapsam;
+      const izinli = !!u && !!belge.sirket_id && u.sirket_id === belge.sirket_id && izinVarMi(u.sirket_rolu, 'belge.gor') && kapsam !== 'profil';
+      if (!izinli) throw new HttpError(403, 'Bu belgeye erişim yetkiniz yok.');
+    }
     const yol = path.join(YUKLEME_KLASORU, path.basename(belge.dosya_yolu));
     try { await fs.access(yol); } catch { throw new HttpError(404, 'Dosya sunucuda bulunamadı.'); }
     return { yol, mime: belge.mime, ad: belge.dosya_adi };

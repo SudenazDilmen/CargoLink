@@ -1,3 +1,4 @@
+import { anaSayfa } from '../utils/yetki';
 import { useForm } from 'react-hook-form';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -19,7 +20,7 @@ export default function GirisPage() {
             // Backend: { basarili, mesaj, veri: { kullanici, token } }
             const { kullanici, token } = res.data.veri;
             girisYap(token, kullanici);
-            navigate(kullanici.rol === 'isveren' ? '/isveren' : kullanici.rol === 'admin' ? '/admin/belgeler' : '/tasiyici');
+            navigate(anaSayfa(kullanici));
         } catch (err) {
             setHata(err.response?.data?.mesaj || 'Giriş başarısız. Tekrar deneyin.');
         } finally {

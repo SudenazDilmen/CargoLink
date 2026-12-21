@@ -14,7 +14,9 @@ export class AutoController {
         });
         return;
       }
-      const yeniKullanici = await AuthService.registerUser({
+      const yeniKullanici = req.body.davet_kodu
+        ? await AuthService.registerWithInvite({ ad, soyad, email, sifre, telefon, davet_kodu: req.body.davet_kodu })
+        : await AuthService.registerUser({
         ad,
         soyad,  
         email,

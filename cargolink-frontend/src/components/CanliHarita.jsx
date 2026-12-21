@@ -221,7 +221,7 @@ export default function CanliHarita({ ilanId, rol }) {
                 ? { yazi: `Son bilinen konum · ${oncekiYazi(k.saniye_once)}`, sinif: 'bg-slate-100 text-slate-700' }
                 : { yazi: 'Konum bekleniyor', sinif: 'bg-slate-100 text-slate-700' };
 
-    const tasiyiciMi = rol === 'tasiyici';
+    const tasiyiciMi = rol === 'tasiyici' && veri?.yazma !== false;   // belge sorumlusu yalnızca izler
     const isDevam = veri?.ilan?.durum === 'eslesme';
 
     return (

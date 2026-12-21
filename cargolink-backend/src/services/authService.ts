@@ -109,6 +109,37 @@ export class AuthService {
     return kullaniciVerisi;
   }
 
+  // Davet koduyla şirkete çalışan olarak katılma (şirket/araç/profil açılmaz; yalnızca üyelik)
+  static async registerWithInvite(d: { ad: string; soyad: string; email: string; sifre: string; telefon: string; davet_kodu: string }) {
+    if (typeof d.sifre !== 'string' || d.sifre.length < 6) throw new Error('Şifre en az 6 karakter olmalı.');
+    const kod = String(d.davet_kodu || '').trim().toUpperCase();
+    const davet = await db.sirketDavet.findUnique({ where: { kod } });
+    if (!davet || davet.iptal || davet.kullanan_id || davet.son_kullanma <= new Date()) throw new Error('Davet kodu geçersiz veya süresi dolmuş.');
+
+    if (await db.kullanici.findUnique({ where: { email: d.email } })) throw new Error('Bu email zaten kullanımda!');
+    if (await db.kullanici.findUnique({ where: { telefon: d.telefon } })) throw new Error('Bu telefon numarası zaten kullanımda!');
+
+    const hash = await bcrypt.hash(d.sifre, await bcrypt.genSalt(10));
+    const kullanici = await db.$transaction(async (tx) => {
+      // Aynı kod iki kişi tarafından kullanılamasın
+      const alindi = await tx.sirketDavet.updateMany({
+        where: { id: davet.id, kullanan_id: null, iptal: false },
+        data: { kullanim_tarihi: new Date(), kullanan_id: 'bekliyor' }
+      });
+      if (alindi.count !== 1) throw new Error('Davet kodu geçersiz veya süresi dolmuş.');
+      const k = await tx.kullanici.create({
+        data: {
+          email: d.email, sifre_hash: hash, ad: d.ad, soyad: d.soyad, telefon: d.telefon, rol: 'tasiyici',
+          sirket_uyelikleri: { create: { sirket_id: davet.sirket_id, rol: davet.rol } }
+        }
+      });
+      await tx.sirketDavet.update({ where: { id: davet.id }, data: { kullanan_id: k.id } });
+      return k;
+    });
+    const { sifre_hash, ...guvenli } = kullanici;
+    return guvenli;
+  }
+
   static async loginUser(loginData: { email: string; sifre: string }) {
     const { email, sifre } = loginData;
     const kullanici = await db.kullanici.findUnique({ where: { email } });

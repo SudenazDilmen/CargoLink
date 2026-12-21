@@ -1,11 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
+import EkipBolumu from '../components/EkipBolumu';
 import { sirketGetirAPI, sirketGuncelleAPI } from '../api/sirket.api';
 
-const ROL_ETIKET = {
-    sahip: 'Şirket sahibi', yonetici: 'Yönetici', operasyon: 'Operasyon müdürü', belge_sorumlusu: 'Belge sorumlusu', surucu: 'Sürücü',
-};
 const YONETEBILIR = ['sahip', 'yonetici'];
 
 export default function SirketPage() {
@@ -103,21 +101,12 @@ export default function SirketPage() {
                                     </li>
                                 ))}
                             </ul>
-                            <p className="mt-2 text-[11px] text-slate-400">Araç ekleme ve atama bir sonraki aşamada eklenecek.</p>
+                            <Link to="/araclar" className="mt-2 inline-block text-xs font-medium text-slate-700 underline">Araçları yönet</Link>
                         </div>
 
-                        <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                            <h2 className="mb-3 text-sm font-semibold text-slate-950">Ekip ({veri.uyeler.length})</h2>
-                            <ul className="divide-y divide-slate-100">
-                                {veri.uyeler.map((u) => (
-                                    <li key={u.id} className="flex items-center justify-between py-2 text-sm">
-                                        <span className="text-slate-900">{u.ad} {u.soyad} <span className="text-xs text-slate-400">{u.email}</span></span>
-                                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700">{ROL_ETIKET[u.rol]}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                            <p className="mt-2 text-[11px] text-slate-400">Çalışan davet etme ve rol atama bir sonraki aşamada eklenecek.</p>
-                        </div>
+                        {veri.sirket.tur === 'kurumsal' && (
+                            <EkipBolumu uyeler={veri.uyeler} benimRolum={veri.benim_rolum} yonetebilir={yonetebilir} onYenile={yukle} />
+                        )}
                     </>
                 )}
             </main>

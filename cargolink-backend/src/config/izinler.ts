@@ -18,7 +18,7 @@ export const IZIN_MATRISI: Record<SirketRolu, Izin[]> = {
   yonetici: TUMU,
   operasyon: ['sirket.gor', 'arac.gor', 'arac.yonet', 'tasima.gor', 'tasima.yonet', 'teklif.ver', 'filo.gor'],
   belge_sorumlusu: ['sirket.gor', 'arac.gor', 'tasima.gor', 'belge.gor', 'belge.yukle'],
-  surucu: ['tasima.gor', 'tasima.yonet', 'belge.gor', 'belge.yukle']  // kapsamı servis katmanında "kendisine atananlar" ile sınırlanır
+  surucu: ['tasima.gor', 'tasima.yonet']  // kapsamı servis katmanında "kendisine atananlar" ile sınırlanır
 };
 
 export function izinVarMi(rol: SirketRolu | null | undefined, izin: Izin): boolean {

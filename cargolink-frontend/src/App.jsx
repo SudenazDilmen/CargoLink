@@ -14,6 +14,7 @@ import AnaSayfa from './pages/AnaSayfa';
 import AdminBelgelerPage from './pages/AdminBelgelerPage';
 import BelgelerimPage from './pages/BelgelerimPage';
 import AraclarPage from './pages/AraclarPage';
+import GorevlerimPage from './pages/GorevlerimPage';
 import FiloPage from './pages/FiloPage';
 import SirketPage from './pages/SirketPage';
 
@@ -51,6 +52,11 @@ export default function App() {
           <Route path="/araclar" element={
             <ProtectedRoute izinliRoller={['tasiyici']}>
               <AraclarPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/gorevlerim" element={
+            <ProtectedRoute izinliRoller={['tasiyici']}>
+              <GorevlerimPage />
             </ProtectedRoute>
           } />
           <Route path="/filo" element={

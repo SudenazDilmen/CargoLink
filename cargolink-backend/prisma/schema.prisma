@@ -119,6 +119,7 @@ Lowbed
     odeme_alinan       Odeme[]         @relation("OdemeTasiyici")
     yuklenen_belgeler  TasimaBelgesi[] @relation("BelgeYukleyen")
     sirket_uyelikleri  SirketUyesi[]
+    surucu_isleri      Teklif[]    @relation("TeklifSurucu")
   }
 
 model TasiyiciProfil {
@@ -185,6 +186,8 @@ model Teklif {
   sirket           Sirket?          @relation(fields: [sirket_id], references: [id])
   arac_id          String?
   arac             Arac?            @relation(fields: [arac_id], references: [id])
+  surucu_id        String?
+  surucu           Kullanici?       @relation("TeklifSurucu", fields: [surucu_id], references: [id], onDelete: SetNull)
   olusturma_tarihi DateTime         @default(now())
   fiyat_loglari    FiyatTeklifLog[]
   anlasmalar       Anlasma[]
@@ -401,6 +404,24 @@ model Sirket {
   araclar          Arac[]
   teklifler        Teklif[]
   belgeler         TasiyiciBelgesi[]
+  davetler         SirketDavet[]
+}
+
+// Şirkete çalışan katma: tek kullanımlık davet kodu
+model SirketDavet {
+  id               String     @id @default(uuid())
+  sirket_id        String
+  sirket           Sirket     @relation(fields: [sirket_id], references: [id], onDelete: Cascade)
+  kod              String     @unique @db.VarChar(20)
+  rol              SirketRolu
+  olusturan_id     String
+  son_kullanma     DateTime
+  kullanan_id      String?
+  kullanim_tarihi  DateTime?
+  iptal            Boolean    @default(false)
+  olusturma_tarihi DateTime   @default(now())
+
+  @@index([sirket_id])
 }
 
 // CompanyMember: kullanıcı ile şirket arasındaki rol ilişkisi

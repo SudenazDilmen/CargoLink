@@ -160,3 +160,17 @@ test('dogruyaUzaklikKm: hat üzerindeki nokta ~0, uzaktaki nokta büyük', () =>
   assert.ok(dogruyaUzaklikKm(orta, ist, ank) < 1);
   assert.ok(dogruyaUzaklikKm({ enlem: 38.4, boylam: 27.1 }, ist, ank) > 100); // İzmir
 });
+
+import { kodUret, rolVerebilirMi } from '../src/utils/ekipKurallari.js';
+
+test('ekip: davet kodu biçimi ve rol verme kuralları', () => {
+  const k = kodUret();
+  assert.match(k, /^CL-[A-HJ-NP-Z2-9]{8}$/);
+  assert.notEqual(kodUret(), kodUret());
+  assert.equal(rolVerebilirMi('sahip', 'yonetici'), true);
+  assert.equal(rolVerebilirMi('sahip', 'sahip'), false);          // ikinci sahip yaratılamaz
+  assert.equal(rolVerebilirMi('yonetici', 'surucu'), true);
+  assert.equal(rolVerebilirMi('yonetici', 'yonetici'), false);    // yönetici yönetici atayamaz
+  assert.equal(rolVerebilirMi('operasyon', 'surucu'), false);     // yetkisiz rol
+  assert.equal(rolVerebilirMi('surucu', 'surucu'), false);
+});

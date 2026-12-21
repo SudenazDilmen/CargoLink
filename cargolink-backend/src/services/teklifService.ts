@@ -144,8 +144,17 @@ export class TeklifService {
 
   // 4. Taşıyıcı kendi tekliflerini görür
   static async benimTekliflerim(tasiyici_id: string) {
+    // Şirket çalışanları şirketin işlerini görür: sahip/yönetici/operasyon hepsini, belge sorumlusu kabul edilenleri,
+    // sürücü yalnızca kendisine atananları.
+    const uyelik = await SirketService.uyelikBul(tasiyici_id);
+    const kosullar: Prisma.TeklifWhereInput[] = [{ tasiyici_id }];
+    if (uyelik) {
+      if (uyelik.sirket_rolu === 'surucu') kosullar.push({ surucu_id: tasiyici_id, durum: 'kabul_edildi' });
+      else if (uyelik.sirket_rolu === 'belge_sorumlusu') kosullar.push({ sirket_id: uyelik.sirket_id, durum: 'kabul_edildi' });
+      else kosullar.push({ sirket_id: uyelik.sirket_id });
+    }
     return db.teklif.findMany({
-      where: { tasiyici_id },
+      where: { OR: kosullar },
       orderBy: { olusturma_tarihi: 'desc' },
       include: {
         ilan: {

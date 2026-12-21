@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { registerAPI, loginAPI } from '../api/auth.api';
+import { davetOnizlemeAPI } from '../api/ekip.api';
+import { anaSayfa } from '../utils/yetki';
 
 const ARAC_TIPLERI = ['Tir', 'Kamyonet', 'Kamyon', 'Frigorifik_Tir', 'Tenteli_Tir', 'Tanker', 'Lowbed'];
 
@@ -20,16 +22,36 @@ export default function KayitPage() {
     }, [hata]);
     const [seciliTur, setSeciliTur] = useState('');   // isveren | bireysel | kurumsal
     const seciliRol = seciliTur === 'isveren' ? 'isveren' : seciliTur ? 'tasiyici' : '';
+    const [davetKodu, setDavetKodu] = useState('');
+    const [davet, setDavet] = useState(null);       // { unvan, rol_etiket }
+    const davetModu = seciliTur === 'davet';
+
+    const davetKontrol = async () => {
+        setHata(''); setDavet(null);
+        try {
+            const res = await davetOnizlemeAPI(davetKodu.trim());
+            setDavet(res.data.veri);
+        } catch (err) {
+            setHata(err.response?.data?.mesaj || 'Davet kodu doğrulanamadı.');
+        }
+    };
 
     const onSubmit = async (data) => {
         setHata('');
-        if (!seciliRol) {
+        if (!seciliTur) {
             setHata('Lütfen hesap türü seçin.');
+            return;
+        }
+        if (davetModu && !davet) {
+            setHata('Önce davet kodunu doğrulayın.');
             return;
         }
         setYukleniyor(true);
         try {
-            await registerAPI({
+            await registerAPI(davetModu ? {
+                ad: data.ad, soyad: data.soyad, email: data.email, sifre: data.sifre, telefon: data.telefon,
+                rol: 'tasiyici', davet_kodu: davetKodu.trim(),
+            } : {
                 ad: data.ad,
                 soyad: data.soyad,
                 email: data.email,
@@ -52,7 +74,7 @@ export default function KayitPage() {
             const loginRes = await loginAPI({ email: data.email, sifre: data.sifre });
             const { kullanici, token } = loginRes.data.veri;
             girisYap(token, kullanici);
-            navigate(kullanici.rol === 'isveren' ? '/isveren' : '/belgelerim?ilk=1');
+            navigate(davetModu ? anaSayfa(kullanici) : kullanici.rol === 'isveren' ? '/isveren' : '/belgelerim?ilk=1');
         } catch (err) {
             setHata(err.response?.data?.mesaj || 'Kayıt başarısız. Tekrar deneyin.');
         } finally {
@@ -145,11 +167,12 @@ export default function KayitPage() {
                     {/* Hesap türü seçimi */}
                     <div>
                         <p className="text-sm font-medium text-gray-600 mb-2">Hesap Türü *</p>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-2 gap-2">
                             {[
                                 { value: 'isveren', emoji: '🏢', label: 'İşveren', desc: 'Yük ilanı açarım' },
                                 { value: 'bireysel', emoji: '🚛', label: 'Bireysel Taşıyıcı', desc: 'Kendi aracımla' },
                                 { value: 'kurumsal', emoji: '🏭', label: 'Kurumsal Taşıyıcı', desc: 'Şirket / filo' },
+                                { value: 'davet', emoji: '🔑', label: 'Davet Kodum Var', desc: 'Şirket çalışanı' },
                             ].map((tur) => (
                                 <button
                                     key={tur.value}
@@ -166,6 +189,24 @@ export default function KayitPage() {
                             ))}
                         </div>
                     </div>
+
+                    {/* Davet kodu */}
+                    {davetModu && (
+                        <div className="bg-cargo-50 rounded-xl p-4 border border-cargo-200 space-y-3">
+                            <p className="text-xs font-semibold text-cargo-600 uppercase tracking-wide">Davet Kodu</p>
+                            <div className="flex gap-2">
+                                <input placeholder="CL-XXXXXXXX" value={davetKodu}
+                                    onChange={(e) => { setDavetKodu(e.target.value.toUpperCase()); setDavet(null); }}
+                                    className={`${inputClass(false)} uppercase`} />
+                                <button type="button" onClick={davetKontrol} disabled={davetKodu.trim().length < 4}
+                                    className="rounded-xl bg-slate-950 px-4 text-sm font-medium text-white disabled:opacity-50">Doğrula</button>
+                            </div>
+                            {davet && (
+                                <p className="text-sm text-emerald-700">✓ <strong>{davet.unvan}</strong> şirketine <strong>{davet.rol_etiket}</strong> olarak katılacaksınız.</p>
+                            )}
+                            <p className="text-[11px] text-gray-500">Kodu şirketinizin yöneticisi "Şirketim → Ekip" bölümünden oluşturur. Kod tek kullanımlıktır ve 7 gün geçerlidir.</p>
+                        </div>
+                    )}
 
                     {/* Kurumsal şirket alanları */}
                     {seciliTur === 'kurumsal' && (

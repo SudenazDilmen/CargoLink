@@ -29,4 +29,12 @@ export class AracController {
     try { res.status(200).json({ basarili: true, mesaj: 'Filo durumu getirildi.', veri: await FiloService.durum(req.kullanici!.id) }); }
     catch (h) { hataGonder(res, h); }
   }
+  static async surucuAta(req: GecisliIstek, res: Response) {
+    try { res.status(200).json({ basarili: true, mesaj: 'Sürücü ataması güncellendi.', veri: await AracService.surucuAta(req.kullanici!.id, req.params.ilanId as string, req.body?.surucu_id) }); }
+    catch (h) { hataGonder(res, h); }
+  }
+  static async gorevlerim(req: GecisliIstek, res: Response) {
+    try { res.status(200).json({ basarili: true, mesaj: 'Görevler getirildi.', veri: await AracService.gorevlerim(req.kullanici!.id) }); }
+    catch (h) { hataGonder(res, h); }
+  }
 }

@@ -91,8 +91,16 @@ export class AracService {
       include: { teklifler: { where: { durum: 'kabul_edildi', ilan: { durum: 'eslesme' }, ilan_id: { not: ilan_id } }, select: { id: true } } }
     });
     const degistirilebilir = teklif.ilan.durum === 'eslesme' && ['yukleme_bekleniyor', 'yukleniyor'].includes(teklif.ilan.tasima_durumu);
+    const suruculer = await db.sirketUyesi.findMany({
+      where: { sirket_id: u.sirket_id, rol: 'surucu', aktif: true },
+      include: { kullanici: { select: { id: true, ad: true, soyad: true } } },
+      orderBy: { olusturma_tarihi: 'asc' }
+    });
+    const atananSurucu = teklif.surucu_id ? await db.kullanici.findUnique({ where: { id: teklif.surucu_id }, select: { id: true, ad: true, soyad: true } }) : null;
     return {
       atanan: teklif.arac,
+      atanan_surucu: atananSurucu,
+      suruculer: suruculer.map(x => ({ id: x.kullanici.id, ad: `${x.kullanici.ad} ${x.kullanici.soyad}` })),
       degistirilebilir,
       secilebilir: araclar.map(a => ({ id: a.id, plaka: a.plaka, arac_turu: a.arac_turu, kapasite_ton: Number(a.kapasite_ton), baska_isi_var: a.teklifler.length > 0 }))
     };
@@ -129,5 +137,45 @@ export class AracService {
       mesaj: `"${teklif.ilan.baslik}" işi için ${arac.plaka} plakalı araç atandı.`, link: `/ilanlar/${ilan_id}`
     });
     return { arac_id: arac.id, plaka: arac.plaka };
+  }
+
+  // İşe sürücü ata (boş gönderilirse atama kaldırılır)
+  static async surucuAta(kullanici_id: string, ilan_id: string, surucu_id: unknown) {
+    const u = await sirketBul(kullanici_id);
+    const teklif = await db.teklif.findFirst({ where: { ilan_id, durum: 'kabul_edildi', sirket_id: u.sirket_id }, include: { ilan: true } });
+    if (!teklif) throw new HttpError(404, 'Bu işe ait şirketinize bağlı kabul edilmiş teklif bulunamadı.');
+    if (teklif.ilan.durum !== 'eslesme') throw new HttpError(400, 'Sürücü yalnızca devam eden işlere atanabilir.');
+    if (teklif.ilan.tasima_durumu === 'teslim_edildi') throw new HttpError(400, 'İş teslim edildi, sürücü değiştirilemez.');
+
+    if (surucu_id === null || surucu_id === undefined || surucu_id === '') {
+      await db.teklif.update({ where: { id: teklif.id }, data: { surucu_id: null } });
+      return { surucu_id: null };
+    }
+    if (typeof surucu_id !== 'string') throw new HttpError(400, 'Geçersiz sürücü.');
+    const uye = await db.sirketUyesi.findFirst({ where: { sirket_id: u.sirket_id, kullanici_id: surucu_id, rol: 'surucu', aktif: true } });
+    if (!uye) throw new HttpError(404, 'Sürücü bulunamadı.');
+
+    await db.teklif.update({ where: { id: teklif.id }, data: { surucu_id } });
+    await BildirimService.olustur({
+      kullanici_id: surucu_id, tip: 'gorev_atandi', baslik: 'Yeni görev atandı',
+      mesaj: `"${teklif.ilan.baslik}" (${teklif.ilan.cikis_sehri} → ${teklif.ilan.varis_sehri}) işi size atandı.`, link: `/ilanlar/${ilan_id}`
+    });
+    return { surucu_id };
+  }
+
+  // Sürücünün kendisine atanan işler
+  static async gorevlerim(kullanici_id: string) {
+    const teklifler = await db.teklif.findMany({
+      where: { surucu_id: kullanici_id, durum: 'kabul_edildi', ilan: { durum: { in: ['eslesme', 'tamamlandi'] } } },
+      orderBy: { olusturma_tarihi: 'desc' },
+      include: {
+        ilan: { select: { id: true, baslik: true, cikis_sehri: true, varis_sehri: true, yuk_turu: true, tonaj: true, teslim_tarihi: true, durum: true, tasima_durumu: true } },
+        arac: { select: { plaka: true, arac_turu: true } }
+      }
+    });
+    return teklifler.map(t => ({
+      ilan_id: t.ilan.id, baslik: t.ilan.baslik, cikis: t.ilan.cikis_sehri, varis: t.ilan.varis_sehri, yuk_turu: t.ilan.yuk_turu,
+      tonaj: Number(t.ilan.tonaj), teslim_tarihi: t.ilan.teslim_tarihi, ilan_durum: t.ilan.durum, tasima_durumu: t.ilan.tasima_durumu, arac: t.arac
+    }));
   }
 }
