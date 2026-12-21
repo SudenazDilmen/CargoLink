@@ -1,0 +1,32 @@
+-- Silme zinciri: geçmiş, finans ve kimlik kayıtları artık üst kayıt silinince sessizce gitmez (RESTRICT).
+-- Mesajlar ilan silinse de korunur (ilan_id boşalır).
+ALTER TABLE "Odeme" DROP CONSTRAINT "Odeme_ilan_id_fkey";
+ALTER TABLE "Odeme" ADD CONSTRAINT "Odeme_ilan_id_fkey" FOREIGN KEY ("ilan_id") REFERENCES "Ilan"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Teklif" DROP CONSTRAINT "Teklif_tasiyici_id_fkey";
+ALTER TABLE "Teklif" ADD CONSTRAINT "Teklif_tasiyici_id_fkey" FOREIGN KEY ("tasiyici_id") REFERENCES "Kullanici"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "TasimaOlayi" DROP CONSTRAINT "TasimaOlayi_ilan_id_fkey";
+ALTER TABLE "TasimaOlayi" ADD CONSTRAINT "TasimaOlayi_ilan_id_fkey" FOREIGN KEY ("ilan_id") REFERENCES "Ilan"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "TasimaBelgesi" DROP CONSTRAINT "TasimaBelgesi_ilan_id_fkey";
+ALTER TABLE "TasimaBelgesi" ADD CONSTRAINT "TasimaBelgesi_ilan_id_fkey" FOREIGN KEY ("ilan_id") REFERENCES "Ilan"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Degerlendirme" DROP CONSTRAINT "Degerlendirme_ilan_id_fkey";
+ALTER TABLE "Degerlendirme" ADD CONSTRAINT "Degerlendirme_ilan_id_fkey" FOREIGN KEY ("ilan_id") REFERENCES "Ilan"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Degerlendirme" DROP CONSTRAINT "Degerlendirme_degerlendiren_id_fkey";
+ALTER TABLE "Degerlendirme" ADD CONSTRAINT "Degerlendirme_degerlendiren_id_fkey" FOREIGN KEY ("degerlendiren_id") REFERENCES "Kullanici"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Degerlendirme" DROP CONSTRAINT "Degerlendirme_degerlendirilen_id_fkey";
+ALTER TABLE "Degerlendirme" ADD CONSTRAINT "Degerlendirme_degerlendirilen_id_fkey" FOREIGN KEY ("degerlendirilen_id") REFERENCES "Kullanici"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Mesaj" DROP CONSTRAINT "Mesaj_gonderen_id_fkey";
+ALTER TABLE "Mesaj" ADD CONSTRAINT "Mesaj_gonderen_id_fkey" FOREIGN KEY ("gonderen_id") REFERENCES "Kullanici"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Mesaj" DROP CONSTRAINT "Mesaj_alici_id_fkey";
+ALTER TABLE "Mesaj" ADD CONSTRAINT "Mesaj_alici_id_fkey" FOREIGN KEY ("alici_id") REFERENCES "Kullanici"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Mesaj" DROP CONSTRAINT "Mesaj_ilan_id_fkey";
+ALTER TABLE "Mesaj" ADD CONSTRAINT "Mesaj_ilan_id_fkey" FOREIGN KEY ("ilan_id") REFERENCES "Ilan"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "TasiyiciProfil" DROP CONSTRAINT "TasiyiciProfil_kullanici_id_fkey";
+ALTER TABLE "TasiyiciProfil" ADD CONSTRAINT "TasiyiciProfil_kullanici_id_fkey" FOREIGN KEY ("kullanici_id") REFERENCES "Kullanici"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "TasiyiciBelgesi" DROP CONSTRAINT "TasiyiciBelgesi_tasiyici_profil_id_fkey";
+ALTER TABLE "TasiyiciBelgesi" ADD CONSTRAINT "TasiyiciBelgesi_tasiyici_profil_id_fkey" FOREIGN KEY ("tasiyici_profil_id") REFERENCES "TasiyiciProfil"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "SirketUyesi" DROP CONSTRAINT "SirketUyesi_kullanici_id_fkey";
+ALTER TABLE "SirketUyesi" ADD CONSTRAINT "SirketUyesi_kullanici_id_fkey" FOREIGN KEY ("kullanici_id") REFERENCES "Kullanici"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "SirketUyesi" DROP CONSTRAINT "SirketUyesi_sirket_id_fkey";
+ALTER TABLE "SirketUyesi" ADD CONSTRAINT "SirketUyesi_sirket_id_fkey" FOREIGN KEY ("sirket_id") REFERENCES "Sirket"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Arac" DROP CONSTRAINT "Arac_sirket_id_fkey";
+ALTER TABLE "Arac" ADD CONSTRAINT "Arac_sirket_id_fkey" FOREIGN KEY ("sirket_id") REFERENCES "Sirket"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

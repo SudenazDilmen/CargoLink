@@ -36,4 +36,14 @@ export class TakipController {
       hataGonder(res, hata);
     }
   }
+
+  // GET /api/takip/ilan/:ilanId/gecmis
+  static async gecmis(req: GecisliIstek, res: Response) {
+    try {
+      const veri = await TakipService.gecmis(req.params.ilanId as string, req.kullanici!.id);
+      res.status(200).json({ basarili: true, mesaj: 'Taşıma geçmişi getirildi.', veri });
+    } catch (hata) {
+      hataGonder(res, hata);
+    }
+  }
 }

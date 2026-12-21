@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { HesapController } from '../controllers/hesapController.js';
 import { AutoController } from '../controllers/authController.js';
 import { AuthMiddleware } from '../middlewares/authMiddleware.js';
 import { govdeDogrula } from '../middlewares/dogrula.js';
@@ -15,5 +16,8 @@ router.post('/login', girisLimiti, govdeDogrula(girisSemasi), AutoController.log
 
 // Tüm cihazlardaki oturumları kapatır (POST /api/auth/oturumlari-kapat)
 router.post('/oturumlari-kapat', AuthMiddleware.tokenDogrula, AutoController.oturumlariKapat);
+
+// Kendi hesabını kapatır (şifre ister; hesap silinmez, pasifleşir)
+router.post('/hesabi-kapat', girisLimiti, AuthMiddleware.tokenDogrula, HesapController.kendiniKapat);
 
 export default router;

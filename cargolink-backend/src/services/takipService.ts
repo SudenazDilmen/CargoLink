@@ -6,6 +6,7 @@ import { BildirimService } from './bildirimService.js';
 import { BelgeService } from './belgeService.js';
 import { tasimaErisimi } from './tasimaYetki.js';
 import type { TasimaDurumu } from '@prisma/client';
+import { konumKaydiGerekliMi } from '../utils/atamaKurali.js';
 
 export const GUNCEL_SANIYE = 120;          // bu süreden yeni konum "canlı" sayılır
 export const GECERLI_SAAT = 24;            // bundan eski konum hiç gösterilmez
@@ -158,6 +159,15 @@ export class TakipService {
       await db.aracKonum.create({ data: { tasiyici_profil_id: profil.id, arac_id: kabul.arac_id, enlem: lat, boylam: lon, guncelleme_tarihi: simdi } });
     }
 
+    // Konum izi: taşıma kaydına eklenir (en az 10 sn arayla); eşleştirme için AracKonum "son konum" olarak kalır
+    const tasima = await db.tasima.findUnique({ where: { ilan_id }, select: { id: true } });
+    if (tasima) {
+      const sonIz = await db.konumKaydi.findFirst({ where: { tasima_id: tasima.id }, orderBy: { zaman: 'desc' }, select: { zaman: true } });
+      if (konumKaydiGerekliMi(sonIz?.zaman ?? null, simdi)) {
+        await db.konumKaydi.create({ data: { tasima_id: tasima.id, arac_id: kabul.arac_id, enlem: lat, boylam: lon, zaman: simdi } });
+      }
+    }
+
     await TakipService.konumKontrol(ilan, kabul.tasiyici.ad, lat, lon);
     return { enlem: lat, boylam: lon, guncelleme_tarihi: simdi };
   }
@@ -205,7 +215,9 @@ export class TakipService {
   private static async asamaYaz(ilan_id: string, durum: TasimaDurumu) {
     await db.$transaction([
       db.ilan.update({ where: { id: ilan_id }, data: { tasima_durumu: durum } }),
-      db.tasimaOlayi.create({ data: { ilan_id, durum } })
+      db.tasimaOlayi.create({ data: { ilan_id, durum } }),
+      // Taşıma kaydı aşamayla birlikte güncel tutulur (kayıt yoksa etkisiz)
+      db.tasima.updateMany({ where: { ilan_id }, data: { durum, ...(durum === 'teslim_edildi' ? { teslim_tarihi: new Date() } : {}) } })
     ]);
   }
 
@@ -234,5 +246,29 @@ export class TakipService {
     if (b) await BildirimService.olustur({ kullanici_id: ilan.isveren_id, tip: 'tasima', baslik: b.baslik, mesaj: b.mesaj, link: `/ilanlar/${ilan_id}` });
 
     return { durum: yeni, etiket: ASAMA_ETIKET[yeni] };
+  }
+
+  // Taşıma geçmişi: atama değişiklikleri, aşama olayları ve konum izi (ilan sahibi ve taşıma ekibi görür)
+  static async gecmis(ilan_id: string, kullanici_id: string) {
+    const { ilan } = await baglam(ilan_id, kullanici_id);
+    const tasima = await db.tasima.findUnique({ where: { ilan_id } });
+    if (!tasima) return { tasima: null, atamalar: [], olaylar: [], iz: [] };
+
+    const [atamalar, olaylar, iz] = await Promise.all([
+      db.tasimaAtamasi.findMany({
+        where: { tasima_id: tasima.id }, orderBy: { baslangic: 'asc' },
+        include: {
+          arac: { select: { id: true, plaka: true, arac_turu: true } },
+          surucu: { select: { id: true, ad: true, soyad: true } },
+          atayan: { select: { id: true, ad: true, soyad: true } }
+        }
+      }),
+      db.tasimaOlayi.findMany({ where: { ilan_id: ilan.id }, orderBy: { tarih: 'asc' } }),
+      db.konumKaydi.findMany({ where: { tasima_id: tasima.id }, orderBy: { zaman: 'asc' }, take: 2000, select: { enlem: true, boylam: true, zaman: true, arac_id: true } })
+    ]);
+    return {
+      tasima: { id: tasima.id, durum: tasima.durum, baslangic_tarihi: tasima.baslangic_tarihi, teslim_tarihi: tasima.teslim_tarihi },
+      atamalar, olaylar, iz
+    };
   }
 }

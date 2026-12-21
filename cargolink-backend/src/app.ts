@@ -22,6 +22,7 @@ import sirketRoutes from './routes/sirketRoutes.js';
 import aracRoutes from './routes/aracRoutes.js';
 import filoRoutes from './routes/filoRoutes.js';
 import davetRoutes from './routes/davetRoutes.js';
+import adminKullaniciRoutes from './routes/adminKullaniciRoutes.js';
 
 const app = express();
 
@@ -64,6 +65,7 @@ app.use('/api/sirket', sirketRoutes);
 app.use('/api/araclar', aracRoutes);
 app.use('/api/filo', filoRoutes);
 app.use('/api/davet', davetRoutes);
+app.use('/api/admin/kullanicilar', adminKullaniciRoutes);
 
 app.get('/test', (req, res) => {
   res.json({ message: 'API çalışıyor!' });

@@ -1,3 +1,4 @@
+import { tasimaGaranti } from './tasimaKayit.js';
 import db from '../config/db.js';
 import { Prisma } from '@prisma/client';
 import { HttpError } from '../utils/httpError.js';
@@ -200,6 +201,9 @@ export class TeklifService {
         where: { id: teklif_id },
         data: { durum: 'kabul_edildi', ...(otoArac ? { arac_id: otoArac } : {}) }
       });
+
+      // Taşıma kaydı (Shipment) ve ilk atama: kabul edilen tekliften doğar
+      await tasimaGaranti(tx, kabul);
 
       const digerleri = await tx.teklif.findMany({
         where: { ilan_id: teklif.ilan_id, durum: 'beklemede', id: { not: teklif_id } },

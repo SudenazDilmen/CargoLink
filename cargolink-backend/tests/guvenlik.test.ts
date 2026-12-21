@@ -65,3 +65,42 @@ test('giriş şeması: e-posta ve şifre zorunlu', () => {
   assert.equal(girisSemasi.safeParse({ email: 'a@b.co' }).success, false);
   assert.equal(girisSemasi.safeParse({ sifre: 'x' }).success, false);
 });
+
+import { hesapKapatmaEngeli } from '../src/utils/hesapKurallari.js';
+const temiz = { rol: 'tasiyici', aktifTasimaSayisi: 0, digerAktifUyeSayisi: 0, sonAktifAdminMi: false };
+
+test('hesap kapatma: engel yoksa izin verir', () => {
+  assert.equal(hesapKapatmaEngeli(temiz), null);
+});
+test('hesap kapatma: devam eden taşıma, aktif ekip ve son admin engeller', () => {
+  assert.match(hesapKapatmaEngeli({ ...temiz, aktifTasimaSayisi: 1 })!, /taşıma/);
+  assert.match(hesapKapatmaEngeli({ ...temiz, digerAktifUyeSayisi: 2 })!, /ekip/);
+  assert.match(hesapKapatmaEngeli({ ...temiz, rol: 'admin', sonAktifAdminMi: true })!, /yönetici/);
+  assert.equal(hesapKapatmaEngeli({ ...temiz, rol: 'admin', sonAktifAdminMi: false }), null);
+});
+
+import { atamaDegisimi, konumKaydiGerekliMi } from '../src/utils/atamaKurali.js';
+
+test('atama: ilk araç ataması yeni satır açar', () => {
+  const k = atamaDegisimi(null, { arac_id: 'a1' });
+  assert.equal(k.degisti, true); assert.equal(k.yeniSatirGerekli, true);
+  assert.deepEqual(k.sonra, { arac_id: 'a1', surucu_id: null });
+});
+test('atama: sürücü eklemek aracı korur', () => {
+  const k = atamaDegisimi({ arac_id: 'a1', surucu_id: null }, { surucu_id: 's1' });
+  assert.deepEqual(k.sonra, { arac_id: 'a1', surucu_id: 's1' }); assert.equal(k.yeniSatirGerekli, true);
+});
+test('atama: aynı değer değişiklik sayılmaz', () => {
+  const k = atamaDegisimi({ arac_id: 'a1', surucu_id: 's1' }, { arac_id: 'a1' });
+  assert.equal(k.degisti, false); assert.equal(k.yeniSatirGerekli, false);
+});
+test('atama: her şey kaldırılırsa eski satır kapanır, yenisi açılmaz', () => {
+  const k = atamaDegisimi({ arac_id: null, surucu_id: 's1' }, { surucu_id: null });
+  assert.equal(k.degisti, true); assert.equal(k.yeniSatirGerekli, false);
+});
+test('konum izi: 10 saniyeden sık kayıt açılmaz', () => {
+  const t = new Date('2026-12-21T10:00:00Z');
+  assert.equal(konumKaydiGerekliMi(null, t), true);
+  assert.equal(konumKaydiGerekliMi(new Date(t.getTime() - 5000), t), false);
+  assert.equal(konumKaydiGerekliMi(new Date(t.getTime() - 10000), t), true);
+});

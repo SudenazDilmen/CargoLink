@@ -1,3 +1,4 @@
+import { tasimaGaranti, atamaYaz } from './tasimaKayit.js';
 import db from '../config/db.js';
 import { HttpError } from '../utils/httpError.js';
 import { BildirimService } from './bildirimService.js';
@@ -136,7 +137,11 @@ export class AracService {
     });
     if (mesgul) throw new HttpError(400, `Bu araç başka bir işte ("${mesgul.ilan.baslik}"). O iş tamamlanmadan atanamaz.`);
 
-    await db.teklif.update({ where: { id: teklif.id }, data: { arac_id: arac.id } });
+    await db.$transaction(async (tx) => {
+      await tx.teklif.update({ where: { id: teklif.id }, data: { arac_id: arac.id } });
+      const tasima = await tasimaGaranti(tx, teklif);
+      await atamaYaz(tx, tasima.id, { arac_id: arac.id }, kullanici_id, 'Araç atandı');
+    });
     await BildirimService.olustur({
       kullanici_id: teklif.ilan.isveren_id, tip: 'arac_atandi', baslik: 'Araç atandı',
       mesaj: `"${teklif.ilan.baslik}" işi için ${arac.plaka} plakalı araç atandı.`, link: `/ilanlar/${ilan_id}`
@@ -153,7 +158,11 @@ export class AracService {
     if (teklif.ilan.tasima_durumu === 'teslim_edildi') throw new HttpError(400, 'İş teslim edildi, sürücü değiştirilemez.');
 
     if (surucu_id === null || surucu_id === undefined || surucu_id === '') {
-      await db.teklif.update({ where: { id: teklif.id }, data: { surucu_id: null } });
+      await db.$transaction(async (tx) => {
+        await tx.teklif.update({ where: { id: teklif.id }, data: { surucu_id: null } });
+        const tasima = await tasimaGaranti(tx, teklif);
+        await atamaYaz(tx, tasima.id, { surucu_id: null }, kullanici_id, 'Sürücü ataması kaldırıldı');
+      });
       return { surucu_id: null };
     }
     if (typeof surucu_id !== 'string') throw new HttpError(400, 'Geçersiz sürücü.');
@@ -164,7 +173,11 @@ export class AracService {
     const onay = await kisiOnayHesapla(surucu_id);
     if (!onay.onayli) throw new HttpError(400, `Bu sürücünün zorunlu belgeleri onaylı değil (${onay.eksikler.join(', ')}). Belgeler onaylanmadan iş atanamaz.`);
 
-    await db.teklif.update({ where: { id: teklif.id }, data: { surucu_id } });
+    await db.$transaction(async (tx) => {
+      await tx.teklif.update({ where: { id: teklif.id }, data: { surucu_id } });
+      const tasima = await tasimaGaranti(tx, teklif);
+      await atamaYaz(tx, tasima.id, { surucu_id }, kullanici_id, 'Sürücü atandı');
+    });
     await BildirimService.olustur({
       kullanici_id: surucu_id, tip: 'gorev_atandi', baslik: 'Yeni görev atandı',
       mesaj: `"${teklif.ilan.baslik}" (${teklif.ilan.cikis_sehri} → ${teklif.ilan.varis_sehri}) işi size atandı.`, link: `/ilanlar/${ilan_id}`

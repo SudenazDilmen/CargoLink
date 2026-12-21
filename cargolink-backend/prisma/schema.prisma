@@ -121,13 +121,15 @@ Lowbed
     yuklenen_belgeler  TasimaBelgesi[] @relation("BelgeYukleyen")
     sirket_uyelikleri  SirketUyesi[]
     surucu_isleri      Teklif[]    @relation("TeklifSurucu")
+    surucu_atamalari   TasimaAtamasi[] @relation("AtamaSurucu")
+    yapilan_atamalar   TasimaAtamasi[] @relation("AtamaYapan")
     kisisel_belgeler   TasiyiciBelgesi[] @relation("BelgeKisi")
   }
 
 model TasiyiciProfil {
   id               String      @id @default(uuid())
   kullanici_id     String      @unique
-  kullanici        Kullanici   @relation(fields: [kullanici_id], references: [id], onDelete: Cascade)
+  kullanici        Kullanici   @relation(fields: [kullanici_id], references: [id], onDelete: Restrict)
   kapasite_ton     Decimal     @db.Decimal(8, 2)
   plaka            String      @unique
   arac_turu        AracTuru
@@ -172,6 +174,7 @@ model Ilan {
   odeme            Odeme?
   tasima_olaylari  TasimaOlayi[]
   tasima_belgeleri TasimaBelgesi[]
+  tasima           Tasima?
 }
 
 model Teklif {
@@ -179,7 +182,7 @@ model Teklif {
   ilan_id          String
   ilan             Ilan             @relation(fields: [ilan_id], references: [id], onDelete: Cascade)
   tasiyici_id      String
-  tasiyici         Kullanici        @relation(fields: [tasiyici_id], references: [id], onDelete: Cascade)
+  tasiyici         Kullanici        @relation(fields: [tasiyici_id], references: [id], onDelete: Restrict)
   teklif_fiyat     Decimal          @db.Decimal(12, 2)
   tahmini_sure     String
   mesaj            String           @db.Text
@@ -194,6 +197,7 @@ model Teklif {
   fiyat_loglari    FiyatTeklifLog[]
   anlasmalar       Anlasma[]
   odeme            Odeme?
+  tasima           Tasima?
 }
 
 model FiyatTeklifLog {
@@ -218,11 +222,11 @@ model Belge {
 model Mesaj {
   id              String    @id @default(uuid())
   ilan_id         String?
-  ilan            Ilan?     @relation(fields: [ilan_id], references: [id], onDelete: Cascade)
+  ilan            Ilan?     @relation(fields: [ilan_id], references: [id], onDelete: SetNull)
   gonderen_id     String
-  gonderen        Kullanici @relation("GonderenMesaj", fields: [gonderen_id], references: [id], onDelete: Cascade)
+  gonderen        Kullanici @relation("GonderenMesaj", fields: [gonderen_id], references: [id], onDelete: Restrict)
   alici_id        String
-  alici           Kullanici @relation("AliciMesaj", fields: [alici_id], references: [id], onDelete: Cascade)
+  alici           Kullanici @relation("AliciMesaj", fields: [alici_id], references: [id], onDelete: Restrict)
   mesaj_metni     String    @db.Text
   okundu          Boolean   @default(false)
   gonderim_tarihi DateTime  @default(now())
@@ -289,11 +293,11 @@ model Bildirim {
 model Degerlendirme {
   id                 String    @id @default(uuid())
   ilan_id            String
-  ilan               Ilan      @relation(fields: [ilan_id], references: [id], onDelete: Cascade)
+  ilan               Ilan      @relation(fields: [ilan_id], references: [id], onDelete: Restrict)
   degerlendiren_id   String
-  degerlendiren      Kullanici @relation("Degerlendirici", fields: [degerlendiren_id], references: [id], onDelete: Cascade)
+  degerlendiren      Kullanici @relation("Degerlendirici", fields: [degerlendiren_id], references: [id], onDelete: Restrict)
   degerlendirilen_id String
-  degerlendirilen    Kullanici @relation("Degerlendirilen", fields: [degerlendirilen_id], references: [id], onDelete: Cascade)
+  degerlendirilen    Kullanici @relation("Degerlendirilen", fields: [degerlendirilen_id], references: [id], onDelete: Restrict)
   puan               Int       @db.SmallInt
   yorum              String?   @db.Text
   tarih              DateTime  @default(now())
@@ -311,7 +315,7 @@ model SistemAyarlari {
 model Odeme {
   id                String      @id @default(uuid())
   ilan_id           String      @unique
-  ilan              Ilan        @relation(fields: [ilan_id], references: [id], onDelete: Cascade)
+  ilan              Ilan        @relation(fields: [ilan_id], references: [id], onDelete: Restrict)
   teklif_id         String      @unique
   teklif            Teklif      @relation(fields: [teklif_id], references: [id])
   isveren_id        String
@@ -327,7 +331,7 @@ model Odeme {
 model TasimaOlayi {
   id       String       @id @default(uuid())
   ilan_id  String
-  ilan     Ilan         @relation(fields: [ilan_id], references: [id], onDelete: Cascade)
+  ilan     Ilan         @relation(fields: [ilan_id], references: [id], onDelete: Restrict)
   durum    TasimaDurumu
   tarih    DateTime     @default(now())
 
@@ -337,7 +341,7 @@ model TasimaOlayi {
 model TasimaBelgesi {
   id                String      @id @default(uuid())
   ilan_id           String
-  ilan              Ilan        @relation(fields: [ilan_id], references: [id], onDelete: Cascade)
+  ilan              Ilan        @relation(fields: [ilan_id], references: [id], onDelete: Restrict)
   yukleyen_id       String
   yukleyen          Kullanici   @relation("BelgeYukleyen", fields: [yukleyen_id], references: [id])
   belge_turu        BelgeTuru
@@ -363,7 +367,7 @@ model TasimaBelgesi {
 model TasiyiciBelgesi {
   id                 String         @id @default(uuid())
   tasiyici_profil_id String
-  tasiyici_profil    TasiyiciProfil @relation(fields: [tasiyici_profil_id], references: [id], onDelete: Cascade)
+  tasiyici_profil    TasiyiciProfil @relation(fields: [tasiyici_profil_id], references: [id], onDelete: Restrict)
   sirket_id          String?
   sirket             Sirket?        @relation(fields: [sirket_id], references: [id])
   arac_id            String?
@@ -409,6 +413,7 @@ model Sirket {
   araclar          Arac[]
   teklifler        Teklif[]
   belgeler         TasiyiciBelgesi[]
+  tasimalar        Tasima[]
   davetler         SirketDavet[]
 }
 
@@ -433,9 +438,9 @@ model SirketDavet {
 model SirketUyesi {
   id               String     @id @default(uuid())
   sirket_id        String
-  sirket           Sirket     @relation(fields: [sirket_id], references: [id], onDelete: Cascade)
+  sirket           Sirket     @relation(fields: [sirket_id], references: [id], onDelete: Restrict)
   kullanici_id     String
-  kullanici        Kullanici  @relation(fields: [kullanici_id], references: [id], onDelete: Cascade)
+  kullanici        Kullanici  @relation(fields: [kullanici_id], references: [id], onDelete: Restrict)
   rol              SirketRolu
   aktif            Boolean    @default(true)
   olusturma_tarihi DateTime   @default(now())
@@ -447,7 +452,7 @@ model SirketUyesi {
 model Arac {
   id               String    @id @default(uuid())
   sirket_id        String
-  sirket           Sirket    @relation(fields: [sirket_id], references: [id], onDelete: Cascade)
+  sirket           Sirket    @relation(fields: [sirket_id], references: [id], onDelete: Restrict)
   plaka            String    @unique
   arac_turu        AracTuru
   kapasite_ton     Decimal   @db.Decimal(8, 2)
@@ -457,6 +462,58 @@ model Arac {
   teklifler        Teklif[]
   konumlar         AracKonum[]
   belgeler         TasiyiciBelgesi[]
+  atamalar         TasimaAtamasi[]
+  konum_kayitlari  KonumKaydi[]
 
   @@index([sirket_id])
+}
+
+// Shipment: kabul edilen tekliften doğan fiili taşıma. İlan = talep, Tasima = yürütme.
+model Tasima {
+  id               String          @id @default(uuid())
+  ilan_id          String          @unique
+  ilan             Ilan            @relation(fields: [ilan_id], references: [id], onDelete: Restrict)
+  teklif_id        String          @unique
+  teklif           Teklif          @relation(fields: [teklif_id], references: [id], onDelete: Restrict)
+  sirket_id        String?
+  sirket           Sirket?         @relation(fields: [sirket_id], references: [id])
+  durum            TasimaDurumu    @default(yukleme_bekleniyor)
+  baslangic_tarihi DateTime        @default(now())
+  teslim_tarihi    DateTime?
+  atamalar         TasimaAtamasi[]
+  konumlar         KonumKaydi[]
+
+  @@index([sirket_id])
+}
+
+// ShipmentAssignment: hangi araç ve sürücü, hangi zaman aralığında. bitis boş olan satır geçerli atamadır.
+model TasimaAtamasi {
+  id         String     @id @default(uuid())
+  tasima_id  String
+  tasima     Tasima     @relation(fields: [tasima_id], references: [id], onDelete: Restrict)
+  arac_id    String?
+  arac       Arac?      @relation(fields: [arac_id], references: [id], onDelete: Restrict)
+  surucu_id  String?
+  surucu     Kullanici? @relation("AtamaSurucu", fields: [surucu_id], references: [id], onDelete: Restrict)
+  atayan_id  String?
+  atayan     Kullanici? @relation("AtamaYapan", fields: [atayan_id], references: [id], onDelete: Restrict)
+  baslangic  DateTime   @default(now())
+  bitis      DateTime?
+  neden      String?
+
+  @@index([tasima_id, bitis])
+}
+
+// LocationHistory: taşıma sırasındaki konum izi (AracKonum eşleştirme için "son konum" olarak kalır)
+model KonumKaydi {
+  id        String   @id @default(uuid())
+  tasima_id String
+  tasima    Tasima   @relation(fields: [tasima_id], references: [id], onDelete: Restrict)
+  arac_id   String?
+  arac      Arac?    @relation(fields: [arac_id], references: [id], onDelete: Restrict)
+  enlem     Float
+  boylam    Float
+  zaman     DateTime @default(now())
+
+  @@index([tasima_id, zaman])
 }
