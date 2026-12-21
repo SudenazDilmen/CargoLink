@@ -11,5 +11,6 @@ router.patch('/:belgeId/karar', AuthMiddleware.rolKontrol('admin'), TasiyiciBelg
 router.get('/', AuthMiddleware.rolKontrol('tasiyici'), TasiyiciBelgeController.liste);
 router.post('/', AuthMiddleware.rolKontrol('tasiyici'), TasiyiciBelgeController.yukle);
 router.get('/:belgeId/dosya', AuthMiddleware.rolKontrol('tasiyici', 'admin'), TasiyiciBelgeController.dosya);
+router.get('/:belgeId/dosya-baglanti', AuthMiddleware.rolKontrol('tasiyici', 'admin'), TasiyiciBelgeController.baglanti);
 
 export default router;

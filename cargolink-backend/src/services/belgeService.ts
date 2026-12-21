@@ -1,5 +1,5 @@
-import { promises as fs } from 'fs';
 import path from 'path';
+import { depo, YUKLEME_KLASORU as DEPO_KLASORU } from '../depo/depo.js';
 import { randomUUID, createHash } from 'crypto';
 import type { BelgeDurumu, BelgeTuru } from '@prisma/client';
 import { tasimaErisimi } from './tasimaYetki.js';
@@ -11,7 +11,7 @@ import { ilanKurallari, kuralBul, simdiZorunluMu } from '../config/belgeKurallar
 
 export const MAX_BOYUT = 5 * 1024 * 1024; // 5 MB
 const YAKLASAN_GUN = 30;
-export const YUKLEME_KLASORU = path.resolve(process.cwd(), 'uploads', 'belgeler');
+export const YUKLEME_KLASORU = DEPO_KLASORU; // geriye dönük uyumluluk (yerel sürücü klasörü)
 
 interface Kullanici { id: string; rol: string }
 
@@ -153,8 +153,7 @@ export class BelgeService {
 
     const adTemiz = path.basename(String(girdi.dosya_adi || 'belge')).replace(/[^\p{L}\p{N}._ -]/gu, '_').slice(0, 120) || 'belge';
     const depoAdi = `${randomUUID()}.${tur.uzanti}`;
-    await fs.mkdir(YUKLEME_KLASORU, { recursive: true });
-    await fs.writeFile(path.join(YUKLEME_KLASORU, depoAdi), tampon, { flag: 'wx' });
+    await (await depo()).yaz(depoAdi, tampon, tur.mime);
 
     // OCR metni saklanmaz (kişisel veri); yalnızca çıkarılan ön kontrol özeti saklanır
     const onKontrol = analizEt(girdi.ocr_metin, {
@@ -186,9 +185,7 @@ export class BelgeService {
     const belge = await db.tasimaBelgesi.findUnique({ where: { id: belge_id } });
     if (!belge) throw new HttpError(404, 'Belge bulunamadı.');
     await baglam(belge.ilan_id, kullanici); // yetki kontrolü
-    const yol = path.join(YUKLEME_KLASORU, path.basename(belge.dosya_yolu));
-    try { await fs.access(yol); } catch { throw new HttpError(404, 'Dosya sunucuda bulunamadı.'); }
-    return { yol, mime: belge.mime, ad: belge.dosya_adi };
+    return { anahtar: belge.dosya_yolu, mime: belge.mime, ad: belge.dosya_adi };
   }
 
   // İşveren taşıma türünü seçer (yurt içi / uluslararası) → belge listesi buna göre değişir

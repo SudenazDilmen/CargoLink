@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { GecisliIstek } from '../middlewares/authMiddleware.js';
 import { BelgeService } from '../services/belgeService.js';
+import { dosyaGonder, baglantiUret } from '../utils/dosyaYanit.js';
 import { hataGonder } from '../utils/httpError.js';
 
 export class BelgeController {
@@ -34,11 +35,15 @@ export class BelgeController {
 
   static async dosya(req: GecisliIstek, res: Response) {
     try {
-      const { yol, mime, ad } = await BelgeService.dosyaGetir(req.params.belgeId as string, req.kullanici!);
-      res.setHeader('Content-Type', mime);
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(ad)}`);
-      res.sendFile(yol);
+      await dosyaGonder(res, await BelgeService.dosyaGetir(req.params.belgeId as string, req.kullanici!));
+    } catch (h) { hataGonder(res, h); }
+  }
+
+  // Yetki kontrolünden sonra 60 saniyelik imzalı bağlantı döner
+  static async baglanti(req: GecisliIstek, res: Response) {
+    try {
+      const veri = await baglantiUret(req, await BelgeService.dosyaGetir(req.params.belgeId as string, req.kullanici!));
+      res.status(200).json({ basarili: true, mesaj: 'Bağlantı oluşturuldu.', veri });
     } catch (h) { hataGonder(res, h); }
   }
 

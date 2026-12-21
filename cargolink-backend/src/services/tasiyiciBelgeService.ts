@@ -1,5 +1,5 @@
-import { promises as fs } from 'fs';
 import path from 'path';
+import { depo } from '../depo/depo.js';
 import { randomUUID, createHash } from 'crypto';
 import type { BelgeDurumu } from '@prisma/client';
 import db from '../config/db.js';
@@ -9,7 +9,7 @@ import { analizEt } from './belgeAnaliz.js';
 import { sirketKurallari, aracKurallari, kisiKurallari, kuralBul, BelgeKurali } from '../config/belgeKurallari.js';
 import { izinVarMi } from '../config/izinler.js';
 import { SirketService } from './sirketService.js';
-import { MAX_BOYUT, YUKLEME_KLASORU, dosyaTuruBul, gecerlilikDurumu } from './belgeService.js';
+import { MAX_BOYUT, dosyaTuruBul, gecerlilikDurumu } from './belgeService.js';
 
 interface Kullanici { id: string; rol: string }
 
@@ -241,8 +241,7 @@ export class TasiyiciBelgeService {
 
     const adTemiz = path.basename(String(girdi.dosya_adi || 'belge')).replace(/[^\p{L}\p{N}._ -]/gu, '_').slice(0, 120) || 'belge';
     const depoAdi = `${randomUUID()}.${tur.uzanti}`;
-    await fs.mkdir(YUKLEME_KLASORU, { recursive: true });
-    await fs.writeFile(path.join(YUKLEME_KLASORU, depoAdi), tampon, { flag: 'wx' });
+    await (await depo()).yaz(depoAdi, tampon, tur.mime);
 
     const onKontrol = {
       ...analizEt(girdi.ocr_metin, {
@@ -280,9 +279,7 @@ export class TasiyiciBelgeService {
       const izinli = !!u && !!belge.sirket_id && u.sirket_id === belge.sirket_id && izinVarMi(u.sirket_rolu, 'belge.gor');
       if (!izinli) throw new HttpError(403, 'Bu belgeye erişim yetkiniz yok.');
     }
-    const yol = path.join(YUKLEME_KLASORU, path.basename(belge.dosya_yolu));
-    try { await fs.access(yol); } catch { throw new HttpError(404, 'Dosya sunucuda bulunamadı.'); }
-    return { yol, mime: belge.mime, ad: belge.dosya_adi };
+    return { anahtar: belge.dosya_yolu, mime: belge.mime, ad: belge.dosya_adi };
   }
 
   // ---- Yönetici ----

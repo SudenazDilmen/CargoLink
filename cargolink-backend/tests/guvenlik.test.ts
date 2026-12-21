@@ -104,3 +104,37 @@ test('konum izi: 10 saniyeden sık kayıt açılmaz', () => {
   assert.equal(konumKaydiGerekliMi(new Date(t.getTime() - 5000), t), false);
   assert.equal(konumKaydiGerekliMi(new Date(t.getTime() - 10000), t), true);
 });
+
+import { baglantiTokeniOlustur, baglantiTokeniDogrula } from '../src/utils/imzaliBaglanti.js';
+import { YerelDepo } from '../src/depo/depo.js';
+import { mkdtemp, rm } from 'fs/promises';
+import { tmpdir } from 'os';
+import path from 'path';
+
+test('imzalı bağlantı: geçerli token çözülür, süre dolunca ve kurcalanınca reddedilir', () => {
+  const t0 = 1_800_000_000_000;
+  const token = baglantiTokeniOlustur({ k: 'a.pdf', m: 'application/pdf', a: 'ruhsat.pdf' }, 60, 'gizli', t0);
+  assert.deepEqual(baglantiTokeniDogrula(token, 'gizli', t0 + 30_000)?.k, 'a.pdf');
+  assert.equal(baglantiTokeniDogrula(token, 'gizli', t0 + 61_000), null);
+  assert.equal(baglantiTokeniDogrula(token, 'baska-gizli', t0), null);
+  const [yuk, imza] = token.split('.');
+  const bozuk = Buffer.from(JSON.stringify({ k: 'baska.pdf', m: 'x', a: 'x', e: 9_999_999_999 })).toString('base64url');
+  assert.equal(baglantiTokeniDogrula(`${bozuk}.${imza}`, 'gizli', t0), null);
+  assert.equal(baglantiTokeniDogrula('saçma', 'gizli', t0), null);
+  assert.ok(yuk);
+});
+
+test('yerel depo: yaz, oku, var; aynı anahtara üzerine yazmaz; klasör dışına çıkamaz', async () => {
+  const klasor = await mkdtemp(path.join(tmpdir(), 'depo-'));
+  try {
+    const d = new YerelDepo(klasor);
+    await d.yaz('x.pdf', Buffer.from('merhaba'));
+    assert.equal((await d.oku('x.pdf')).toString(), 'merhaba');
+    assert.equal(await d.var('x.pdf'), true);
+    assert.equal(await d.var('yok.pdf'), false);
+    await assert.rejects(() => d.yaz('x.pdf', Buffer.from('ikinci')));
+    await d.yaz('../../kacis.txt', Buffer.from('z')); // basename'e indirgenir, klasör dışına yazılmaz
+    assert.equal(await d.var('kacis.txt'), true);
+    assert.equal(await d.imzaliUrl(), null);
+  } finally { await rm(klasor, { recursive: true, force: true }); }
+});

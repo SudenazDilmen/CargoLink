@@ -6,13 +6,16 @@
   "scripts": {
     "dev": "tsx watch src/app.ts",
     "test": "tsx --test tests/*.test.ts",
-    "admin:olustur": "tsx scripts/adminOlustur.ts"
+    "admin:olustur": "tsx scripts/adminOlustur.ts",
+    "depo:tasi": "tsx scripts/depoyaTasi.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "@aws-sdk/s3-request-presigner": "^3.1194.0",
     "@prisma/client": "^5.22.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",

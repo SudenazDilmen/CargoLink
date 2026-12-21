@@ -15,5 +15,6 @@ router.get('/ilan/:ilanId', BelgeController.liste);
 router.post('/ilan/:ilanId', AuthMiddleware.rolKontrol('isveren', 'tasiyici'), BelgeController.yukle);
 router.patch('/ilan/:ilanId/tasima-turu', AuthMiddleware.rolKontrol('isveren'), BelgeController.tasimaTuru);
 router.get('/:belgeId/dosya', BelgeController.dosya);
+router.get('/:belgeId/dosya-baglanti', BelgeController.baglanti);
 
 export default router;
