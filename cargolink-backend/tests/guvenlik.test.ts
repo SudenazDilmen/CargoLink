@@ -138,3 +138,20 @@ test('yerel depo: yaz, oku, var; aynı anahtara üzerine yazmaz; klasör dışı
     assert.equal(await d.imzaliUrl(), null);
   } finally { await rm(klasor, { recursive: true, force: true }); }
 });
+
+import { kapsamAdi, surumSahibi } from '../src/utils/belgeSahip.js';
+
+test('belge kapsamı: kural kapsamı veritabanı kapsamına çevrilir', () => {
+  assert.equal(kapsamAdi('profil'), 'kisi');
+  assert.equal(kapsamAdi('arac'), 'arac');
+  assert.equal(kapsamAdi('sirket'), 'sirket');
+  assert.equal(kapsamAdi('ilan'), 'ilan');
+});
+test('belge sürümü: sahip anahtarı kapsama göre seçilir', () => {
+  const b = { ilan_id: 'i', arac_id: 'a', kullanici_id: 'k', sirket_id: 's' };
+  assert.equal(surumSahibi({ kapsam: 'ilan', ...b }), 'i');
+  assert.equal(surumSahibi({ kapsam: 'arac', ...b }), 'a');
+  assert.equal(surumSahibi({ kapsam: 'kisi', ...b }), 'k');
+  assert.equal(surumSahibi({ kapsam: 'sirket', ...b }), 's');
+  assert.equal(surumSahibi({ kapsam: 'arac' }), null);
+});

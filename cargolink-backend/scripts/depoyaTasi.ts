@@ -11,8 +11,8 @@ async function main() {
   const hedef = await depo();
   if (hedef.ad !== 's3') throw new Error('Hedef sürücü s3 değil: DEPO_SURUCU=s3 ayarlayın.');
   const [a, b] = await Promise.all([
-    db.tasimaBelgesi.findMany({ select: { dosya_yolu: true, mime: true } }),
-    db.tasiyiciBelgesi.findMany({ select: { dosya_yolu: true, mime: true } })
+    db.belge.findMany({ where: { kapsam: 'ilan' }, select: { dosya_yolu: true, mime: true } }),
+    db.belge.findMany({ where: { kapsam: { not: 'ilan' } }, select: { dosya_yolu: true, mime: true } })
   ]);
   let kopyalandi = 0, atlandi = 0, eksik = 0;
   for (const { dosya_yolu, mime } of [...a, ...b]) {

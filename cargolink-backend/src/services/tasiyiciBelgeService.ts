@@ -9,6 +9,8 @@ import { analizEt } from './belgeAnaliz.js';
 import { sirketKurallari, aracKurallari, kisiKurallari, kuralBul, BelgeKurali } from '../config/belgeKurallari.js';
 import { izinVarMi } from '../config/izinler.js';
 import { SirketService } from './sirketService.js';
+import { surumNo } from './belgeSurum.js';
+import { kapsamAdi } from '../utils/belgeSahip.js';
 import { MAX_BOYUT, dosyaTuruBul, gecerlilikDurumu } from './belgeService.js';
 
 interface Kullanici { id: string; rol: string }
@@ -45,7 +47,7 @@ export async function onayHesapla(profil_id: string) {
   const uyelik = profil ? await SirketService.uyelikBul(profil.kullanici_id) : null;
   const kurumsal = uyelik?.sirket_tur === 'kurumsal';
 
-  const belgeler = await db.tasiyiciBelgesi.findMany({ where: { tasiyici_profil_id: profil_id } });
+  const belgeler = await db.belge.findMany({ where: { tasiyici_profil_id: profil_id } });
 
   // Kişisel belgeler yalnızca hesap sahibinin kendi yüklediğidir (çalışanların belgeleri hesap onayını etkilemez)
   const sahipBelgeleri = belgeler.filter(b => kuralBul(b.belge_turu)?.kapsam !== 'profil' || b.kullanici_id === profil?.kullanici_id);
@@ -85,7 +87,7 @@ export async function onayHesapla(profil_id: string) {
 export async function kisiOnayHesapla(kullanici_id: string) {
   const u = await SirketService.uyelikBul(kullanici_id);
   const gerekli = kisiKurallari(u?.sirket_rolu ?? null).filter(k => k.zorunlu);
-  const belgeler = await db.tasiyiciBelgesi.findMany({ where: { kullanici_id } });
+  const belgeler = await db.belge.findMany({ where: { kullanici_id } });
   const eksikler = gerekli.filter(k => !turGecerliMi(belgeler, k.tur)).map(k => k.etiket);
   return { onayli: eksikler.length === 0, eksikler };
 }
@@ -103,7 +105,7 @@ function kalemlerOlustur(kurallar: BelgeKurali[], belgeler: any[], aracId?: stri
     return {
       tur: k.tur, kapsam: k.kapsam, etiket: k.etiket, zorunlu: k.zorunlu, gecerlilik_gerekli: k.gecerlilik_gerekli, durum,
       belgeler: buTur.map(b => ({
-        id: b.id, dosya_adi: b.dosya_adi, mime: b.mime, boyut: b.boyut, durum: b.durum,
+        id: b.id, surum_no: b.surum_no, dosya_adi: b.dosya_adi, mime: b.mime, boyut: b.boyut, durum: b.durum,
         red_aciklamasi: b.red_aciklamasi, gecerlilik_tarihi: b.gecerlilik_tarihi,
         gecerlilik_durumu: gecerlilikDurumu(b.gecerlilik_tarihi), on_kontrol: b.on_kontrol, yuklenme_tarihi: b.yuklenme_tarihi
       }))
@@ -127,7 +129,7 @@ export class TasiyiciBelgeService {
     const profil = await profilBul(kullanici.id);
     const uyelik = await SirketService.uyelikBul(kullanici.id);
     const rol = uyelik?.sirket_rolu ?? null;
-    const belgeler = await db.tasiyiciBelgesi.findMany({ where: { tasiyici_profil_id: profil.id }, orderBy: { yuklenme_tarihi: 'desc' } });
+    const belgeler = await db.belge.findMany({ where: { tasiyici_profil_id: profil.id }, orderBy: { yuklenme_tarihi: 'desc' } });
 
     // Süre uyarıları (bir kez): kişisel belgede sahibine, şirket/araç belgesinde hesap sahibine
     for (const b of belgeler) {
@@ -136,7 +138,7 @@ export class TasiyiciBelgeService {
       if (gd !== 'yaklasiyor' && gd !== 'dolmus') continue;
       const hedef = kuralBul(b.belge_turu)?.kapsam === 'profil' ? b.kullanici_id : profil.kullanici_id;
       b.sure_uyarisi_gonderildi = true;
-      await db.tasiyiciBelgesi.update({ where: { id: b.id }, data: { sure_uyarisi_gonderildi: true } });
+      await db.belge.update({ where: { id: b.id }, data: { sure_uyarisi_gonderildi: true } });
       if (!hedef) continue;
       await BildirimService.olustur({
         kullanici_id: hedef, tip: 'belge_sure',
@@ -229,12 +231,12 @@ export class TasiyiciBelgeService {
     const hash = createHash('sha256').update(tampon).digest('hex');
 
     // Güvenilirlik: aynı dosya başka bir taşıyıcı hesabına da yüklenmiş mi? (belge paylaşımı/kopyalama işareti)
-    let baskasi = await db.tasiyiciBelgesi.count({ where: { dosya_hash: hash, tasiyici_profil_id: { not: profil.id } } });
+    let baskasi = await db.belge.count({ where: { dosya_hash: hash, tasiyici_profil_id: { not: profil.id } } });
     if (kural.kapsam === 'profil') {
       // Aynı şirketteki başka bir kişinin kişisel belgesi olarak da yüklenmiş mi?
-      baskasi += await db.tasiyiciBelgesi.count({ where: { dosya_hash: hash, tasiyici_profil_id: profil.id, kullanici_id: { not: null }, NOT: { kullanici_id: kullanici.id } } });
+      baskasi += await db.belge.count({ where: { dosya_hash: hash, tasiyici_profil_id: profil.id, kullanici_id: { not: null }, NOT: { kullanici_id: kullanici.id } } });
     }
-    const kendiBaska = await db.tasiyiciBelgesi.count({ where: { dosya_hash: hash, tasiyici_profil_id: profil.id, belge_turu: { not: kural.tur }, ...(kural.kapsam === 'profil' ? { kullanici_id: kullanici.id } : {}) } });
+    const kendiBaska = await db.belge.count({ where: { dosya_hash: hash, tasiyici_profil_id: profil.id, belge_turu: { not: kural.tur }, ...(kural.kapsam === 'profil' ? { kullanici_id: kullanici.id } : {}) } });
     const risk: string[] = [];
     if (baskasi > 0) risk.push('Bu dosya başka bir taşıyıcı hesabına da yüklenmiş. Belge kopyalanmış olabilir, dikkatle inceleyin.');
     if (kendiBaska > 0) risk.push('Aynı dosya bu hesapta farklı bir belge türü olarak da yüklenmiş.');
@@ -252,8 +254,11 @@ export class TasiyiciBelgeService {
       risk_uyarilari: risk
     };
 
-    const belge = await db.tasiyiciBelgesi.create({
+    const kapsam = kapsamAdi(kural.kapsam);
+    const sahip = { kapsam, arac_id: arac?.id ?? null, kullanici_id: kural.kapsam === 'profil' ? kullanici.id : null, sirket_id: uyelik?.sirket_id ?? null };
+    const belge = await db.belge.create({
       data: {
+        kapsam, surum_no: await surumNo(sahip, kural.tur), yukleyen_id: kullanici.id,
         tasiyici_profil_id: profil.id, sirket_id: uyelik?.sirket_id ?? null, arac_id: arac?.id ?? null, kullanici_id: kural.kapsam === 'profil' ? kullanici.id : null, belge_turu: kural.tur,
         dosya_adi: adTemiz, dosya_yolu: depoAdi, mime: tur.mime, boyut: tampon.length, dosya_hash: hash,
         gecerlilik_tarihi: gecerlilik, on_kontrol: onKontrol as any
@@ -271,9 +276,9 @@ export class TasiyiciBelgeService {
   }
 
   static async dosyaGetir(belge_id: string, kullanici: Kullanici) {
-    const belge = await db.tasiyiciBelgesi.findUnique({ where: { id: belge_id }, include: { tasiyici_profil: { select: { kullanici_id: true } } } });
-    if (!belge) throw new HttpError(404, 'Belge bulunamadı.');
-    if (kullanici.rol !== 'admin' && belge.tasiyici_profil.kullanici_id !== kullanici.id && belge.kullanici_id !== kullanici.id) {
+    const belge = await db.belge.findUnique({ where: { id: belge_id }, include: { tasiyici_profil: { select: { kullanici_id: true } } } });
+    if (!belge || belge.kapsam === 'ilan') throw new HttpError(404, 'Belge bulunamadı.');
+    if (kullanici.rol !== 'admin' && belge.tasiyici_profil?.kullanici_id !== kullanici.id && belge.kullanici_id !== kullanici.id) {
       // Şirketin belge görmeye yetkili üyeleri (sahip, yönetici, belge sorumlusu) şirketin tüm belgelerini görebilir
       const u = await SirketService.uyelikBul(kullanici.id);
       const izinli = !!u && !!belge.sirket_id && u.sirket_id === belge.sirket_id && izinVarMi(u.sirket_rolu, 'belge.gor');
@@ -285,8 +290,8 @@ export class TasiyiciBelgeService {
   // ---- Yönetici ----
   static async adminListe(kullanici: Kullanici, durum?: string) {
     if (kullanici.rol !== 'admin') throw new HttpError(403, 'Yalnızca yönetici.');
-    const where = durum && ['beklemede', 'onaylandi', 'reddedildi'].includes(durum) ? { durum: durum as BelgeDurumu } : {};
-    const belgeler = await db.tasiyiciBelgesi.findMany({
+    const where = { kapsam: { not: 'ilan' as const }, ...(durum && ['beklemede', 'onaylandi', 'reddedildi'].includes(durum) ? { durum: durum as BelgeDurumu } : {}) };
+    const belgeler = await db.belge.findMany({
       where, orderBy: { yuklenme_tarihi: 'desc' }, take: 200,
       include: {
         tasiyici_profil: { select: { plaka: true, kullanici: { select: { ad: true, soyad: true, telefon: true } } } },
@@ -301,8 +306,8 @@ export class TasiyiciBelgeService {
       dosya_adi: b.dosya_adi, mime: b.mime, durum: b.durum, red_aciklamasi: b.red_aciklamasi,
       gecerlilik_tarihi: b.gecerlilik_tarihi, gecerlilik_durumu: gecerlilikDurumu(b.gecerlilik_tarihi),
       on_kontrol: b.on_kontrol,
-      yukleyen: b.kisi ? `${b.kisi.ad} ${b.kisi.soyad}` : `${b.tasiyici_profil.kullanici.ad} ${b.tasiyici_profil.kullanici.soyad}`, yukleyen_rol: 'tasiyici',
-      plaka: b.arac?.plaka ?? b.tasiyici_profil.plaka, sirket: b.sirket ?? null, yuklenme_tarihi: b.yuklenme_tarihi
+      yukleyen: b.kisi ? `${b.kisi.ad} ${b.kisi.soyad}` : b.tasiyici_profil ? `${b.tasiyici_profil.kullanici.ad} ${b.tasiyici_profil.kullanici.soyad}` : '-', yukleyen_rol: 'tasiyici', surum_no: b.surum_no,
+      plaka: b.arac?.plaka ?? b.tasiyici_profil?.plaka ?? null, sirket: b.sirket ?? null, yuklenme_tarihi: b.yuklenme_tarihi
     }));
   }
 
@@ -312,12 +317,12 @@ export class TasiyiciBelgeService {
     const metin = typeof aciklama === 'string' ? aciklama.trim().slice(0, 1000) : '';
     if (karar === 'reddedildi' && metin.length < 3) throw new HttpError(400, 'Reddetme nedeni yazılmalıdır.');
 
-    const belge = await db.tasiyiciBelgesi.findUnique({ where: { id: belge_id }, include: { tasiyici_profil: { select: { id: true, kullanici_id: true } } } });
-    if (!belge) throw new HttpError(404, 'Belge bulunamadı.');
+    const belge = await db.belge.findUnique({ where: { id: belge_id }, include: { tasiyici_profil: { select: { id: true, kullanici_id: true } } } });
+    if (!belge || belge.kapsam === 'ilan' || !belge.tasiyici_profil) throw new HttpError(404, 'Belge bulunamadı.');
     if (belge.durum !== 'beklemede') throw new HttpError(400, 'Bu belge için zaten karar verilmiş.');
 
     const etiket = kuralBul(belge.belge_turu)?.etiket ?? belge.belge_turu;
-    await db.tasiyiciBelgesi.update({
+    await db.belge.update({
       where: { id: belge_id },
       data: { durum: karar, red_aciklamasi: karar === 'reddedildi' ? metin : null, inceleyen_id: kullanici.id, inceleme_tarihi: new Date() }
     });

@@ -8,6 +8,7 @@ import { HttpError } from '../utils/httpError.js';
 import { BildirimService } from './bildirimService.js';
 import { analizEt } from './belgeAnaliz.js';
 import { ilanKurallari, kuralBul, simdiZorunluMu } from '../config/belgeKurallari.js';
+import { surumNo } from './belgeSurum.js';
 
 export const MAX_BOYUT = 5 * 1024 * 1024; // 5 MB
 const YAKLASAN_GUN = 30;
@@ -52,8 +53,8 @@ export class BelgeService {
   static async kontrolListesi(ilan_id: string, kullanici: Kullanici) {
     const { ilan, kabul, rol } = await baglam(ilan_id, kullanici);
 
-    const belgeler = await db.tasimaBelgesi.findMany({
-      where: { ilan_id }, orderBy: { yuklenme_tarihi: 'desc' },
+    const belgeler = await db.belge.findMany({
+      where: { kapsam: 'ilan', ilan_id }, orderBy: { yuklenme_tarihi: 'desc' },
       include: { yukleyen: { select: { ad: true, soyad: true } } }
     });
 
@@ -82,7 +83,8 @@ export class BelgeService {
           gecerlilik_tarihi: b.gecerlilik_tarihi,
           gecerlilik_durumu: gecerlilikDurumu(b.gecerlilik_tarihi),
           on_kontrol: b.on_kontrol,
-          yukleyen: `${b.yukleyen.ad} ${b.yukleyen.soyad}`,
+          yukleyen: b.yukleyen ? `${b.yukleyen.ad} ${b.yukleyen.soyad}` : '-',
+          surum_no: b.surum_no,
           yuklenme_tarihi: b.yuklenme_tarihi
         }))
       };
@@ -104,7 +106,7 @@ export class BelgeService {
 
   // Yaklaşan / dolan geçerlilik tarihleri için yükleyene (bir kez) bildirim
   private static async sureUyarilari(
-    belgeler: { id: string; belge_turu: BelgeTuru; yukleyen_id: string; gecerlilik_tarihi: Date | null; durum: BelgeDurumu; sure_uyarisi_gonderildi: boolean }[],
+    belgeler: { id: string; belge_turu: BelgeTuru; yukleyen_id: string | null; gecerlilik_tarihi: Date | null; durum: BelgeDurumu; sure_uyarisi_gonderildi: boolean }[],
     baslik: string, ilan_id: string
   ) {
     for (const b of belgeler) {
@@ -113,7 +115,8 @@ export class BelgeService {
       if (gd !== 'yaklasiyor' && gd !== 'dolmus') continue;
       const etiket = kuralBul(b.belge_turu)?.etiket ?? b.belge_turu;
       b.sure_uyarisi_gonderildi = true;
-      await db.tasimaBelgesi.update({ where: { id: b.id }, data: { sure_uyarisi_gonderildi: true } });
+      await db.belge.update({ where: { id: b.id }, data: { sure_uyarisi_gonderildi: true } });
+      if (!b.yukleyen_id) continue;
       await BildirimService.olustur({
         kullanici_id: b.yukleyen_id, tip: 'belge_sure',
         baslik: gd === 'dolmus' ? 'Belgenin süresi dolmuş' : 'Belgenin süresi yaklaşıyor',
@@ -164,8 +167,9 @@ export class BelgeService {
       girilen_gecerlilik: girdi.gecerlilik_tarihi ?? null
     });
 
-    const belge = await db.tasimaBelgesi.create({
+    const belge = await db.belge.create({
       data: {
+        kapsam: 'ilan', surum_no: await surumNo({ kapsam: 'ilan', ilan_id }, kural.tur),
         ilan_id, yukleyen_id: kullanici.id, belge_turu: kural.tur,
         dosya_adi: adTemiz, dosya_yolu: depoAdi, mime: tur.mime, boyut: tampon.length,
         gecerlilik_tarihi: gecerlilik, on_kontrol: onKontrol as any,
@@ -182,8 +186,8 @@ export class BelgeService {
   }
 
   static async dosyaGetir(belge_id: string, kullanici: Kullanici) {
-    const belge = await db.tasimaBelgesi.findUnique({ where: { id: belge_id } });
-    if (!belge) throw new HttpError(404, 'Belge bulunamadı.');
+    const belge = await db.belge.findUnique({ where: { id: belge_id } });
+    if (!belge || belge.kapsam !== 'ilan' || !belge.ilan_id) throw new HttpError(404, 'Belge bulunamadı.');
     await baglam(belge.ilan_id, kullanici); // yetki kontrolü
     return { anahtar: belge.dosya_yolu, mime: belge.mime, ad: belge.dosya_adi };
   }
@@ -200,8 +204,8 @@ export class BelgeService {
   // ---- Yönetici ----
   static async adminListe(kullanici: Kullanici, durum?: string) {
     if (kullanici.rol !== 'admin') throw new HttpError(403, 'Yalnızca yönetici.');
-    const where = durum && ['beklemede', 'onaylandi', 'reddedildi'].includes(durum) ? { durum: durum as BelgeDurumu } : {};
-    const belgeler = await db.tasimaBelgesi.findMany({
+    const where = { kapsam: 'ilan' as const, ...(durum && ['beklemede', 'onaylandi', 'reddedildi'].includes(durum) ? { durum: durum as BelgeDurumu } : {}) };
+    const belgeler = await db.belge.findMany({
       where, orderBy: { yuklenme_tarihi: 'desc' }, take: 200,
       include: { yukleyen: { select: { ad: true, soyad: true, rol: true } }, ilan: { select: { id: true, baslik: true, cikis_sehri: true, varis_sehri: true } } }
     });
@@ -209,7 +213,7 @@ export class BelgeService {
       id: b.id, ilan: b.ilan, belge_turu: b.belge_turu, etiket: kuralBul(b.belge_turu)?.etiket ?? b.belge_turu,
       dosya_adi: b.dosya_adi, mime: b.mime, durum: b.durum, red_aciklamasi: b.red_aciklamasi,
       gecerlilik_tarihi: b.gecerlilik_tarihi, gecerlilik_durumu: gecerlilikDurumu(b.gecerlilik_tarihi),
-      on_kontrol: b.on_kontrol, yukleyen: `${b.yukleyen.ad} ${b.yukleyen.soyad}`, yukleyen_rol: b.yukleyen.rol,
+      on_kontrol: b.on_kontrol, surum_no: b.surum_no, yukleyen: b.yukleyen ? `${b.yukleyen.ad} ${b.yukleyen.soyad}` : '-', yukleyen_rol: b.yukleyen?.rol ?? null,
       yuklenme_tarihi: b.yuklenme_tarihi
     }));
   }
@@ -220,16 +224,16 @@ export class BelgeService {
     const metin = typeof aciklama === 'string' ? aciklama.trim().slice(0, 1000) : '';
     if (karar === 'reddedildi' && metin.length < 3) throw new HttpError(400, 'Reddetme nedeni yazılmalıdır.');
 
-    const belge = await db.tasimaBelgesi.findUnique({ where: { id: belge_id }, include: { ilan: { select: { id: true, baslik: true } } } });
-    if (!belge) throw new HttpError(404, 'Belge bulunamadı.');
+    const belge = await db.belge.findUnique({ where: { id: belge_id }, include: { ilan: { select: { id: true, baslik: true } } } });
+    if (!belge || belge.kapsam !== 'ilan' || !belge.ilan) throw new HttpError(404, 'Belge bulunamadı.');
     if (belge.durum !== 'beklemede') throw new HttpError(400, 'Bu belge için zaten karar verilmiş.');
 
     const etiket = kuralBul(belge.belge_turu)?.etiket ?? belge.belge_turu;
-    await db.tasimaBelgesi.update({
+    await db.belge.update({
       where: { id: belge_id },
       data: { durum: karar, red_aciklamasi: karar === 'reddedildi' ? metin : null, inceleyen_id: kullanici.id, inceleme_tarihi: new Date() }
     });
-    await BildirimService.olustur({
+    if (belge.yukleyen_id) await BildirimService.olustur({
       kullanici_id: belge.yukleyen_id,
       tip: karar === 'onaylandi' ? 'belge_onay' : 'belge_red',
       baslik: karar === 'onaylandi' ? 'Belge onaylandı' : 'Belge reddedildi',
@@ -246,7 +250,7 @@ export class BelgeService {
     const ilan = await db.ilan.findUnique({ where: { id: ilan_id } });
     if (!ilan) throw new HttpError(404, 'İlan bulunamadı.');
     const kabul = await db.teklif.findFirst({ where: { ilan_id, durum: 'kabul_edildi' }, select: { tasiyici_id: true } });
-    const belgeler = await db.tasimaBelgesi.findMany({ where: { ilan_id, durum: { not: 'reddedildi' } }, select: { belge_turu: true } });
+    const belgeler = await db.belge.findMany({ where: { kapsam: 'ilan', ilan_id, durum: { not: 'reddedildi' } }, select: { belge_turu: true } });
     const var_ = new Set(belgeler.map(b => b.belge_turu));
 
     const eksikler = ilanKurallari(ilan.uluslararasi).filter(k => simdiZorunluMu(k, ilan.tasima_durumu) && !var_.has(k.tur));
