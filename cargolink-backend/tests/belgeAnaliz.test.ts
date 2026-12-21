@@ -80,3 +80,58 @@ test('analizEt: kayıtlı plaka ruhsatta yoksa uyarı verir', () => {
   const s = analizEt('ARAÇ TESCİL BELGESİ RUHSAT Plaka 06 XYZ 99 Belge No: 55443', { beklenen_tur: 'arac_ruhsati', plaka: '34 ABC 123' });
   assert.ok(s.uyarilar.some(u => u.includes('plaka')));
 });
+
+import { vergiNoGecerliMi, tcKimlikGecerliMi } from '../src/utils/dogrulama.js';
+import { izinVarMi, IZIN_MATRISI } from '../src/config/izinler.js';
+import { sirketKurallari } from '../src/config/belgeKurallari.js';
+
+// Test için geçerli sağlama basamağına sahip numara üretir (algoritmanın bağımsız yeniden uygulaması)
+function vknUret(ilk9: string): string {
+  let toplam = 0;
+  for (let i = 0; i < 9; i++) {
+    const d = Number(ilk9[i]);
+    const t = (d + (9 - i)) % 10;
+    let u = (t * 2 ** (9 - i)) % 9;
+    if (t !== 0 && u === 0) u = 9;
+    toplam += u;
+  }
+  return ilk9 + String((10 - (toplam % 10)) % 10);
+}
+
+test('vergiNoGecerliMi: doğru sağlama basamağını kabul eder, yanlışı reddeder', () => {
+  const gecerli = vknUret('123456789');
+  assert.equal(vergiNoGecerliMi(gecerli), true);
+  const yanlis = gecerli.slice(0, 9) + String((Number(gecerli[9]) + 1) % 10);
+  assert.equal(vergiNoGecerliMi(yanlis), false);
+  assert.equal(vergiNoGecerliMi('12345'), false);
+  assert.equal(vergiNoGecerliMi('abcdefghij'), false);
+});
+
+test('tcKimlikGecerliMi: biçim ve sağlama kontrolü (gerçek kimlik numarası kullanılmaz)', () => {
+  // Sağlama basamakları algoritmayla üretilmiş SENTETİK numara
+  const d = [1, 0, 0, 0, 0, 0, 0, 0, 1];
+  const d10 = (((d[0] + d[2] + d[4] + d[6] + d[8]) * 7 - (d[1] + d[3] + d[5] + d[7])) % 10 + 10) % 10;
+  const d11 = (d.reduce((a, b) => a + b, 0) + d10) % 10;
+  const tc = d.join('') + d10 + d11;
+  assert.equal(tcKimlikGecerliMi(tc), true);
+  assert.equal(tcKimlikGecerliMi(tc.slice(0, 10) + String((d11 + 1) % 10)), false);
+  assert.equal(tcKimlikGecerliMi('00000000000'), false);
+  assert.equal(tcKimlikGecerliMi('123'), false);
+});
+
+test('RBAC: şirket rolleri yalnızca kendi izinlerine sahip', () => {
+  assert.equal(izinVarMi('sahip', 'uye.yonet'), true);
+  assert.equal(izinVarMi('operasyon', 'arac.yonet'), true);
+  assert.equal(izinVarMi('operasyon', 'belge.yukle'), false);
+  assert.equal(izinVarMi('belge_sorumlusu', 'belge.yukle'), true);
+  assert.equal(izinVarMi('belge_sorumlusu', 'arac.yonet'), false);
+  assert.equal(izinVarMi('surucu', 'sirket.yonet'), false);
+  assert.equal(izinVarMi('surucu', 'odeme.gor'), false);
+  assert.equal(izinVarMi(null, 'tasima.gor'), false);
+  assert.ok(IZIN_MATRISI.yonetici.length >= IZIN_MATRISI.operasyon.length);
+});
+
+test('şirket belgeleri yalnızca sirket kapsamında, ilan listesine karışmaz', () => {
+  assert.ok(sirketKurallari().some(k => k.tur === 'vergi_levhasi' && k.zorunlu));
+  assert.equal(ilanKurallari(true).some(k => k.tur === 'vergi_levhasi'), false);
+});

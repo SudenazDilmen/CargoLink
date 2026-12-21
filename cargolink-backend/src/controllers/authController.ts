@@ -5,7 +5,7 @@ export class AutoController {
   // 1. KAYIT
   static async register(req: Request, res: Response) {
     try {
-      const {ad, soyad, email, sifre, telefon, rol, arac_tipi, kapasite_ton, plaka} = req.body;
+      const {ad, soyad, email, sifre, telefon, rol, arac_tipi, kapasite_ton, plaka, hesap_turu, sirket} = req.body;
 
       if(!ad || !soyad || !email || !sifre || !telefon || !rol) {
         res.status(400).json({
@@ -23,7 +23,9 @@ export class AutoController {
         rol,
         arac_tipi,
         kapasite_ton,
-        plaka
+        plaka,
+        hesap_turu,
+        sirket
       });
       
       res.status(201).json({

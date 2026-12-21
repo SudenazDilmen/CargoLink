@@ -46,6 +46,22 @@ enum BelgeTuru {
   tir_karnesi
   mensei_sahadetnamesi
   atr_eur1
+  vergi_levhasi
+  ticaret_sicil
+  imza_sirkuleri
+}
+
+enum SirketTuru {
+  bireysel
+  kurumsal
+}
+
+enum SirketRolu {
+  sahip
+  yonetici
+  operasyon
+  belge_sorumlusu
+  surucu
 }
 
 enum BelgeDurumu {
@@ -102,6 +118,7 @@ Lowbed
     odeme_yapilan      Odeme[]         @relation("OdemeIsveren")
     odeme_alinan       Odeme[]         @relation("OdemeTasiyici")
     yuklenen_belgeler  TasimaBelgesi[] @relation("BelgeYukleyen")
+    sirket_uyelikleri  SirketUyesi[]
   }
 
 model TasiyiciProfil {
@@ -164,6 +181,8 @@ model Teklif {
   tahmini_sure     String
   mesaj            String           @db.Text
   durum            TeklifDurumu     @default(beklemede)
+  sirket_id        String?
+  sirket           Sirket?          @relation(fields: [sirket_id], references: [id])
   olusturma_tarihi DateTime         @default(now())
   fiyat_loglari    FiyatTeklifLog[]
   anlasmalar       Anlasma[]
@@ -334,6 +353,8 @@ model TasiyiciBelgesi {
   id                 String         @id @default(uuid())
   tasiyici_profil_id String
   tasiyici_profil    TasiyiciProfil @relation(fields: [tasiyici_profil_id], references: [id], onDelete: Cascade)
+  sirket_id          String?
+  sirket             Sirket?        @relation(fields: [sirket_id], references: [id])
   belge_turu         BelgeTuru
   dosya_adi          String         @db.VarChar(255)
   dosya_yolu         String         @db.VarChar(255)
@@ -352,4 +373,53 @@ model TasiyiciBelgesi {
   @@index([tasiyici_profil_id])
   @@index([durum])
   @@index([dosya_hash])
+}
+
+// Taşıyıcı tarafı kiracı (tenant): bireysel taşıyıcı = tek üyeli şirket, kurumsal = çok üyeli
+model Sirket {
+  id               String       @id @default(uuid())
+  tur              SirketTuru
+  unvan            String       @db.VarChar(200)
+  vergi_no         String?      @unique @db.VarChar(10)
+  vergi_dairesi    String?      @db.VarChar(100)
+  adres            String?      @db.Text
+  telefon          String?      @db.VarChar(20)
+  yetki_belge_no   String?      @db.VarChar(50)
+  onaylandi        Boolean      @default(false)
+  ortalama_puan    Decimal      @default(0.00) @db.Decimal(3, 2)
+  deneyim_yili     Int          @default(0)
+  olusturma_tarihi DateTime     @default(now())
+  uyeler           SirketUyesi[]
+  araclar          Arac[]
+  teklifler        Teklif[]
+  belgeler         TasiyiciBelgesi[]
+}
+
+// CompanyMember: kullanıcı ile şirket arasındaki rol ilişkisi
+model SirketUyesi {
+  id               String     @id @default(uuid())
+  sirket_id        String
+  sirket           Sirket     @relation(fields: [sirket_id], references: [id], onDelete: Cascade)
+  kullanici_id     String
+  kullanici        Kullanici  @relation(fields: [kullanici_id], references: [id], onDelete: Cascade)
+  rol              SirketRolu
+  aktif            Boolean    @default(true)
+  olusturma_tarihi DateTime   @default(now())
+
+  @@unique([sirket_id, kullanici_id])
+  @@index([kullanici_id])
+}
+
+model Arac {
+  id               String    @id @default(uuid())
+  sirket_id        String
+  sirket           Sirket    @relation(fields: [sirket_id], references: [id], onDelete: Cascade)
+  plaka            String    @unique
+  arac_turu        AracTuru
+  kapasite_ton     Decimal   @db.Decimal(8, 2)
+  aktif            Boolean   @default(true)
+  onaylandi        Boolean   @default(false)
+  olusturma_tarihi DateTime  @default(now())
+
+  @@index([sirket_id])
 }

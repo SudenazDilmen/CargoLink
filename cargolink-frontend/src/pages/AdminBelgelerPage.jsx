@@ -82,7 +82,7 @@ export default function AdminBelgelerPage() {
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                     <div>
                                         <p className="font-semibold text-slate-950">{b.etiket}</p>
-                                        <p className="text-sm text-slate-600">{b.ilan ? `${b.ilan.baslik} · ${b.ilan.cikis_sehri} → ${b.ilan.varis_sehri}` : `Taşıyıcı profili${b.plaka ? ' · Plaka ' + b.plaka : ''}`}</p>
+                                        <p className="text-sm text-slate-600">{b.ilan ? `${b.ilan.baslik} · ${b.ilan.cikis_sehri} → ${b.ilan.varis_sehri}` : `${b.sirket?.tur === 'kurumsal' ? `🏭 ${b.sirket.unvan} · VKN ${b.sirket.vergi_no ?? '-'}` : 'Taşıyıcı profili'}${b.plaka ? ' · Plaka ' + b.plaka : ''}`}</p>
                                         <p className="text-xs text-slate-400">
                                             {b.yukleyen} ({b.yukleyen_rol === 'isveren' ? 'İşveren' : 'Taşıyıcı'}) · {new Date(b.yuklenme_tarihi).toLocaleString('tr-TR')} · {b.dosya_adi}
                                         </p>

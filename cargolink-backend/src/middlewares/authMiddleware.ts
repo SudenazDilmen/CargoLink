@@ -1,12 +1,16 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { JWT_SECRET } from '../config/jwt.js';
+import { izinVarMi, Izin } from '../config/izinler.js';
+import { SirketService } from '../services/sirketService.js';
 
 
 export interface GecisliIstek extends Request {
   kullanici?: {
     id: string;
     rol: string;
+    sirket_id?: string;
+    sirket_rolu?: string;
   };
 }
 
@@ -74,6 +78,26 @@ export class AuthMiddleware {
         return;
       }
       next();
+    };
+  }
+
+  // Şirket içi yetki (RBAC): kullanıcının şirket üyeliğini veritabanından okur (rol değişikliği anında geçerli olur)
+  // ve istenen izne sahip değilse 403 döner. İstek nesnesine sirket_id / sirket_rolu eklenir.
+  static izinKontrol(izin: Izin) {
+    return async (req: GecisliIstek, res: Response, next: NextFunction) => {
+      try {
+        if (!req.kullanici) { res.status(401).json({ basarili: false, mesaj: 'Oturum bulunamadı.' }); return; }
+        const uyelik = await SirketService.uyelikBul(req.kullanici.id);
+        if (!uyelik || !izinVarMi(uyelik.sirket_rolu, izin)) {
+          res.status(403).json({ basarili: false, mesaj: 'Bu işlem için şirket içi yetkiniz yok.' });
+          return;
+        }
+        req.kullanici.sirket_id = uyelik.sirket_id;
+        req.kullanici.sirket_rolu = uyelik.sirket_rolu;
+        next();
+      } catch {
+        res.status(500).json({ basarili: false, mesaj: 'Yetki kontrolü sırasında hata oluştu.' });
+      }
     };
   }
 }

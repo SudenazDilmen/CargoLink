@@ -12,7 +12,8 @@ export default function KayitPage() {
     const navigate = useNavigate();
     const [yukleniyor, setYukleniyor] = useState(false);
     const [hata, setHata] = useState('');
-    const [seciliRol, setSeciliRol] = useState('');
+    const [seciliTur, setSeciliTur] = useState('');   // isveren | bireysel | kurumsal
+    const seciliRol = seciliTur === 'isveren' ? 'isveren' : seciliTur ? 'tasiyici' : '';
 
     const onSubmit = async (data) => {
         setHata('');
@@ -29,6 +30,14 @@ export default function KayitPage() {
                 sifre: data.sifre,
                 telefon: data.telefon,
                 rol: seciliRol,
+                hesap_turu: seciliRol === 'tasiyici' ? seciliTur : undefined,
+                sirket: seciliTur === 'kurumsal' ? {
+                    unvan: data.sirket_unvan,
+                    vergi_no: data.vergi_no,
+                    vergi_dairesi: data.vergi_dairesi,
+                    adres: data.sirket_adres,
+                    yetki_belge_no: data.yetki_belge_no,
+                } : undefined,
                 arac_tipi: data.arac_tipi,
                 kapasite_ton: data.kapasite_ton,
                 plaka: data.plaka,
@@ -127,34 +136,60 @@ export default function KayitPage() {
                         className={inputClass(errors.sifre)}
                         {...register('sifre', { required: true, minLength: 6 })} />
 
-                    {/* Rol seçimi */}
+                    {/* Hesap türü seçimi */}
                     <div>
                         <p className="text-sm font-medium text-gray-600 mb-2">Hesap Türü *</p>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-3 gap-2">
                             {[
                                 { value: 'isveren', emoji: '🏢', label: 'İşveren', desc: 'Yük ilanı açarım' },
-                                { value: 'tasiyici', emoji: '🚛', label: 'Taşıyıcı', desc: 'Teklif veririm' },
-                            ].map((rol) => (
+                                { value: 'bireysel', emoji: '🚛', label: 'Bireysel Taşıyıcı', desc: 'Kendi aracımla' },
+                                { value: 'kurumsal', emoji: '🏭', label: 'Kurumsal Taşıyıcı', desc: 'Şirket / filo' },
+                            ].map((tur) => (
                                 <button
-                                    key={rol.value}
+                                    key={tur.value}
                                     type="button"
-                                    onClick={() => setSeciliRol(rol.value)}
-                                    className={`flex flex-col items-center gap-1.5 p-3 border-2 rounded-xl cursor-pointer transition-all
-                    ${seciliRol === rol.value
+                                    onClick={() => setSeciliTur(tur.value)}
+                                    className={`flex flex-col items-center gap-1 p-2.5 border-2 rounded-xl cursor-pointer transition-all
+                    ${seciliTur === tur.value
                                             ? 'border-cargo-300 bg-cargo-50'
                                             : 'border-gray-200 hover:border-cargo-200'}`}>
-                                    <span className="text-xl">{rol.emoji}</span>
-                                    <span className="text-sm font-semibold text-gray-800">{rol.label}</span>
-                                    <span className="text-xs text-gray-400">{rol.desc}</span>
+                                    <span className="text-xl">{tur.emoji}</span>
+                                    <span className="text-xs font-semibold text-gray-800 text-center leading-tight">{tur.label}</span>
+                                    <span className="text-[11px] text-gray-400 text-center">{tur.desc}</span>
                                 </button>
                             ))}
                         </div>
                     </div>
 
+                    {/* Kurumsal şirket alanları */}
+                    {seciliTur === 'kurumsal' && (
+                        <div className="bg-cargo-50 rounded-xl p-4 border border-cargo-200 space-y-3">
+                            <p className="text-xs font-semibold text-cargo-600 uppercase tracking-wide">Şirket Bilgileri</p>
+                            <input placeholder="Şirket unvanı *"
+                                className={inputClass(errors.sirket_unvan)}
+                                {...register('sirket_unvan', { required: seciliTur === 'kurumsal' })} />
+                            <div className="grid grid-cols-2 gap-3">
+                                <input placeholder="Vergi no (10 hane) *" maxLength={10} inputMode="numeric"
+                                    className={inputClass(errors.vergi_no)}
+                                    {...register('vergi_no', { required: seciliTur === 'kurumsal', pattern: /^\d{10}$/ })} />
+                                <input placeholder="Vergi dairesi *"
+                                    className={inputClass(errors.vergi_dairesi)}
+                                    {...register('vergi_dairesi', { required: seciliTur === 'kurumsal' })} />
+                            </div>
+                            <input placeholder="Şirket adresi"
+                                className={inputClass(errors.sirket_adres)}
+                                {...register('sirket_adres')} />
+                            <input placeholder="Yetki belgesi no (K1/K2/…)"
+                                className={inputClass(errors.yetki_belge_no)}
+                                {...register('yetki_belge_no')} />
+                            <p className="text-[11px] text-gray-500">Kayıttan sonra vergi levhası ve ticaret sicil belgesini yükleyeceksiniz. Hesap, belgeler yönetici tarafından onaylanınca aktifleşir.</p>
+                        </div>
+                    )}
+
                     {/* Taşıyıcı ek alanlar */}
                     {seciliRol === 'tasiyici' && (
                         <div className="bg-cargo-50 rounded-xl p-4 border border-cargo-200 space-y-3">
-                            <p className="text-xs font-semibold text-cargo-600 uppercase tracking-wide">Araç Bilgileri</p>
+                            <p className="text-xs font-semibold text-cargo-600 uppercase tracking-wide">{seciliTur === 'kurumsal' ? 'İlk Araç Bilgileri (diğerlerini sonra eklersiniz)' : 'Araç Bilgileri'}</p>
                             <select className={inputClass(errors.arac_tipi)}
                                 {...register('arac_tipi', { required: seciliRol === 'tasiyici' })}>
                                 <option value="">Araç Tipi Seçin *</option>

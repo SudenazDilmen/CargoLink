@@ -91,11 +91,14 @@ export default function BelgelerimPage() {
 
                 <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                     <ul className="divide-y divide-slate-100">
-                        {veri?.liste.map((k) => {
+                        {veri?.liste.map((k, i) => {
                             const d = DURUM_ETIKET[k.durum];
                             const son = k.belgeler[0];
+                            const baslik = k.kapsam === 'sirket' ? '🏭 Şirket belgeleri' : '🚛 Sürücü ve araç belgeleri';
+                            const ilkMi = i === 0 || veri.liste[i - 1].kapsam !== k.kapsam;
                             return (
                                 <li key={k.tur} className="py-3">
+                                    {ilkMi && veri.kurumsal && <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{baslik}</p>}
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <p className="text-sm font-medium text-slate-900">
                                             {k.etiket} {k.zorunlu && <span className="text-red-500" title="Zorunlu">*</span>}

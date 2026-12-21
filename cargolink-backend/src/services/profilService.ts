@@ -1,5 +1,6 @@
 import db from '../config/db.js';
 import { HttpError } from '../utils/httpError.js';
+import { SirketService } from './sirketService.js';
 
 const ARAC_TURLERI = ['Tir', 'Kamyonet', 'Kamyon', 'Frigorifik_Tir', 'Tenteli_Tir', 'Tanker', 'Lowbed'] as const;
 
@@ -25,7 +26,10 @@ export class ProfilService {
     if (!k) throw new HttpError(404, 'Kullanıcı bulunamadı.');
 
     const p = k.tasiyici_profil;
+    const uyelik = k.rol === 'tasiyici' ? await SirketService.uyelikBul(k.id) : null;
     return {
+      hesap_turu: SirketService.hesapTuru(k.rol, uyelik),
+      sirket: uyelik ? { id: uyelik.sirket_id, tur: uyelik.sirket_tur, unvan: uyelik.unvan, rol: uyelik.sirket_rolu, onaylandi: uyelik.onaylandi } : null,
       id: k.id,
       ad: k.ad,
       soyad: k.soyad,
@@ -80,6 +84,8 @@ export class ProfilService {
       if (plaka !== mevcut.tasiyici_profil.plaka) {
         const baskasi = await db.tasiyiciProfil.findUnique({ where: { plaka } });
         if (baskasi && baskasi.kullanici_id !== kullanici_id) throw new HttpError(409, 'Bu plaka başka bir taşıyıcıya kayıtlı.');
+        const aracBaskasi = await db.arac.findUnique({ where: { plaka } });
+        if (aracBaskasi && aracBaskasi.plaka !== mevcut.tasiyici_profil.plaka) throw new HttpError(409, 'Bu plaka başka bir araca kayıtlı.');
       }
       aracVerisi = { arac_turu, kapasite_ton: kapasite, plaka, deneyim_yili: deneyim };
     }
@@ -87,7 +93,13 @@ export class ProfilService {
     await db.$transaction(async (tx) => {
       await tx.kullanici.update({ where: { id: kullanici_id }, data: { ad, soyad, telefon } });
       if (aracVerisi) {
+        const eskiPlaka = mevcut.tasiyici_profil!.plaka;
         await tx.tasiyiciProfil.update({ where: { kullanici_id }, data: aracVerisi });
+        // Şirketin ilk (kayıtta açılan) aracı profildeki araçla aynı kalsın
+        await tx.arac.updateMany({
+          where: { plaka: eskiPlaka, sirket: { uyeler: { some: { kullanici_id } } } },
+          data: { plaka: aracVerisi.plaka, arac_turu: aracVerisi.arac_turu, kapasite_ton: aracVerisi.kapasite_ton }
+        });
       }
     });
 

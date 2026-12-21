@@ -4,7 +4,7 @@ export type Yukleyen = 'isveren' | 'tasiyici';
 
 export interface BelgeKurali {
   tur: BelgeTuru;
-  kapsam: 'profil' | 'ilan';        // profil: taşıyıcıya/araca ait, bir kez yüklenir; ilan: her taşımaya özel
+  kapsam: 'profil' | 'ilan' | 'sirket'; // profil: taşıyıcıya/araca ait, bir kez; sirket: kurumsal şirket belgesi; ilan: her taşımaya özel
   etiket: string;
   yukleyen: Yukleyen;
   zorunlu: boolean;                 // zorunlu ise eksikse uyarı üretilir
@@ -31,6 +31,9 @@ export const BELGE_KURALLARI: BelgeKurali[] = [
   { tur: 'gumruk_beyannamesi', kapsam: 'ilan', etiket: 'Gümrük beyannamesi', yukleyen: 'isveren', zorunlu: true, sadece_uluslararasi: true, gecerlilik_gerekli: false, anahtar_kelimeler: ['gumruk', 'beyanname'] },
   { tur: 'tir_karnesi', kapsam: 'profil', etiket: 'TIR karnesi', yukleyen: 'tasiyici', zorunlu: false, gecerlilik_gerekli: true, anahtar_kelimeler: ['tir karnesi', 'carnet tir', 'carnet'] },
   { tur: 'mensei_sahadetnamesi', kapsam: 'ilan', etiket: 'Menşe şahadetnamesi', yukleyen: 'isveren', zorunlu: false, sadece_uluslararasi: true, gecerlilik_gerekli: false, anahtar_kelimeler: ['mensei', 'certificate of origin'] },
+  { tur: 'vergi_levhasi', kapsam: 'sirket', etiket: 'Vergi levhası', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: false, anahtar_kelimeler: ['vergi levhasi', 'vergi dairesi', 'vergi kimlik'] },
+  { tur: 'ticaret_sicil', kapsam: 'sirket', etiket: 'Ticaret sicil belgesi', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: false, anahtar_kelimeler: ['ticaret sicil', 'sicil gazetesi', 'ticaret odasi'] },
+  { tur: 'imza_sirkuleri', kapsam: 'sirket', etiket: 'İmza sirküleri', yukleyen: 'tasiyici', zorunlu: false, gecerlilik_gerekli: false, anahtar_kelimeler: ['imza sirkuleri', 'noter'] },
   { tur: 'atr_eur1', kapsam: 'ilan', etiket: 'ATR / EUR.1 dolaşım belgesi', yukleyen: 'isveren', zorunlu: false, sadece_uluslararasi: true, gecerlilik_gerekli: false, anahtar_kelimeler: ['atr', 'eur.1', 'eur1', 'dolasim'] }
 ];
 
@@ -44,6 +47,11 @@ export function ilanKurallari(uluslararasi: boolean): BelgeKurali[] {
 }
 
 // Taşıyıcı profil belgeleri (kayıtta bir kez yüklenir, doğrulanınca profilde kalır)
+// Kurumsal şirket belgeleri (vergi levhası, ticaret sicil, ...)
+export function sirketKurallari(): BelgeKurali[] {
+  return BELGE_KURALLARI.filter(k => k.kapsam === 'sirket');
+}
+
 export function profilKurallari(): BelgeKurali[] {
   return BELGE_KURALLARI.filter(k => k.kapsam === 'profil');
 }
