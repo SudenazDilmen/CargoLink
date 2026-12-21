@@ -31,7 +31,7 @@ export default function Navbar() {
     ];
 
     const tasiyiciMenu = kullanici?.hesap_turu === 'kurumsal_tasiyici'
-        ? [...tasiyiciLinks, { to: '/sirket', label: 'Şirketim' }]
+        ? [...tasiyiciLinks, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }]
         : tasiyiciLinks;
 
     const hesapEtiketi = kullanici?.rol === 'isveren' ? 'İşveren'

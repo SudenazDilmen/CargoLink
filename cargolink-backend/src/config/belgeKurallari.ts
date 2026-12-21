@@ -4,7 +4,7 @@ export type Yukleyen = 'isveren' | 'tasiyici';
 
 export interface BelgeKurali {
   tur: BelgeTuru;
-  kapsam: 'profil' | 'ilan' | 'sirket'; // profil: taşıyıcıya/araca ait, bir kez; sirket: kurumsal şirket belgesi; ilan: her taşımaya özel
+  kapsam: 'profil' | 'ilan' | 'sirket' | 'arac'; // profil: sürücü/taşıyıcı belgesi (bir kez); sirket: kurumsal şirket belgesi; arac: araç başına; ilan: her taşımaya özel
   etiket: string;
   yukleyen: Yukleyen;
   zorunlu: boolean;                 // zorunlu ise eksikse uyarı üretilir
@@ -20,13 +20,13 @@ export const BELGE_KURALLARI: BelgeKurali[] = [
   { tur: 'fatura', kapsam: 'ilan', etiket: 'Fatura', yukleyen: 'isveren', zorunlu: false, gecerlilik_gerekli: false, anahtar_kelimeler: ['fatura', 'e-fatura', 'invoice'] },
   { tur: 'tasima_sozlesmesi', kapsam: 'ilan', etiket: 'Taşıma sözleşmesi', yukleyen: 'isveren', zorunlu: false, gecerlilik_gerekli: false, anahtar_kelimeler: ['sozlesme', 'taraflar', 'taahhut'] },
   { tur: 'teslim_tutanagi', kapsam: 'ilan', etiket: 'Teslim tutanağı', yukleyen: 'tasiyici', zorunlu: true, zorunlu_asama: 'teslimat_noktasinda', gecerlilik_gerekli: false, anahtar_kelimeler: ['teslim tutanagi', 'tutanak', 'teslim alan', 'teslim eden'] },
-  { tur: 'arac_ruhsati', kapsam: 'profil', etiket: 'Araç ruhsatı', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: false, anahtar_kelimeler: ['ruhsat', 'tescil', 'sasi no', 'motor no'] },
+  { tur: 'arac_ruhsati', kapsam: 'arac', etiket: 'Araç ruhsatı', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: false, anahtar_kelimeler: ['ruhsat', 'tescil', 'sasi no', 'motor no'] },
   { tur: 'surucu_ehliyeti', kapsam: 'profil', etiket: 'Sürücü ehliyeti', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: true, anahtar_kelimeler: ['surucu belgesi', 'ehliyet', 'driving licence', 'driving license'] },
   { tur: 'src_belgesi', kapsam: 'profil', etiket: 'SRC belgesi', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: true, anahtar_kelimeler: ['src', 'mesleki yeterlilik'] },
   { tur: 'psikoteknik', kapsam: 'profil', etiket: 'Psikoteknik belgesi', yukleyen: 'tasiyici', zorunlu: false, gecerlilik_gerekli: true, anahtar_kelimeler: ['psikoteknik'] },
   { tur: 'yetki_belgesi', kapsam: 'profil', etiket: 'Yetki belgesi', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: true, anahtar_kelimeler: ['yetki belgesi', 'k1', 'k2', 'unds', 'u-nds'] },
-  { tur: 'trafik_sigortasi', kapsam: 'profil', etiket: 'Zorunlu trafik sigortası', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: true, anahtar_kelimeler: ['trafik sigortasi', 'zorunlu mali sorumluluk', 'police'] },
-  { tur: 'arac_muayene', kapsam: 'profil', etiket: 'Araç muayene belgesi', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: true, anahtar_kelimeler: ['muayene', 'tuvturk', 'tuv turk'] },
+  { tur: 'trafik_sigortasi', kapsam: 'arac', etiket: 'Zorunlu trafik sigortası', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: true, anahtar_kelimeler: ['trafik sigortasi', 'zorunlu mali sorumluluk', 'police'] },
+  { tur: 'arac_muayene', kapsam: 'arac', etiket: 'Araç muayene belgesi', yukleyen: 'tasiyici', zorunlu: true, gecerlilik_gerekli: true, anahtar_kelimeler: ['muayene', 'tuvturk', 'tuv turk'] },
   { tur: 'cmr', kapsam: 'ilan', etiket: 'CMR taşıma senedi', yukleyen: 'tasiyici', zorunlu: true, sadece_uluslararasi: true, gecerlilik_gerekli: false, anahtar_kelimeler: ['cmr', 'tasima senedi', 'consignment note'] },
   { tur: 'gumruk_beyannamesi', kapsam: 'ilan', etiket: 'Gümrük beyannamesi', yukleyen: 'isveren', zorunlu: true, sadece_uluslararasi: true, gecerlilik_gerekli: false, anahtar_kelimeler: ['gumruk', 'beyanname'] },
   { tur: 'tir_karnesi', kapsam: 'profil', etiket: 'TIR karnesi', yukleyen: 'tasiyici', zorunlu: false, gecerlilik_gerekli: true, anahtar_kelimeler: ['tir karnesi', 'carnet tir', 'carnet'] },
@@ -50,6 +50,11 @@ export function ilanKurallari(uluslararasi: boolean): BelgeKurali[] {
 // Kurumsal şirket belgeleri (vergi levhası, ticaret sicil, ...)
 export function sirketKurallari(): BelgeKurali[] {
   return BELGE_KURALLARI.filter(k => k.kapsam === 'sirket');
+}
+
+// Araç başına istenen belgeler (ruhsat, trafik sigortası, muayene)
+export function aracKurallari(): BelgeKurali[] {
+  return BELGE_KURALLARI.filter(k => k.kapsam === 'arac');
 }
 
 export function profilKurallari(): BelgeKurali[] {

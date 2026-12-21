@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { HttpError } from '../utils/httpError.js';
 import { BildirimService } from './bildirimService.js';
 import { TasiyiciBelgeService } from './tasiyiciBelgeService.js';
+import { SirketService } from './sirketService.js';
 
 const para = (d: Prisma.Decimal | number) =>
   Number(d).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -41,11 +42,14 @@ export class TeklifService {
       select: { ad: true, soyad: true }
     });
 
+    const uyelik = await SirketService.uyelikBul(tasiyici_id);
+
     return db.$transaction(async (tx) => {
       const teklif = await tx.teklif.create({
         data: {
           ilan_id: veri.ilan_id,
           tasiyici_id,
+          sirket_id: uyelik?.sirket_id ?? null,
           teklif_fiyat: new Prisma.Decimal(veri.teklif_fiyat),
           tahmini_sure: veri.tahmini_sure?.trim() || 'Belirtilmedi',
           mesaj: veri.mesaj?.trim() || ''
@@ -170,9 +174,21 @@ export class TeklifService {
       });
       if (ilanGuncel.count === 0) throw new HttpError(400, 'Bu ilan için zaten bir teklif kabul edilmiş.');
 
+      // Şirketin tek bir aktif aracı varsa ve araç onaylıysa otomatik atanır (bireysel taşıyıcıda ek adım gerekmez);
+      // birden fazla araç varsa şirket aracı kendisi seçer.
+      let otoArac: string | null = null;
+      if (teklif.sirket_id) {
+        const aktifler = await tx.arac.findMany({ where: { sirket_id: teklif.sirket_id, aktif: true }, select: { id: true, onaylandi: true } });
+        if (aktifler.length === 1 && aktifler[0].onaylandi) {
+          // Araç başka bir işteyse otomatik atanmaz; şirket sonradan karar verir
+          const mesgul = await tx.teklif.count({ where: { arac_id: aktifler[0].id, durum: 'kabul_edildi', ilan: { durum: 'eslesme' } } });
+          if (mesgul === 0) otoArac = aktifler[0].id;
+        }
+      }
+
       const kabul = await tx.teklif.update({
         where: { id: teklif_id },
-        data: { durum: 'kabul_edildi' }
+        data: { durum: 'kabul_edildi', ...(otoArac ? { arac_id: otoArac } : {}) }
       });
 
       const digerleri = await tx.teklif.findMany({

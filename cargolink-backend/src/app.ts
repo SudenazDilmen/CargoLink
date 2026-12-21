@@ -17,6 +17,8 @@ import takipRoutes from './routes/takipRoutes.js';
 import belgeRoutes from './routes/belgeRoutes.js';
 import tasiyiciBelgeRoutes from './routes/tasiyiciBelgeRoutes.js';
 import sirketRoutes from './routes/sirketRoutes.js';
+import aracRoutes from './routes/aracRoutes.js';
+import filoRoutes from './routes/filoRoutes.js';
 
 const app = express();
 
@@ -45,6 +47,8 @@ app.use('/api/odemeler', odemeRoutes);
 app.use('/api/profil', profilRoutes);
 app.use('/api/takip', takipRoutes);
 app.use('/api/sirket', sirketRoutes);
+app.use('/api/araclar', aracRoutes);
+app.use('/api/filo', filoRoutes);
 
 app.get('/test', (req, res) => {
   res.json({ message: 'API çalışıyor!' });

@@ -1,15 +1,16 @@
 import db from '../config/db.js';
 import { HttpError } from '../utils/httpError.js';
 import { sehirBul, yolKm, ORTALAMA_HIZ } from '../utils/sehirler.js';
+import { dogruyaUzaklikKm } from '../utils/cografya.js';
 import { BildirimService } from './bildirimService.js';
 import { BelgeService } from './belgeService.js';
 import type { TasimaDurumu } from '@prisma/client';
 
-const GUNCEL_SANIYE = 120;          // bu süreden yeni konum "canlı" sayılır
-const GECERLI_SAAT = 24;            // bundan eski konum hiç gösterilmez
+export const GUNCEL_SANIYE = 120;          // bu süreden yeni konum "canlı" sayılır
+export const GECERLI_SAAT = 24;            // bundan eski konum hiç gösterilmez
 const ARDISIK_GUNCELLEME_DAKIKA = 10; // bu süre içindeki konum satırı güncellenir, yeni satır açılmaz
 
-const SAPMA_ESIK_KM = 50;          // güzergâh doğrusundan bu kadar uzaklaşma "sapma" sayılır
+export const SAPMA_ESIK_KM = 50;          // güzergâh doğrusundan bu kadar uzaklaşma "sapma" sayılır
 const SAPMA_BILDIRIM_ARASI_DK = 30; // aynı sapma için tekrar bildirim aralığı
 const VARIS_YAKIN_KM = 5;           // varışa bu kadar yaklaşınca "teslimat noktasında" olur
 
@@ -26,18 +27,6 @@ const ASAMA_ETIKET: Record<TasimaDurumu, string> = {
   teslim_edildi: 'Teslim edildi'
 };
 
-// Bir noktanın, çıkış–varış doğru parçasına kuş uçuşu uzaklığı (km). Kısa mesafeler için düzlemsel yaklaşım.
-function dogruyaUzaklikKm(p: { enlem: number; boylam: number }, a: { enlem: number; boylam: number }, b: { enlem: number; boylam: number }) {
-  const KM_ENLEM = 111.32;
-  const k = Math.cos((a.enlem * Math.PI) / 180);
-  const x = (n: { enlem: number; boylam: number }) => (n.boylam - a.boylam) * KM_ENLEM * k;
-  const y = (n: { enlem: number; boylam: number }) => (n.enlem - a.enlem) * KM_ENLEM;
-  const px = x(p), py = y(p), bx = x(b), by = y(b);
-  const len2 = bx * bx + by * by;
-  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, (px * bx + py * by) / len2));
-  return Math.hypot(px - t * bx, py - t * by);
-}
-
 async function baglam(ilan_id: string, kullanici_id: string) {
   const ilan = await db.ilan.findUnique({ where: { id: ilan_id } });
   if (!ilan) throw new HttpError(404, 'İlan bulunamadı.');
@@ -45,7 +34,8 @@ async function baglam(ilan_id: string, kullanici_id: string) {
   const kabul = await db.teklif.findFirst({
     where: { ilan_id, durum: 'kabul_edildi' },
     include: {
-      tasiyici: { select: { id: true, ad: true, soyad: true, tasiyici_profil: { select: { id: true, plaka: true, arac_turu: true } } } }
+      tasiyici: { select: { id: true, ad: true, soyad: true, tasiyici_profil: { select: { id: true, plaka: true, arac_turu: true } } } },
+      arac: { select: { id: true, plaka: true, arac_turu: true } }
     }
   });
 
@@ -66,11 +56,13 @@ export class TakipService {
     const varis = sehirBul(ilan.varis_sehri);
     const profil = kabul?.tasiyici.tasiyici_profil ?? null;
 
+    const arac = kabul?.arac ?? null;
     let konum: { enlem: number; boylam: number; guncelleme_tarihi: Date; saniye_once: number; guncel: boolean } | null = null;
-    if (profil) {
+    if (profil || arac) {
       const sinir = new Date(Date.now() - GECERLI_SAAT * 60 * 60 * 1000);
+      // Araç atanmışsa yalnızca o aracın konumu; atanmamış eski işlerde taşıyıcı profili (geriye dönük uyumluluk)
       const son = await db.aracKonum.findFirst({
-        where: { tasiyici_profil_id: profil.id, guncelleme_tarihi: { gte: sinir } },
+        where: { ...(arac ? { arac_id: arac.id } : { tasiyici_profil_id: profil!.id }), guncelleme_tarihi: { gte: sinir } },
         orderBy: { guncelleme_tarihi: 'desc' }
       });
       if (son) {
@@ -124,8 +116,8 @@ export class TakipService {
       tasiyici: kabul ? {
         ad: kabul.tasiyici.ad,
         soyad: kabul.tasiyici.soyad,
-        plaka: profil?.plaka ?? null,
-        arac_turu: profil?.arac_turu ?? null
+        plaka: arac?.plaka ?? profil?.plaka ?? null,
+        arac_turu: arac?.arac_turu ?? profil?.arac_turu ?? null
       } : null,
       konum,
       mesafe
@@ -146,11 +138,12 @@ export class TakipService {
 
     const profil = kabul.tasiyici.tasiyici_profil;
     if (!profil) throw new HttpError(404, 'Taşıyıcı profili bulunamadı.');
+    if (!kabul.arac_id) throw new HttpError(400, 'Konum paylaşmak için önce bu işe bir araç atanmalıdır.');
 
-    // Tabloyu şişirmemek için kısa aralıklı güncellemeler aynı satırı günceller
+    // Tabloyu şişirmemek için kısa aralıklı güncellemeler aynı satırı günceller (araç bazında)
     const sinir = new Date(Date.now() - ARDISIK_GUNCELLEME_DAKIKA * 60 * 1000);
     const son = await db.aracKonum.findFirst({
-      where: { tasiyici_profil_id: profil.id, guncelleme_tarihi: { gte: sinir } },
+      where: { arac_id: kabul.arac_id, guncelleme_tarihi: { gte: sinir } },
       orderBy: { guncelleme_tarihi: 'desc' }
     });
 
@@ -158,7 +151,7 @@ export class TakipService {
     if (son) {
       await db.aracKonum.update({ where: { id: son.id }, data: { enlem: lat, boylam: lon, guncelleme_tarihi: simdi } });
     } else {
-      await db.aracKonum.create({ data: { tasiyici_profil_id: profil.id, enlem: lat, boylam: lon, guncelleme_tarihi: simdi } });
+      await db.aracKonum.create({ data: { tasiyici_profil_id: profil.id, arac_id: kabul.arac_id, enlem: lat, boylam: lon, guncelleme_tarihi: simdi } });
     }
 
     await TakipService.konumKontrol(ilan, kabul.tasiyici.ad, lat, lon);

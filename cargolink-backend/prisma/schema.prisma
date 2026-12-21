@@ -183,6 +183,8 @@ model Teklif {
   durum            TeklifDurumu     @default(beklemede)
   sirket_id        String?
   sirket           Sirket?          @relation(fields: [sirket_id], references: [id])
+  arac_id          String?
+  arac             Arac?            @relation(fields: [arac_id], references: [id])
   olusturma_tarihi DateTime         @default(now())
   fiyat_loglari    FiyatTeklifLog[]
   anlasmalar       Anlasma[]
@@ -250,7 +252,11 @@ model AracKonum {
   tasiyici_profil    TasiyiciProfil @relation(fields: [tasiyici_profil_id], references: [id], onDelete: Cascade)
   enlem              Float
   boylam             Float
+  arac_id            String?
+  arac               Arac?          @relation(fields: [arac_id], references: [id])
   guncelleme_tarihi  DateTime       @default(now())
+
+  @@index([arac_id, guncelleme_tarihi])
 }
 
 model Anlasma {
@@ -355,6 +361,8 @@ model TasiyiciBelgesi {
   tasiyici_profil    TasiyiciProfil @relation(fields: [tasiyici_profil_id], references: [id], onDelete: Cascade)
   sirket_id          String?
   sirket             Sirket?        @relation(fields: [sirket_id], references: [id])
+  arac_id            String?
+  arac               Arac?          @relation(fields: [arac_id], references: [id])
   belge_turu         BelgeTuru
   dosya_adi          String         @db.VarChar(255)
   dosya_yolu         String         @db.VarChar(255)
@@ -420,6 +428,9 @@ model Arac {
   aktif            Boolean   @default(true)
   onaylandi        Boolean   @default(false)
   olusturma_tarihi DateTime  @default(now())
+  teklifler        Teklif[]
+  konumlar         AracKonum[]
+  belgeler         TasiyiciBelgesi[]
 
   @@index([sirket_id])
 }

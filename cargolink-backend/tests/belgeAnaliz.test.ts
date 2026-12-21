@@ -54,13 +54,18 @@ test('simdiZorunluMu: teslim tutanağı yalnızca teslimat aşamasında zorunlu 
   assert.equal(simdiZorunluMu(kuralBul('fatura')!, 'teslim_edildi'), false);
 });
 
-import { profilKurallari } from '../src/config/belgeKurallari.js';
+import { profilKurallari, aracKurallari } from '../src/config/belgeKurallari.js';
 
-test('kapsam: araç ve sürücü belgeleri profil katmanında, ilan listesinde çıkmaz', () => {
+test('kapsam: araç belgeleri araç katmanında, sürücü belgeleri profil katmanında, ilan listesinde hiçbiri yok', () => {
   const ilanTurleri = ilanKurallari(true).map(k => k.tur);
-  for (const t of ['arac_ruhsati', 'surucu_ehliyeti', 'src_belgesi', 'trafik_sigortasi', 'arac_muayene', 'yetki_belgesi']) {
+  for (const t of ['arac_ruhsati', 'trafik_sigortasi', 'arac_muayene']) {
+    assert.equal(aracKurallari().some(k => k.tur === t), true, `${t} araç listesinde olmalı`);
+    assert.equal(profilKurallari().some(k => k.tur === t), false, `${t} profil listesinde olmamalı`);
     assert.equal(ilanTurleri.includes(t as any), false, `${t} ilan listesinde olmamalı`);
+  }
+  for (const t of ['surucu_ehliyeti', 'src_belgesi', 'yetki_belgesi']) {
     assert.equal(profilKurallari().some(k => k.tur === t), true, `${t} profil listesinde olmalı`);
+    assert.equal(ilanTurleri.includes(t as any), false);
   }
 });
 
@@ -134,4 +139,24 @@ test('RBAC: şirket rolleri yalnızca kendi izinlerine sahip', () => {
 test('şirket belgeleri yalnızca sirket kapsamında, ilan listesine karışmaz', () => {
   assert.ok(sirketKurallari().some(k => k.tur === 'vergi_levhasi' && k.zorunlu));
   assert.equal(ilanKurallari(true).some(k => k.tur === 'vergi_levhasi'), false);
+});
+
+import { plakaNormalize, plakaGecerliMi } from '../src/utils/plaka.js';
+import { dogruyaUzaklikKm } from '../src/utils/cografya.js';
+
+test('plaka: normalize ve biçim kontrolü', () => {
+  assert.equal(plakaNormalize('  34  abc   123 '), '34 ABC 123');
+  assert.equal(plakaGecerliMi('34 ABC 123'), true);
+  assert.equal(plakaGecerliMi('06-XY-4567'), true);
+  assert.equal(plakaGecerliMi('ABC'), false);
+  assert.equal(plakaGecerliMi('12345'), false);          // harf yok
+  assert.equal(plakaGecerliMi('34 ABC 123 456 789 0'), false);
+});
+
+test('dogruyaUzaklikKm: hat üzerindeki nokta ~0, uzaktaki nokta büyük', () => {
+  const ist = { enlem: 41.0, boylam: 29.0 };
+  const ank = { enlem: 39.9, boylam: 32.8 };
+  const orta = { enlem: (ist.enlem + ank.enlem) / 2, boylam: (ist.boylam + ank.boylam) / 2 };
+  assert.ok(dogruyaUzaklikKm(orta, ist, ank) < 1);
+  assert.ok(dogruyaUzaklikKm({ enlem: 38.4, boylam: 27.1 }, ist, ank) > 100); // İzmir
 });

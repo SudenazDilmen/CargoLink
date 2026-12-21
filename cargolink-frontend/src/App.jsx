@@ -13,6 +13,8 @@ import ProfilPage from './pages/ProfilPage';
 import AnaSayfa from './pages/AnaSayfa';
 import AdminBelgelerPage from './pages/AdminBelgelerPage';
 import BelgelerimPage from './pages/BelgelerimPage';
+import AraclarPage from './pages/AraclarPage';
+import FiloPage from './pages/FiloPage';
 import SirketPage from './pages/SirketPage';
 
 export default function App() {
@@ -44,6 +46,16 @@ export default function App() {
           <Route path="/sirket" element={
             <ProtectedRoute izinliRoller={['tasiyici']}>
               <SirketPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/araclar" element={
+            <ProtectedRoute izinliRoller={['tasiyici']}>
+              <AraclarPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/filo" element={
+            <ProtectedRoute izinliRoller={['tasiyici']}>
+              <FiloPage />
             </ProtectedRoute>
           } />
           <Route path="/belgelerim" element={

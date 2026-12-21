@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { registerAPI, loginAPI } from '../api/auth.api';
 
@@ -12,6 +12,12 @@ export default function KayitPage() {
     const navigate = useNavigate();
     const [yukleniyor, setYukleniyor] = useState(false);
     const [hata, setHata] = useState('');
+    const hataKutusu = useRef(null);
+
+    // Hata çıkınca kutuyu görünür alana getir (form uzun olduğunda sayfa aşağıda kalıyor)
+    useEffect(() => {
+        if (hata && hataKutusu.current) hataKutusu.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, [hata]);
     const [seciliTur, setSeciliTur] = useState('');   // isveren | bireysel | kurumsal
     const seciliRol = seciliTur === 'isveren' ? 'isveren' : seciliTur ? 'tasiyici' : '';
 
@@ -108,12 +114,12 @@ export default function KayitPage() {
                 <h2 className="font-baloo font-bold text-2xl text-cargo-300 mb-5">Hesap Oluştur</h2>
 
                 {hata && (
-                    <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3 mb-4">
+                    <div ref={hataKutusu} role="alert" className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3 mb-4">
                         {hata}
                     </div>
                 )}
 
-                <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
+                <form onSubmit={handleSubmit(onSubmit, () => setHata('Lütfen kırmızı işaretli alanları kontrol edin (zorunlu alanlar ve vergi no 10 haneli olmalı).'))} className="flex flex-col gap-3">
 
                     <div className="grid grid-cols-2 gap-3">
                         <input placeholder="Ad *"
@@ -172,6 +178,7 @@ export default function KayitPage() {
                                 <input placeholder="Vergi no (10 hane) *" maxLength={10} inputMode="numeric"
                                     className={inputClass(errors.vergi_no)}
                                     {...register('vergi_no', { required: seciliTur === 'kurumsal', pattern: /^\d{10}$/ })} />
+                                {errors.vergi_no && <p className="col-span-2 -mt-1 text-xs text-red-500">Vergi numarası 10 haneli rakamlardan oluşmalı.</p>}
                                 <input placeholder="Vergi dairesi *"
                                     className={inputClass(errors.vergi_dairesi)}
                                     {...register('vergi_dairesi', { required: seciliTur === 'kurumsal' })} />

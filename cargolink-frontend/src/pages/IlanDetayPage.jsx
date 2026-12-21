@@ -21,6 +21,7 @@ import IlanSohbeti from '../components/IlanSohbeti';
 import OdemeKarti from '../components/OdemeKarti';
 import CanliHarita from '../components/CanliHarita';
 import BelgeKarti from '../components/BelgeKarti';
+import AracAtaKarti from '../components/AracAtaKarti';
 
 const DURUM_STYLE = {
     aktif: 'bg-blue-50 text-slate-950',
@@ -433,6 +434,10 @@ export default function IlanDetayPage() {
                                     </div>
                                 )}
                             </div>
+                        )}
+
+                        {!benimIlanim && benimTeklifim?.durum === 'kabul_edildi' && durum === 'eslesme' && (
+                            <AracAtaKarti ilanId={id} />
                         )}
 
                         {(benimIlanim || benimTeklifim?.durum === 'kabul_edildi') &&
