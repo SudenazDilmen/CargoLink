@@ -95,7 +95,7 @@ export default function AracAtaKarti({ ilanId }) {
                         <select value={seciliSurucu} onChange={(e) => setSeciliSurucu(e.target.value)}
                             className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                             <option value="">Sürücü yok</option>
-                            {veri.suruculer.map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}
+                            {veri.suruculer.map((x) => <option key={x.id} value={x.id} disabled={!x.onayli}>{x.ad}{x.onayli ? '' : ' — belgeleri onaysız, atanamaz'}</option>)}
                         </select>
                         <button onClick={surucuAta} disabled={mesgul || seciliSurucu === (veri.atanan_surucu?.id || '')}
                             className="rounded-xl bg-slate-950 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">

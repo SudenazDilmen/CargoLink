@@ -73,8 +73,9 @@ export default function BelgelerimPage() {
 
     const sekmeler = veri ? [
         ...(veri.kurumsal ? [{ id: 'sirket', baslik: '🏭 Şirket', s: sayim(sirketKalemleri) }] : []),
-        { id: 'araclar', baslik: '🚛 Araçlar', s: veri.araclar.reduce((t, a) => { const x = aracSayim(a); return { tamam: t.tamam + x.tamam, toplam: t.toplam + x.toplam }; }, { tamam: 0, toplam: 0 }) },
-        ...(surucuKalemleri.length > 0 ? [{ id: 'surucu', baslik: '👤 Sürücü', s: sayim(surucuKalemleri) }] : []),
+        ...(veri.rol !== 'surucu' ? [{ id: 'araclar', baslik: '🚛 Araçlar', s: veri.araclar.reduce((t, a) => { const x = aracSayim(a); return { tamam: t.tamam + x.tamam, toplam: t.toplam + x.toplam }; }, { tamam: 0, toplam: 0 }) }] : []),
+        ...(surucuKalemleri.length > 0 ? [{ id: 'surucu', baslik: veri.rol === 'surucu' ? '👤 Belgelerim' : '👤 Sürücü belgelerim', s: sayim(surucuKalemleri) }] : []),
+        ...(veri.suruculer?.length > 0 ? [{ id: 'ekip', baslik: '👥 Sürücü ekibi', s: { tamam: veri.suruculer.filter((x) => x.onayli).length, toplam: veri.suruculer.length } }] : []),
     ] : [];
     const aktifSekme = sekme && sekmeler.some((x) => x.id === sekme)
         ? sekme
@@ -147,8 +148,10 @@ export default function BelgelerimPage() {
             <main className="mx-auto max-w-3xl px-4 py-8">
                 {ilkKayit && (
                     <div className="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-                        🎉 Kaydınız tamamlandı. Teklif verebilmek için aşağıdaki zorunlu belgeleri bir kez yükleyin. Yöneticimiz inceleyip onayladıktan sonra hesabınız
-                        "Onaylı taşıyıcı" olur. Belgeleriniz saklanır, her işte yeniden yüklemeniz gerekmez.
+                        🎉 Kaydınız tamamlandı. {veri?.rol === 'surucu'
+                            ? 'Size iş atanabilmesi için ehliyet ve SRC belgenizi bir kez yükleyin. Yöneticimiz onayladıktan sonra işlere atanabilirsiniz.'
+                            : 'Teklif verebilmek için aşağıdaki zorunlu belgeleri bir kez yükleyin. Yöneticimiz inceleyip onayladıktan sonra hesabınız "Onaylı taşıyıcı" olur.'}
+                        {' '}Belgeleriniz saklanır, her işte yeniden yüklemeniz gerekmez.
                     </div>
                 )}
 
@@ -168,9 +171,11 @@ export default function BelgelerimPage() {
                         <div className={`mb-5 rounded-2xl border p-5 ${veri.onayli ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'}`}>
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <p className="font-baloo text-lg font-bold text-slate-950">
-                                    {veri.onayli ? '✅ Hesabınız onaylı' : '⏳ Onay bekleniyor'}
+                                    {veri.rol === 'surucu'
+                                        ? (veri.onayli ? '✅ Belgeleriniz onaylı · işlere atanabilirsiniz' : '⏳ Belgeleriniz onay bekliyor')
+                                        : (veri.onayli ? '✅ Hesabınız onaylı' : '⏳ Onay bekleniyor')}
                                 </p>
-                                {!veri.onayli && <span className="text-xs text-amber-900">Tüm zorunlu (*) belgeler onaylanınca teklif verebilirsiniz</span>}
+                                {!veri.onayli && <span className="text-xs text-amber-900">{veri.rol === 'surucu' ? 'Zorunlu (*) belgeleriniz onaylanmadan size iş atanamaz' : 'Tüm zorunlu (*) belgeler onaylanınca teklif verebilirsiniz'}</span>}
                             </div>
                             <div className="mt-3 flex flex-wrap gap-2">
                                 {sekmeler.map((x) => (
@@ -223,9 +228,39 @@ export default function BelgelerimPage() {
                             ))
                         )}
 
+                        {aktifSekme === 'ekip' && (
+                            <div className="space-y-4">
+                                <p className="text-xs text-slate-500">Her sürücü kendi belgelerini kendi hesabından yükler. Burada yalnızca durumlarını izler ve belgeleri görüntülersiniz. Onaysız sürücüye iş atanamaz.</p>
+                                {veri.suruculer.map((sc) => (
+                                    <div key={sc.kullanici_id} className={kutu}>
+                                        <div className="mb-1 flex items-center justify-between gap-2">
+                                            <p className="text-sm font-semibold text-slate-900">{sc.ad}</p>
+                                            {sc.onayli
+                                                ? <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-800">✅ İşe atanabilir</span>
+                                                : <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">⏳ Eksik: {sc.eksikler.join(', ')}</span>}
+                                        </div>
+                                        <ul className="divide-y divide-slate-100">
+                                            {sc.liste.map((k) => {
+                                                const d = DURUM_ETIKET[k.durum]; const son = k.belgeler[0];
+                                                return (
+                                                    <li key={k.tur} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                                                        <span className="text-slate-900">{k.etiket} {k.zorunlu && <span className="text-red-500">*</span>}</span>
+                                                        <span className="flex items-center gap-2">
+                                                            <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${d.sinif}`}>{d.yazi}</span>
+                                                            {son && <button onClick={() => belgeAc(son.id, 'profil').catch(() => setHata('Dosya açılamadı.'))} className="text-xs font-medium text-slate-700 underline">Görüntüle</button>}
+                                                        </span>
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
                         {aktifSekme === 'surucu' && (
                             <div className={kutu}>
-                                <p className="mb-2 text-xs text-slate-500">Sürücünün kişisel belgeleri (ehliyet, SRC, psikoteknik…). Hesaptaki ad-soyada göre karşılaştırılır.</p>
+                                <p className="mb-2 text-xs text-slate-500">Kişisel belgeleriniz (ehliyet, SRC, psikoteknik…). Hesaptaki ad-soyada göre karşılaştırılır; yalnızca siz yüklersiniz.</p>
                                 <ul className="divide-y divide-slate-100">{surucuKalemleri.map((k) => satir(k, null))}</ul>
                             </div>
                         )}

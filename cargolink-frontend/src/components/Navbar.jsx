@@ -34,7 +34,7 @@ export default function Navbar() {
     const tasiyiciMenu = (() => {
         const rol = kullanici?.sirket?.rol;
         const kurumsal = kullanici?.hesap_turu === 'kurumsal_tasiyici';
-        if (rol === 'surucu') return [{ to: '/gorevlerim', label: 'Görevlerim' }];
+        if (rol === 'surucu') return [{ to: '/gorevlerim', label: 'Görevlerim' }, { to: '/belgelerim', label: 'Belge Merkezi' }];
         if (rol === 'belge_sorumlusu') return [{ to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/araclar', label: 'Araçlar' }, { to: '/sirket', label: 'Şirketim' }];
         if (rol === 'operasyon') return [{ to: '/ilanlar', label: 'İlanlar' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
         if (rol === 'yonetici') return [{ to: '/ilanlar', label: 'İlanlar' }, { to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];

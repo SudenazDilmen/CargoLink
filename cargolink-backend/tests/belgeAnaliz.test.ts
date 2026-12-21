@@ -174,3 +174,16 @@ test('ekip: davet kodu biçimi ve rol verme kuralları', () => {
   assert.equal(rolVerebilirMi('operasyon', 'surucu'), false);     // yetkisiz rol
   assert.equal(rolVerebilirMi('surucu', 'surucu'), false);
 });
+
+import { kisiKurallari } from '../src/config/belgeKurallari.js';
+
+test('kişisel belge kuralları role göre ayrışır', () => {
+  const sahip = kisiKurallari('sahip').map(k => k.tur);
+  const surucu = kisiKurallari('surucu').map(k => k.tur);
+  assert.ok(sahip.includes('yetki_belgesi') && sahip.includes('surucu_ehliyeti'));
+  assert.ok(surucu.includes('surucu_ehliyeti') && surucu.includes('src_belgesi'));
+  assert.ok(!surucu.includes('yetki_belgesi') && !surucu.includes('tir_karnesi'));   // şirket sahibine ait
+  assert.deepEqual(kisiKurallari('operasyon'), []);
+  assert.deepEqual(kisiKurallari('belge_sorumlusu'), []);
+  assert.equal(kisiKurallari(null).length, profilKurallari().length);                // bireysel taşıyıcı = sahip
+});

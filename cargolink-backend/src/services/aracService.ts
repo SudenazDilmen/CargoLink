@@ -2,6 +2,7 @@ import db from '../config/db.js';
 import { HttpError } from '../utils/httpError.js';
 import { BildirimService } from './bildirimService.js';
 import { SirketService } from './sirketService.js';
+import { kisiOnayHesapla } from './tasiyiciBelgeService.js';
 import { plakaNormalize, plakaGecerliMi } from '../utils/plaka.js';
 
 const ARAC_TURLERI = ['Tir', 'Kamyonet', 'Kamyon', 'Frigorifik_Tir', 'Tenteli_Tir', 'Tanker', 'Lowbed'];
@@ -97,10 +98,14 @@ export class AracService {
       orderBy: { olusturma_tarihi: 'asc' }
     });
     const atananSurucu = teklif.surucu_id ? await db.kullanici.findUnique({ where: { id: teklif.surucu_id }, select: { id: true, ad: true, soyad: true } }) : null;
+    const surucuListesi = await Promise.all(suruculer.map(async (x) => {
+      const onay = await kisiOnayHesapla(x.kullanici.id);
+      return { id: x.kullanici.id, ad: `${x.kullanici.ad} ${x.kullanici.soyad}`, onayli: onay.onayli, eksikler: onay.eksikler };
+    }));
     return {
       atanan: teklif.arac,
       atanan_surucu: atananSurucu,
-      suruculer: suruculer.map(x => ({ id: x.kullanici.id, ad: `${x.kullanici.ad} ${x.kullanici.soyad}` })),
+      suruculer: surucuListesi,
       degistirilebilir,
       secilebilir: araclar.map(a => ({ id: a.id, plaka: a.plaka, arac_turu: a.arac_turu, kapasite_ton: Number(a.kapasite_ton), baska_isi_var: a.teklifler.length > 0 }))
     };
@@ -155,6 +160,10 @@ export class AracService {
     const uye = await db.sirketUyesi.findFirst({ where: { sirket_id: u.sirket_id, kullanici_id: surucu_id, rol: 'surucu', aktif: true } });
     if (!uye) throw new HttpError(404, 'Sürücü bulunamadı.');
 
+    // Güvenilirlik: sürücünün kişisel zorunlu belgeleri (ehliyet, SRC…) onaylı olmalı
+    const onay = await kisiOnayHesapla(surucu_id);
+    if (!onay.onayli) throw new HttpError(400, `Bu sürücünün zorunlu belgeleri onaylı değil (${onay.eksikler.join(', ')}). Belgeler onaylanmadan iş atanamaz.`);
+
     await db.teklif.update({ where: { id: teklif.id }, data: { surucu_id } });
     await BildirimService.olustur({
       kullanici_id: surucu_id, tip: 'gorev_atandi', baslik: 'Yeni görev atandı',
@@ -173,9 +182,11 @@ export class AracService {
         arac: { select: { plaka: true, arac_turu: true } }
       }
     });
-    return teklifler.map(t => ({
+    const onay = await kisiOnayHesapla(kullanici_id);
+    const gorevler = teklifler.map(t => ({
       ilan_id: t.ilan.id, baslik: t.ilan.baslik, cikis: t.ilan.cikis_sehri, varis: t.ilan.varis_sehri, yuk_turu: t.ilan.yuk_turu,
       tonaj: Number(t.ilan.tonaj), teslim_tarihi: t.ilan.teslim_tarihi, ilan_durum: t.ilan.durum, tasima_durumu: t.ilan.tasima_durumu, arac: t.arac
     }));
+    return { belge_onayli: onay.onayli, eksikler: onay.eksikler, gorevler };
   }
 }

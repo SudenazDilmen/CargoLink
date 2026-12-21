@@ -120,6 +120,7 @@ Lowbed
     yuklenen_belgeler  TasimaBelgesi[] @relation("BelgeYukleyen")
     sirket_uyelikleri  SirketUyesi[]
     surucu_isleri      Teklif[]    @relation("TeklifSurucu")
+    kisisel_belgeler   TasiyiciBelgesi[] @relation("BelgeKisi")
   }
 
 model TasiyiciProfil {
@@ -366,6 +367,8 @@ model TasiyiciBelgesi {
   sirket             Sirket?        @relation(fields: [sirket_id], references: [id])
   arac_id            String?
   arac               Arac?          @relation(fields: [arac_id], references: [id])
+  kullanici_id       String?        // kişisel (sürücü) belgelerde belgenin sahibi olan kişi
+  kisi               Kullanici?     @relation("BelgeKisi", fields: [kullanici_id], references: [id], onDelete: SetNull)
   belge_turu         BelgeTuru
   dosya_adi          String         @db.VarChar(255)
   dosya_yolu         String         @db.VarChar(255)
@@ -382,6 +385,7 @@ model TasiyiciBelgesi {
   yuklenme_tarihi    DateTime       @default(now())
 
   @@index([tasiyici_profil_id])
+  @@index([kullanici_id])
   @@index([durum])
   @@index([dosya_hash])
 }

@@ -75,7 +75,7 @@ export default function KayitPage() {
             const loginRes = await loginAPI({ email: data.email, sifre: data.sifre });
             const { kullanici, token } = loginRes.data.veri;
             girisYap(token, kullanici);
-            navigate(davetModu ? anaSayfa(kullanici) : kullanici.rol === 'isveren' ? '/isveren' : '/belgelerim?ilk=1');
+            navigate(davetModu ? (kullanici.sirket?.rol === 'surucu' || kullanici.sirket?.rol === 'belge_sorumlusu' ? '/belgelerim?ilk=1' : anaSayfa(kullanici)) : kullanici.rol === 'isveren' ? '/isveren' : '/belgelerim?ilk=1');
         } catch (err) {
             setHata(err.response?.data?.mesaj || 'Kayıt başarısız. Tekrar deneyin.');
         } finally {

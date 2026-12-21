@@ -10,11 +10,12 @@ const ASAMA = {
 
 export default function GorevlerimPage() {
     const [gorevler, setGorevler] = useState(null);
+    const [belge, setBelge] = useState(null);   // { belge_onayli, eksikler }
     const [hata, setHata] = useState('');
 
     useEffect(() => {
         gorevlerimAPI()
-            .then((res) => setGorevler(res.data.veri))
+            .then((res) => { setGorevler(res.data.veri.gorevler); setBelge(res.data.veri); })
             .catch((err) => setHata(err.response?.data?.mesaj || 'Görevler alınamadı.'));
     }, []);
 
@@ -45,6 +46,12 @@ export default function GorevlerimPage() {
             <main className="mx-auto max-w-3xl px-4 py-8">
                 <h1 className="font-baloo text-2xl font-bold text-slate-950">Görevlerim</h1>
                 <p className="mb-5 text-sm text-slate-500">Size atanan taşımalar. İşi açıp telefonunuzdan konum paylaşabilir ve taşıma aşamasını ilerletebilirsiniz.</p>
+                {belge && !belge.belge_onayli && (
+                    <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                        ⏳ Size yeni iş atanabilmesi için belgelerinizin onaylanması gerekiyor. Eksik / onaysız: <strong>{belge.eksikler.join(', ')}</strong>.{' '}
+                        <Link to="/belgelerim" className="font-medium underline">Belge Merkezi'ne git</Link>
+                    </div>
+                )}
                 {hata && <p className="text-sm text-red-600">{hata}</p>}
                 {!gorevler && !hata && <p className="text-sm text-slate-500">Yükleniyor…</p>}
                 {gorevler && aktif.length === 0 && <p className="rounded-xl bg-white p-4 text-sm text-slate-600 shadow-sm">Şu an size atanmış devam eden görev yok.</p>}
