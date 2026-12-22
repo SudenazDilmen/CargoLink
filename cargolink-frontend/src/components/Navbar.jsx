@@ -68,11 +68,11 @@ export default function Navbar() {
         const kurumsal = kullanici?.hesap_turu === 'kurumsal_tasiyici';
         if (rol === 'surucu') return [{ to: '/gorevlerim', label: 'Görevlerim' }, { to: '/belgelerim', label: 'Belge Merkezi' }];
         if (rol === 'belge_sorumlusu') return [{ to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/belge-kayitlari', label: 'Belge Kayıtları' }, { to: '/araclar', label: 'Araçlar' }, { to: '/sirket', label: 'Şirketim' }];
-        if (rol === 'filo_yoneticisi') return [{ to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/belge-kayitlari', label: 'Araç Belgeleri' }, { to: '/sirket', label: 'Şirketim' }];
-        if (rol === 'operasyon') return [{ to: '/ilanlar', label: 'İlanlar' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
-        if (rol === 'yonetici') return [{ to: '/ilanlar', label: 'İlanlar' }, { to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/belge-kayitlari', label: 'Belge Kayıtları' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
+        if (rol === 'filo_yoneticisi') return [{ to: '/araclar', label: 'Araçlarım' }, { to: '/suruculer', label: 'Sürücüler' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/belge-kayitlari', label: 'Araç Belgeleri' }, { to: '/sirket', label: 'Şirketim' }];
+        if (rol === 'operasyon') return [{ to: '/kurumsal', label: 'Panel' }, { to: '/ilanlar', label: 'İlanlar' }, { to: '/tasimalar', label: 'Taşımalar' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/suruculer', label: 'Sürücüler' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
+        if (rol === 'yonetici') return [{ to: '/kurumsal', label: 'Panel' }, { to: '/ilanlar', label: 'İlanlar' }, { to: '/tasimalar', label: 'Taşımalar' }, { to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/suruculer', label: 'Sürücüler' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Ayarlar' }];
         return kurumsal
-            ? [...tasiyiciLinks, { to: '/belge-kayitlari', label: 'Belge Kayıtları' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }]
+            ? [{ to: '/kurumsal', label: 'Panel' }, { to: '/ilanlar', label: 'İlanlar' }, { to: '/tasiyici', label: 'Tekliflerim' }, { to: '/tasimalar', label: 'Taşımalar' }, { to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/suruculer', label: 'Sürücüler' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Ayarlar' }]
             : tasiyiciLinks;
     })();
 

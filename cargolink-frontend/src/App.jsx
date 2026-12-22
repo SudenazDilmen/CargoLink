@@ -17,6 +17,9 @@ import BelgeKayitlariPage from './pages/BelgeKayitlariPage';
 import AraclarPage from './pages/AraclarPage';
 import GorevlerimPage from './pages/GorevlerimPage';
 import FiloPage from './pages/FiloPage';
+import KurumsalPanelPage from './pages/KurumsalPanelPage';
+import SuruculerPage from './pages/SuruculerPage';
+import TasimalarPage from './pages/TasimalarPage';
 import SirketPage from './pages/SirketPage';
 
 export default function App() {
@@ -43,6 +46,21 @@ export default function App() {
           <Route path="/tasiyici" element={
             <ProtectedRoute izinliRoller={['tasiyici']}>
               <TasiyiciDashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/kurumsal" element={
+            <ProtectedRoute izinliRoller={['tasiyici']}>
+              <KurumsalPanelPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/suruculer" element={
+            <ProtectedRoute izinliRoller={['tasiyici']}>
+              <SuruculerPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/tasimalar" element={
+            <ProtectedRoute izinliRoller={['tasiyici']}>
+              <TasimalarPage />
             </ProtectedRoute>
           } />
           <Route path="/sirket" element={

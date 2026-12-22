@@ -241,6 +241,7 @@ model Mesaj {
   yazan           Kullanici? @relation("MesajYazan", fields: [yazan_id], references: [id], onDelete: SetNull)
 
   @@index([ilan_id, gonderim_tarihi])
+  @@index([sirket_id])
 }
 
 model Favori {
@@ -437,6 +438,8 @@ model Sirket {
   vergi_dairesi    String?      @db.VarChar(100)
   adres            String?      @db.Text
   telefon          String?      @db.VarChar(20)
+  eposta           String?      @db.VarChar(254)
+  sehir            String?      @db.VarChar(100)
   yetki_belge_no   String?      @db.VarChar(50)
   onaylandi        Boolean      @default(false)
   ortalama_puan    Decimal      @default(0.00) @db.Decimal(3, 2)
@@ -478,6 +481,10 @@ model SirketUyesi {
   kullanici        Kullanici  @relation(fields: [kullanici_id], references: [id], onDelete: Restrict)
   rol              SirketRolu
   aktif            Boolean    @default(true)
+  // Sürücü bilgileri (yalnızca rol=surucu için anlamlı). Ehliyet NUMARASI tutulmaz (KVKK: gereksiz kişisel veri).
+  ehliyet_sinifi     String?   @db.VarChar(10)
+  ehliyet_gecerlilik DateTime?
+  musait             Boolean   @default(true)
   olusturma_tarihi DateTime   @default(now())
 
   @@unique([sirket_id, kullanici_id])
@@ -491,6 +498,9 @@ model Arac {
   plaka            String    @unique
   arac_turu        AracTuru
   kapasite_ton     Decimal   @db.Decimal(8, 2)
+  marka            String?   @db.VarChar(60)
+  model_yili       Int?
+  notlar           String?   @db.VarChar(500)
   aktif            Boolean   @default(true)
   onaylandi        Boolean   @default(false)
   olusturma_tarihi DateTime  @default(now())

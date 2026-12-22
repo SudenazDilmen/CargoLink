@@ -18,7 +18,7 @@ export default function SirketPage() {
             const res = await sirketGetirAPI();
             setVeri(res.data.veri);
             const s = res.data.veri.sirket;
-            setForm({ unvan: s.unvan || '', vergi_no: s.vergi_no || '', vergi_dairesi: s.vergi_dairesi || '', adres: s.adres || '', telefon: s.telefon || '', yetki_belge_no: s.yetki_belge_no || '' });
+            setForm({ unvan: s.unvan || '', vergi_no: s.vergi_no || '', vergi_dairesi: s.vergi_dairesi || '', adres: s.adres || '', telefon: s.telefon || '', eposta: s.eposta || '', sehir: s.sehir || '', yetki_belge_no: s.yetki_belge_no || '' });
         } catch (err) {
             setHata(err.response?.data?.mesaj || 'Şirket bilgileri alınamadı.');
         }
@@ -52,7 +52,7 @@ export default function SirketPage() {
             <Navbar />
             <main className="mx-auto max-w-3xl px-4 py-8">
                 <div className="mb-5 flex items-center justify-between gap-3">
-                    <h1 className="font-baloo text-2xl font-bold text-slate-950">Şirketim</h1>
+                    <h1 className="font-baloo text-2xl font-bold text-slate-950">{veri?.sirket?.tur === 'kurumsal' ? 'Şirket Ayarları' : 'Şirketim'}</h1>
                     {veri && (veri.sirket.onaylandi
                         ? <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-800">✅ Onaylı şirket</span>
                         : <Link to="/belgelerim" className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-900">⏳ Onay bekliyor · belgeleri tamamla</Link>)}
@@ -80,6 +80,12 @@ export default function SirketPage() {
                                 </label>
                                 <label className="text-xs text-slate-600">Telefon
                                     <input className={input} value={form.telefon} onChange={degistir('telefon')} disabled={!yonetebilir} />
+                                </label>
+                                <label className="text-xs text-slate-600">Şirket e-postası
+                                    <input type="email" className={input} value={form.eposta} onChange={degistir('eposta')} disabled={!yonetebilir} />
+                                </label>
+                                <label className="text-xs text-slate-600">Şehir
+                                    <input className={input} value={form.sehir} onChange={degistir('sehir')} disabled={!yonetebilir} />
                                 </label>
                                 <label className="text-xs text-slate-600">Yetki belgesi no
                                     <input className={input} value={form.yetki_belge_no} onChange={degistir('yetki_belge_no')} disabled={!yonetebilir} />

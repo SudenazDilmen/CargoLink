@@ -4,6 +4,7 @@ import { HttpError } from '../utils/httpError.js';
 import { BildirimService } from './bildirimService.js';
 import { SirketService } from './sirketService.js';
 import { kisiOnayHesapla } from './tasiyiciBelgeService.js';
+import { kisaMetin, modelYiliDogrula } from '../utils/kurumsalKurali.js';
 import { plakaNormalize, plakaGecerliMi } from '../utils/plaka.js';
 
 const ARAC_TURLERI = ['Tir', 'Kamyonet', 'Kamyon', 'Frigorifik_Tir', 'Tenteli_Tir', 'Tanker', 'Lowbed'];
@@ -24,7 +25,7 @@ export class AracService {
       include: { teklifler: { where: { durum: 'kabul_edildi', ilan: { durum: 'eslesme' } }, select: { ilan: { select: { id: true, baslik: true } } } } }
     });
     return araclar.map(a => ({
-      id: a.id, plaka: a.plaka, arac_turu: a.arac_turu, kapasite_ton: Number(a.kapasite_ton), aktif: a.aktif, onaylandi: a.onaylandi,
+      id: a.id, plaka: a.plaka, arac_turu: a.arac_turu, kapasite_ton: Number(a.kapasite_ton), marka: a.marka, model_yili: a.model_yili, notlar: a.notlar, aktif: a.aktif, onaylandi: a.onaylandi,
       aktif_isler: a.teklifler.map(t => t.ilan)
     }));
   }
@@ -44,7 +45,10 @@ export class AracService {
     if (var1 || var2) throw new HttpError(409, 'Bu plaka zaten kayıtlı.');
 
     const arac = await db.arac.create({
-      data: { sirket_id: u.sirket_id, plaka, arac_turu: arac_turu as any, kapasite_ton: kapasite }
+      data: {
+        sirket_id: u.sirket_id, plaka, arac_turu: arac_turu as any, kapasite_ton: kapasite,
+        marka: kisaMetin(veri.marka, 60, 'Marka'), model_yili: modelYiliDogrula(veri.model_yili), notlar: kisaMetin(veri.notlar, 500, 'Not')
+      }
     });
     return { id: arac.id, plaka: arac.plaka };
   }
@@ -65,6 +69,9 @@ export class AracService {
       if (!Number.isFinite(k) || k <= 0 || k > 100) throw new HttpError(400, 'Kapasite 0 ile 100 ton arasında olmalıdır.');
       data.kapasite_ton = k;
     }
+    if (veri.marka !== undefined) data.marka = kisaMetin(veri.marka, 60, 'Marka');
+    if (veri.model_yili !== undefined) data.model_yili = modelYiliDogrula(veri.model_yili);
+    if (veri.notlar !== undefined) data.notlar = kisaMetin(veri.notlar, 500, 'Not');
     if (veri.aktif !== undefined) {
       if (typeof veri.aktif !== 'boolean') throw new HttpError(400, 'Geçersiz değer.');
       if (veri.aktif === false) {

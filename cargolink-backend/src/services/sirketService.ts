@@ -1,6 +1,7 @@
 import type { SirketRolu } from '@prisma/client';
 import db from '../config/db.js';
 import { HttpError } from '../utils/httpError.js';
+import { epostaGecerliMi } from '../utils/kurumsalKurali.js';
 import { vergiNoGecerliMi } from '../utils/dogrulama.js';
 
 export type HesapTuru = 'isveren' | 'bireysel_tasiyici' | 'kurumsal_tasiyici' | 'admin';
@@ -79,7 +80,7 @@ export class SirketService {
       benim_rolum: uyelik.sirket_rolu,
       sirket: {
         id: sirket.id, tur: sirket.tur, unvan: sirket.unvan, vergi_no: sirket.vergi_no, vergi_dairesi: sirket.vergi_dairesi,
-        adres: sirket.adres, telefon: sirket.telefon, yetki_belge_no: sirket.yetki_belge_no, onaylandi: sirket.onaylandi,
+        adres: sirket.adres, telefon: sirket.telefon, eposta: sirket.eposta, sehir: sirket.sehir, yetki_belge_no: sirket.yetki_belge_no, onaylandi: sirket.onaylandi,
         ortalama_puan: Number(sirket.ortalama_puan), deneyim_yili: sirket.deneyim_yili
       },
       araclar: sirket.araclar.map(a => ({
@@ -106,6 +107,12 @@ export class SirketService {
     const vd = metin(veri.vergi_dairesi, 100); if (vd !== undefined) data.vergi_dairesi = vd || null;
     const adres = metin(veri.adres, 500); if (adres !== undefined) data.adres = adres || null;
     const tel = metin(veri.telefon, 20); if (tel !== undefined) data.telefon = tel || null;
+    const sehir = metin(veri.sehir, 100); if (sehir !== undefined) data.sehir = sehir || null;
+    const eposta = metin(veri.eposta, 254);
+    if (eposta !== undefined) {
+      if (eposta && !epostaGecerliMi(eposta)) throw new HttpError(400, 'Geçerli bir şirket e-postası girin.');
+      data.eposta = eposta ? eposta.toLowerCase() : null;
+    }
     const yetki = metin(veri.yetki_belge_no, 50); if (yetki !== undefined) data.yetki_belge_no = yetki || null;
 
     if (veri.vergi_no !== undefined) {

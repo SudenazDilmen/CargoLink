@@ -4,7 +4,7 @@ import Navbar from '../components/Navbar';
 import { araclarAPI, aracEkleAPI, aracGuncelleAPI } from '../api/araclar.api';
 
 const TURLER = ['Tir', 'Kamyonet', 'Kamyon', 'Frigorifik_Tir', 'Tenteli_Tir', 'Tanker', 'Lowbed'];
-const bosForm = { plaka: '', arac_turu: 'Tir', kapasite_ton: '' };
+const bosForm = { plaka: '', arac_turu: 'Tir', kapasite_ton: '', marka: '', model_yili: '', notlar: '' };
 
 export default function AraclarPage() {
     const [araclar, setAraclar] = useState(null);
@@ -28,7 +28,7 @@ export default function AraclarPage() {
         e.preventDefault();
         setHata(''); setBilgi(''); setMesgul(true);
         try {
-            const res = await aracEkleAPI({ ...form, kapasite_ton: Number(form.kapasite_ton) });
+            const res = await aracEkleAPI({ ...form, kapasite_ton: Number(form.kapasite_ton), model_yili: form.model_yili ? Number(form.model_yili) : null });
             setBilgi(res.data.mesaj);
             setForm(bosForm);
             await yukle();
@@ -73,7 +73,8 @@ export default function AraclarPage() {
                             {araclar.map((a) => (
                                 <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                                     <div>
-                                        <p className="text-sm font-semibold text-slate-900">{a.plaka} <span className="font-normal text-slate-500">· {a.arac_turu} · {a.kapasite_ton} ton</span></p>
+                                        <p className="text-sm font-semibold text-slate-900">{a.plaka} <span className="font-normal text-slate-500">· {a.arac_turu} · {a.kapasite_ton} ton{(a.marka || a.model_yili) && ` · ${[a.marka, a.model_yili].filter(Boolean).join(' ')}`}</span></p>
+                                        {a.notlar && <p className="text-[11px] text-slate-500">{a.notlar}</p>}
                                         {a.aktif_isler.length > 0 && (
                                             <p className="text-[11px] text-slate-500">Şu an: {a.aktif_isler.map((i) => (
                                                 <Link key={i.id} to={`/ilanlar/${i.id}`} className="underline">{i.baslik}</Link>
@@ -106,6 +107,15 @@ export default function AraclarPage() {
                         </select>
                         <input required type="number" step="0.1" min="0.1" max="100" placeholder="Kapasite (ton)" value={form.kapasite_ton}
                             onChange={(e) => setForm({ ...form, kapasite_ton: e.target.value })}
+                            className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        <input placeholder="Marka (isteğe bağlı)" maxLength={60} value={form.marka}
+                            onChange={(e) => setForm({ ...form, marka: e.target.value })}
+                            className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        <input type="number" min="1980" max="2100" placeholder="Model yılı" value={form.model_yili}
+                            onChange={(e) => setForm({ ...form, model_yili: e.target.value })}
+                            className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                        <input placeholder="Not (isteğe bağlı)" maxLength={500} value={form.notlar}
+                            onChange={(e) => setForm({ ...form, notlar: e.target.value })}
                             className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
                     </div>
                     <button disabled={mesgul} className="mt-3 rounded-xl bg-slate-950 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60">
