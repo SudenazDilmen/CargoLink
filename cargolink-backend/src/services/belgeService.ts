@@ -9,6 +9,7 @@ import { BildirimService } from './bildirimService.js';
 import { analizEt } from './belgeAnaliz.js';
 import { ilanKurallari, kuralBul, simdiZorunluMu } from '../config/belgeKurallari.js';
 import { yeniSurumAc, yerineGecir } from './belgeSurum.js';
+import { tasimaDurumuOku } from './tasimaKayit.js';
 
 export const MAX_BOYUT = 5 * 1024 * 1024; // 5 MB
 export const YUKLEME_KLASORU = DEPO_KLASORU; // geriye dönük uyumluluk (yerel sürücü klasörü)
@@ -52,10 +53,11 @@ export class BelgeService {
       include: { yukleyen: { select: { ad: true, soyad: true } } }
     });
 
+    const asama = await tasimaDurumuOku(ilan);
     const liste = ilanKurallari(ilan.uluslararasi).map(k => {
       const buTur = belgeler.filter(b => b.belge_turu === k.tur);
       const son = buTur[0] ?? null;
-      const zorunlu = simdiZorunluMu(k, ilan.tasima_durumu);
+      const zorunlu = simdiZorunluMu(k, asama);
       let durum: 'eksik' | 'yuklenmedi' | 'beklemede' | 'onaylandi' | 'reddedildi' | 'suresi_dolmus';
       if (!son) durum = zorunlu ? 'eksik' : 'yuklenmedi';
       else if (son.durum === 'reddedildi') durum = zorunlu ? 'eksik' : 'reddedildi';
@@ -91,7 +93,7 @@ export class BelgeService {
     };
 
     return {
-      rol, ilan: { id: ilan.id, baslik: ilan.baslik, durum: ilan.durum, uluslararasi: ilan.uluslararasi, tasima_durumu: ilan.tasima_durumu },
+      rol, ilan: { id: ilan.id, baslik: ilan.baslik, durum: ilan.durum, uluslararasi: ilan.uluslararasi, tasima_durumu: asama },
       taşiyici_var: !!kabul, liste, ozet
     };
   }
@@ -226,7 +228,8 @@ export class BelgeService {
     const belgeler = await db.belge.findMany({ where: { kapsam: 'ilan', ilan_id, durum: { not: 'reddedildi' } }, select: { belge_turu: true } });
     const var_ = new Set(belgeler.map(b => b.belge_turu));
 
-    const eksikler = ilanKurallari(ilan.uluslararasi).filter(k => simdiZorunluMu(k, ilan.tasima_durumu) && !var_.has(k.tur));
+    const asama = await tasimaDurumuOku(ilan);
+    const eksikler = ilanKurallari(ilan.uluslararasi).filter(k => simdiZorunluMu(k, asama) && !var_.has(k.tur));
     const hedefler: [string | undefined, 'isveren' | 'tasiyici'][] = [[ilan.isveren_id, 'isveren'], [kabul?.tasiyici_id, 'tasiyici']];
     let gonderilen = 0;
     for (const [uid, rol] of hedefler) {

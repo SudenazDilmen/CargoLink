@@ -23,7 +23,7 @@ export class FiloService {
       include: {
         teklifler: {
           where: { durum: 'kabul_edildi', ilan: { durum: 'eslesme' } },
-          include: { ilan: true, tasiyici: { select: { ad: true, soyad: true } } },
+          include: { ilan: { include: { tasima: { select: { durum: true } } } }, tasiyici: { select: { ad: true, soyad: true } } },
           orderBy: { olusturma_tarihi: 'desc' }
         }
       }
@@ -42,6 +42,7 @@ export class FiloService {
       let is = null;
       if (teklif) {
         const ilan = teklif.ilan;
+        const asama = ilan.tasima?.durum ?? ilan.tasima_durumu;   // asıl kaynak: Tasima kaydı
         const cikis = sehirBul(ilan.cikis_sehri);
         const varis = sehirBul(ilan.varis_sehri);
         let mesafe = null;
@@ -62,7 +63,7 @@ export class FiloService {
           ilan_id: ilan.id, baslik: ilan.baslik, yuk_turu: ilan.yuk_turu, tonaj: Number(ilan.tonaj),
           cikis: cikis ? { ad: cikis.ad, enlem: cikis.enlem, boylam: cikis.boylam } : null,
           varis: varis ? { ad: varis.ad, enlem: varis.enlem, boylam: varis.boylam } : null,
-          tasima_durumu: ilan.tasima_durumu, tasima_etiket: ETIKET[ilan.tasima_durumu], mesafe, sapma,
+          tasima_durumu: asama, tasima_etiket: ETIKET[asama], mesafe, sapma,
           teklif_veren: `${teklif.tasiyici.ad} ${teklif.tasiyici.soyad}`,
           diger_is_sayisi: a.teklifler.length - 1
         };

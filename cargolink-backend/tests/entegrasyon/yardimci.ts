@@ -9,6 +9,10 @@ import dosyaRoutes from '../../src/routes/dosyaRoutes.js';
 import sirketRoutes from '../../src/routes/sirketRoutes.js';
 import aracRoutes from '../../src/routes/aracRoutes.js';
 import belgeMerkeziRoutes from '../../src/routes/belgeMerkeziRoutes.js';
+import takipRoutes from '../../src/routes/takipRoutes.js';
+import iptalRoutes from '../../src/routes/iptalRoutes.js';
+import degerlendirmeRoutes from '../../src/routes/degerlendirmeRoutes.js';
+import odemeRoutes from '../../src/routes/odemeRoutes.js';
 
 export function uygulama() {
   const app = express();
@@ -18,6 +22,10 @@ export function uygulama() {
   app.use('/api/dosya', dosyaRoutes);
   app.use('/api/sirket', express.json(), sirketRoutes);
   app.use('/api/araclar', express.json(), aracRoutes);
+  app.use('/api/takip', express.json(), takipRoutes);
+  app.use('/api/iptal', express.json(), iptalRoutes);
+  app.use('/api/degerlendirmeler', express.json(), degerlendirmeRoutes);
+  app.use('/api/odemeler', express.json(), odemeRoutes);
   return app;
 }
 

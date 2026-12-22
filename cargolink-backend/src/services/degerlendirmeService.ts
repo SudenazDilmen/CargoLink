@@ -2,6 +2,7 @@ import db from '../config/db.js';
 import { Prisma } from '@prisma/client';
 import { HttpError } from '../utils/httpError.js';
 import { BildirimService } from './bildirimService.js';
+import { teklifTarafindaMi, teklifTarafiKullanicilari } from './teklifTarafi.js';
 
 export class DegerlendirmeService {
 
@@ -27,15 +28,19 @@ export class DegerlendirmeService {
     const isveren_id = ilan.isveren_id;
     const tasiyici_id = kabulTeklif.tasiyici_id;
 
+    // Taşıyıcı tarafı: bireyselde teklifi veren kişi; kurumsalda şirketin yetkilileri (sahip/yönetici/operasyon) şirket adına değerlendirir.
+    // Şirket adına işveren için TEK değerlendirme yazılır (kim yazarsa yazsın); iş itibarı şirkete bağlanır.
     let degerlendirilen_id: string;
-    if (kullanici_id === isveren_id) degerlendirilen_id = tasiyici_id;
-    else if (kullanici_id === tasiyici_id) degerlendirilen_id = isveren_id;
+    let sirket_id: string | null = null;
+    const isverenMi = kullanici_id === isveren_id;
+    if (isverenMi) { degerlendirilen_id = tasiyici_id; sirket_id = kabulTeklif.sirket_id; }
+    else if (await teklifTarafindaMi(kullanici_id, kabulTeklif, 'teklif.ver')) degerlendirilen_id = isveren_id;
     else throw new HttpError(403, 'Bu işi değerlendirme yetkiniz yok.');
 
-    const mevcut = await db.degerlendirme.findUnique({
-      where: { ilan_id_degerlendiren_id: { ilan_id: veri.ilan_id, degerlendiren_id: kullanici_id } }
-    });
-    if (mevcut) throw new HttpError(409, 'Bu işi zaten değerlendirdiniz.');
+    const mevcut = isverenMi
+      ? await db.degerlendirme.findUnique({ where: { ilan_id_degerlendiren_id: { ilan_id: veri.ilan_id, degerlendiren_id: kullanici_id } } })
+      : await db.degerlendirme.findFirst({ where: { ilan_id: veri.ilan_id, degerlendirilen_id: isveren_id } });
+    if (mevcut) throw new HttpError(409, isverenMi ? 'Bu işi zaten değerlendirdiniz.' : 'Şirketiniz bu işi zaten değerlendirmiş.');
 
     const degerlendiren = await db.kullanici.findUnique({
       where: { id: kullanici_id },
@@ -48,12 +53,17 @@ export class DegerlendirmeService {
           ilan_id: veri.ilan_id,
           degerlendiren_id: kullanici_id,
           degerlendirilen_id,
+          sirket_id,
           puan,
           yorum: veri.yorum?.trim() || null
         }
       });
 
-      // Taşıyıcı değerlendirildiyse profil ortalamasını yeniden hesapla
+      // Taşıyıcı tarafı değerlendirildiyse: şirket ortalaması (kurumsal itibar) ve teklifi veren kişinin profil ortalaması yeniden hesaplanır
+      if (sirket_id) {
+        const o = await tx.degerlendirme.aggregate({ where: { sirket_id }, _avg: { puan: true } });
+        await tx.sirket.update({ where: { id: sirket_id }, data: { ortalama_puan: new Prisma.Decimal(Math.round((o._avg.puan ?? 0) * 100) / 100) } });
+      }
       if (degerlendirilen_id === tasiyici_id) {
         const ort = await tx.degerlendirme.aggregate({
           where: { degerlendirilen_id: tasiyici_id },
@@ -66,13 +76,18 @@ export class DegerlendirmeService {
         });
       }
 
-      await BildirimService.olustur({
-        kullanici_id: degerlendirilen_id,
-        tip: 'degerlendirme',
-        baslik: 'Yeni bir değerlendirme aldınız',
-        mesaj: `${degerlendiren?.ad ?? ''} ${degerlendiren?.soyad ?? ''} "${ilan.baslik}" işi için size ${puan}/5 puan verdi.`.replace(/\s+/g, ' '),
-        link: `/ilanlar/${ilan.id}`
-      }, tx);
+      // Bildirim: değerlendirilen taraf şirketse şirketin yetkililerine de gider
+      const alicilar = new Set<string>([degerlendirilen_id]);
+      if (isverenMi) for (const k of await teklifTarafiKullanicilari(kabulTeklif, 'teklif.ver')) alicilar.add(k);
+      for (const alici of alicilar) {
+        await BildirimService.olustur({
+          kullanici_id: alici,
+          tip: 'degerlendirme',
+          baslik: 'Yeni bir değerlendirme aldınız',
+          mesaj: `${degerlendiren?.ad ?? ''} ${degerlendiren?.soyad ?? ''} "${ilan.baslik}" işi için ${isverenMi && sirket_id ? 'şirketinize' : 'size'} ${puan}/5 puan verdi.`.replace(/\s+/g, ' '),
+          link: `/ilanlar/${ilan.id}`
+        }, tx);
+      }
 
       return kayit;
     });
@@ -105,8 +120,14 @@ export class DegerlendirmeService {
 
   // 3. Bu ilan için ben bir değerlendirme yapmış mıyım?
   static async benimDegerlendirmem(ilan_id: string, kullanici_id: string) {
-    return db.degerlendirme.findUnique({
+    const kendi = await db.degerlendirme.findUnique({
       where: { ilan_id_degerlendiren_id: { ilan_id, degerlendiren_id: kullanici_id } }
     });
+    if (kendi) return kendi;
+    // Şirket adına yazılmış değerlendirme: şirketin yetkilileri de "değerlendirildi" görür
+    const ilan = await db.ilan.findUnique({ where: { id: ilan_id }, select: { isveren_id: true } });
+    const kabul = await db.teklif.findFirst({ where: { ilan_id, durum: 'kabul_edildi' } });
+    if (!ilan || !kabul?.sirket_id || !(await teklifTarafindaMi(kullanici_id, kabul, 'teklif.ver'))) return null;
+    return db.degerlendirme.findFirst({ where: { ilan_id, degerlendirilen_id: ilan.isveren_id } });
   }
 }

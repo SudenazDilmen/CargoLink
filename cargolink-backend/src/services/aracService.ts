@@ -1,4 +1,4 @@
-import { tasimaGaranti, atamaYaz } from './tasimaKayit.js';
+import { tasimaGaranti, atamaYaz, tasimaDurumuOku } from './tasimaKayit.js';
 import db from '../config/db.js';
 import { HttpError } from '../utils/httpError.js';
 import { BildirimService } from './bildirimService.js';
@@ -99,7 +99,8 @@ export class AracService {
       orderBy: { olusturma_tarihi: 'asc' },
       include: { teklifler: { where: { durum: 'kabul_edildi', ilan: { durum: 'eslesme' }, ilan_id: { not: ilan_id } }, select: { id: true } } }
     });
-    const degistirilebilir = teklif.ilan.durum === 'eslesme' && ['yukleme_bekleniyor', 'yukleniyor'].includes(teklif.ilan.tasima_durumu);
+    const asama = await tasimaDurumuOku({ id: ilan_id, tasima_durumu: teklif.ilan.tasima_durumu });
+    const degistirilebilir = teklif.ilan.durum === 'eslesme' && ['yukleme_bekleniyor', 'yukleniyor'].includes(asama);
     const suruculer = await db.sirketUyesi.findMany({
       where: { sirket_id: u.sirket_id, rol: 'surucu', aktif: true },
       include: { kullanici: { select: { id: true, ad: true, soyad: true } } },
@@ -129,7 +130,7 @@ export class AracService {
     });
     if (!teklif) throw new HttpError(404, 'Bu işe ait şirketinize bağlı kabul edilmiş teklif bulunamadı.');
     if (teklif.ilan.durum !== 'eslesme') throw new HttpError(400, 'Araç yalnızca devam eden işlere atanabilir.');
-    if (!['yukleme_bekleniyor', 'yukleniyor'].includes(teklif.ilan.tasima_durumu)) throw new HttpError(400, 'Taşıma başladıktan sonra araç değiştirilemez.');
+    if (!['yukleme_bekleniyor', 'yukleniyor'].includes(await tasimaDurumuOku(teklif.ilan))) throw new HttpError(400, 'Taşıma başladıktan sonra araç değiştirilemez.');
 
     const arac = await db.arac.findUnique({ where: { id: arac_id } });
     if (!arac || arac.sirket_id !== u.sirket_id || !arac.aktif) throw new HttpError(404, 'Araç bulunamadı.');
@@ -162,7 +163,7 @@ export class AracService {
     const teklif = await db.teklif.findFirst({ where: { ilan_id, durum: 'kabul_edildi', sirket_id: u.sirket_id }, include: { ilan: true } });
     if (!teklif) throw new HttpError(404, 'Bu işe ait şirketinize bağlı kabul edilmiş teklif bulunamadı.');
     if (teklif.ilan.durum !== 'eslesme') throw new HttpError(400, 'Sürücü yalnızca devam eden işlere atanabilir.');
-    if (teklif.ilan.tasima_durumu === 'teslim_edildi') throw new HttpError(400, 'İş teslim edildi, sürücü değiştirilemez.');
+    if ((await tasimaDurumuOku(teklif.ilan)) === 'teslim_edildi') throw new HttpError(400, 'İş teslim edildi, sürücü değiştirilemez.');
 
     if (surucu_id === null || surucu_id === undefined || surucu_id === '') {
       await db.$transaction(async (tx) => {
@@ -198,14 +199,14 @@ export class AracService {
       where: { surucu_id: kullanici_id, durum: 'kabul_edildi', ilan: { durum: { in: ['eslesme', 'tamamlandi'] } } },
       orderBy: { olusturma_tarihi: 'desc' },
       include: {
-        ilan: { select: { id: true, baslik: true, cikis_sehri: true, varis_sehri: true, yuk_turu: true, tonaj: true, teslim_tarihi: true, durum: true, tasima_durumu: true } },
+        ilan: { select: { id: true, baslik: true, cikis_sehri: true, varis_sehri: true, yuk_turu: true, tonaj: true, teslim_tarihi: true, durum: true, tasima_durumu: true, tasima: { select: { durum: true } } } },
         arac: { select: { plaka: true, arac_turu: true } }
       }
     });
     const onay = await kisiOnayHesapla(kullanici_id);
     const gorevler = teklifler.map(t => ({
       ilan_id: t.ilan.id, baslik: t.ilan.baslik, cikis: t.ilan.cikis_sehri, varis: t.ilan.varis_sehri, yuk_turu: t.ilan.yuk_turu,
-      tonaj: Number(t.ilan.tonaj), teslim_tarihi: t.ilan.teslim_tarihi, ilan_durum: t.ilan.durum, tasima_durumu: t.ilan.tasima_durumu, arac: t.arac
+      tonaj: Number(t.ilan.tonaj), teslim_tarihi: t.ilan.teslim_tarihi, ilan_durum: t.ilan.durum, tasima_durumu: t.ilan.tasima?.durum ?? t.ilan.tasima_durumu, arac: t.arac
     }));
     return { belge_onayli: onay.onayli, eksikler: onay.eksikler, gorevler };
   }

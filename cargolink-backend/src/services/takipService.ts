@@ -7,6 +7,7 @@ import { BelgeService } from './belgeService.js';
 import { tasimaErisimi } from './tasimaYetki.js';
 import type { TasimaDurumu } from '@prisma/client';
 import { konumKaydiGerekliMi } from '../utils/atamaKurali.js';
+import { teklifTarafiKullanicilari } from './teklifTarafi.js';
 
 export const GUNCEL_SANIYE = 120;          // bu süreden yeni konum "canlı" sayılır
 export const GECERLI_SAAT = 24;            // bundan eski konum hiç gösterilmez
@@ -49,6 +50,17 @@ async function baglam(ilan_id: string, kullanici_id: string) {
   return { ilan, kabul, isverenMi, erisim };
 }
 
+// Taşıma kaydı (Tasima) asıl kaynaktır: aşama ve güncel araç/sürücü buradan okunur.
+// Kayıt yoksa (çok eski veri) ilan alanlarına ve teklife düşülür.
+async function tasimaBaglami(ilan: { id: string; tasima_durumu: TasimaDurumu }) {
+  const tasima = await db.tasima.findUnique({
+    where: { ilan_id: ilan.id },
+    include: { atamalar: { where: { bitis: null }, orderBy: { baslangic: 'desc' }, take: 1, include: { arac: { select: { id: true, plaka: true, arac_turu: true } } } } }
+  });
+  const acik = tasima?.atamalar[0] ?? null;
+  return { tasima, durum: (tasima?.durum ?? ilan.tasima_durumu) as TasimaDurumu, aracAtama: acik?.arac ?? null, surucu_id: acik?.surucu_id ?? null };
+}
+
 export class TakipService {
 
   // İlan sahibi ve kabul edilen taşıyıcı: rota, taşıyıcının son konumu ve kalan mesafe
@@ -59,15 +71,23 @@ export class TakipService {
     const varis = sehirBul(ilan.varis_sehri);
     const profil = kabul?.tasiyici.tasiyici_profil ?? null;
 
-    const arac = kabul?.arac ?? null;
+    const tb = await tasimaBaglami(ilan);
+    const arac = tb.tasima ? tb.aracAtama : (kabul?.arac ?? null);   // güncel atama; kayıt yoksa teklifteki araç
     let konum: { enlem: number; boylam: number; guncelleme_tarihi: Date; saniye_once: number; guncel: boolean } | null = null;
     if (profil || arac) {
       const sinir = new Date(Date.now() - GECERLI_SAAT * 60 * 60 * 1000);
       // Araç atanmışsa yalnızca o aracın konumu; atanmamış eski işlerde taşıyıcı profili (geriye dönük uyumluluk)
-      const son = await db.aracKonum.findFirst({
+      // Taşıma kaydının konum izi (şu an atanmış araç) asıl kaynaktır. İz kaydı en fazla 10 sn'de bir yazıldığı için,
+      // aracın anlık son konumu (AracKonum) daha yeniyse o gösterilir; böylece harita hiç geride kalmaz.
+      const iz = tb.tasima && arac
+        ? await db.konumKaydi.findFirst({ where: { tasima_id: tb.tasima.id, arac_id: arac.id, zaman: { gte: sinir } }, orderBy: { zaman: 'desc' } })
+        : null;
+      const sonArac = await db.aracKonum.findFirst({
         where: { ...(arac ? { arac_id: arac.id } : { tasiyici_profil_id: profil!.id }), guncelleme_tarihi: { gte: sinir } },
         orderBy: { guncelleme_tarihi: 'desc' }
       });
+      const izKonum = iz ? { enlem: iz.enlem, boylam: iz.boylam, guncelleme_tarihi: iz.zaman } : null;
+      const son = izKonum && sonArac ? (sonArac.guncelleme_tarihi > izKonum.guncelleme_tarihi ? sonArac : izKonum) : (izKonum ?? sonArac);
       if (son) {
         const saniye = Math.max(0, Math.round((Date.now() - son.guncelleme_tarihi.getTime()) / 1000));
         konum = {
@@ -93,7 +113,7 @@ export class TakipService {
     }
 
     let sapma: { sapma_km: number; esik_km: number; sapti: boolean } | null = null;
-    if (konum && cikis && varis && cikis !== varis && ilan.tasima_durumu !== 'teslim_edildi') {
+    if (konum && cikis && varis && cikis !== varis && tb.durum !== 'teslim_edildi') {
       const km = Math.round(dogruyaUzaklikKm(konum, cikis, varis));
       sapma = { sapma_km: km, esik_km: SAPMA_ESIK_KM, sapti: km > SAPMA_ESIK_KM };
     }
@@ -101,7 +121,7 @@ export class TakipService {
     const olaylar = await db.tasimaOlayi.findMany({ where: { ilan_id }, orderBy: { tarih: 'asc' } });
     const zaman = (d: TasimaDurumu) => olaylar.find(o => o.durum === d)?.tarih ?? null;
     const adimlar = TASIMA_ASAMALARI.map(d => ({ durum: d, etiket: ASAMA_ETIKET[d], tarih: zaman(d) }));
-    const simdiki = TASIMA_ASAMALARI.indexOf(ilan.tasima_durumu);
+    const simdiki = TASIMA_ASAMALARI.indexOf(tb.durum);
     const sonraki = simdiki < TASIMA_ASAMALARI.length - 1 ? TASIMA_ASAMALARI[simdiki + 1] : null;
 
     return {
@@ -109,8 +129,8 @@ export class TakipService {
       yazma: !!erisim?.yazma,
       ilan: { id: ilan.id, baslik: ilan.baslik, durum: ilan.durum },
       tasima: {
-        durum: ilan.tasima_durumu,
-        etiket: ASAMA_ETIKET[ilan.tasima_durumu],
+        durum: tb.durum,
+        etiket: ASAMA_ETIKET[tb.durum],
         adimlar,
         sonraki: sonraki ? { durum: sonraki, etiket: ASAMA_ETIKET[sonraki] } : null
       },
@@ -168,14 +188,15 @@ export class TakipService {
       }
     }
 
-    await TakipService.konumKontrol(ilan, kabul.tasiyici.ad, lat, lon);
+    const tb = await tasimaBaglami(ilan);
+    await TakipService.konumKontrol({ ...ilan, tasima_durumu: tb.durum }, kabul, tb.surucu_id, lat, lon);
     return { enlem: lat, boylam: lon, guncelleme_tarihi: simdi };
   }
 
   // Konum geldikten sonra: rota sapması uyarısı ve varışa yaklaşınca otomatik aşama
   private static async konumKontrol(
     ilan: { id: string; isveren_id: string; baslik: string; cikis_sehri: string; varis_sehri: string; tasima_durumu: TasimaDurumu; sapma_bildirim_tarihi: Date | null },
-    tasiyiciAd: string, enlem: number, boylam: number
+    kabul: { tasiyici_id: string; sirket_id: string | null; surucu_id: string | null }, atananSurucu: string | null, enlem: number, boylam: number
   ) {
     const cikis = sehirBul(ilan.cikis_sehri);
     const varis = sehirBul(ilan.varis_sehri);
@@ -206,9 +227,11 @@ export class TakipService {
     await db.ilan.update({ where: { id: ilan.id }, data: { sapma_bildirim_tarihi: new Date() } });
     const mesaj = `"${ilan.baslik}" işinde araç tahmini güzergâhtan yaklaşık ${Math.round(km)} km uzaklaştı.`;
     await BildirimService.olustur({ kullanici_id: ilan.isveren_id, tip: 'sapma', baslik: 'Rota sapması uyarısı', mesaj, link: `/ilanlar/${ilan.id}` });
-    const kabul = await db.teklif.findFirst({ where: { ilan_id: ilan.id, durum: 'kabul_edildi' }, select: { tasiyici_id: true } });
-    if (kabul) {
-      await BildirimService.olustur({ kullanici_id: kabul.tasiyici_id, tip: 'sapma', baslik: 'Rota sapması uyarısı', mesaj: `${tasiyiciAd}, ${mesaj}`, link: `/ilanlar/${ilan.id}` });
+    // Taşıyıcı tarafı: bireyselde teklifi veren kişi; kurumsalda şirketin yetkilileri (sahip/yönetici/operasyon) + işe atanmış sürücü
+    const alicilar = new Set(await teklifTarafiKullanicilari(kabul));
+    if (atananSurucu) alicilar.add(atananSurucu);
+    for (const kullanici_id of alicilar) {
+      await BildirimService.olustur({ kullanici_id, tip: 'sapma', baslik: 'Rota sapması uyarısı', mesaj, link: `/ilanlar/${ilan.id}` });
     }
   }
 
@@ -227,7 +250,8 @@ export class TakipService {
     if (!kabul || !erisim?.yazma) throw new HttpError(403, 'Taşıma aşamasını yalnızca işi yürüten taşıyıcı ekibi güncelleyebilir.');
     if (ilan.durum !== 'eslesme') throw new HttpError(400, 'Aşama yalnızca devam eden işlerde güncellenebilir.');
 
-    const i = TASIMA_ASAMALARI.indexOf(ilan.tasima_durumu);
+    const mevcut = (await tasimaBaglami(ilan)).durum;
+    const i = TASIMA_ASAMALARI.indexOf(mevcut);
     if (i >= TASIMA_ASAMALARI.length - 1) throw new HttpError(400, 'Taşıma zaten teslim edildi.');
     const yeni = TASIMA_ASAMALARI[i + 1];
 

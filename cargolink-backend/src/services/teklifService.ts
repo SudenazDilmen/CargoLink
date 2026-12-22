@@ -135,7 +135,7 @@ export class TeklifService {
       where: { ilan_id },
       orderBy: [{ teklif_fiyat: 'asc' }, { olusturma_tarihi: 'asc' }],
       include: {
-        sirket: { select: { unvan: true, tur: true, onaylandi: true } },
+        sirket: { select: { unvan: true, tur: true, onaylandi: true, ortalama_puan: true } },
         tasiyici: {
           select: {
             id: true, ad: true, soyad: true, telefon: true,

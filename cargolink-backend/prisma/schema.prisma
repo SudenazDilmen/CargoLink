@@ -81,6 +81,20 @@ enum BelgeDurumu {
 enum OdemeDurumu {
   emanette
   serbest_birakildi
+  iade_edildi        // tamamı işverene iade
+  kismi_iade         // iptalde bir kısmı işverene iade, kalanı taşıyıcıya
+}
+
+enum IptalTalepDurumu {
+  beklemede
+  onaylandi
+  reddedildi
+  geri_cekildi
+}
+
+enum IptalTarafi {
+  isveren
+  tasiyici
 }
 
 enum TeklifDurumu {
@@ -128,6 +142,8 @@ Lowbed
     degerlendirilen    Degerlendirme[] @relation("Degerlendirilen")
     odeme_yapilan      Odeme[]         @relation("OdemeIsveren")
     odeme_alinan       Odeme[]         @relation("OdemeTasiyici")
+    iptal_talepleri    IptalTalebi[]   @relation("IptalTalepEden")
+    iptal_yanitlari    IptalTalebi[]   @relation("IptalYanitlayan")
     yuklenen_belgeler  TasimaBelgesi[] @relation("BelgeYukleyen")
     sirket_uyelikleri  SirketUyesi[]
     surucu_isleri      Teklif[]    @relation("TeklifSurucu")
@@ -185,6 +201,7 @@ model Ilan {
   mesajlar         Mesaj[]
   odeme            Odeme?
   tasima_olaylari  TasimaOlayi[]
+  iptal_talepleri  IptalTalebi[]
   tasima_belgeleri TasimaBelgesi[]
   tasima           Tasima?
   belgeler         Belge[]
@@ -311,11 +328,14 @@ model Degerlendirme {
   degerlendiren      Kullanici @relation("Degerlendirici", fields: [degerlendiren_id], references: [id], onDelete: Restrict)
   degerlendirilen_id String
   degerlendirilen    Kullanici @relation("Degerlendirilen", fields: [degerlendirilen_id], references: [id], onDelete: Restrict)
+  sirket_id          String?   // değerlendirilen taraf bir şirketse (taşıyıcı tarafı): itibar şirkete yazılır
+  sirket             Sirket?   @relation("DegerlendirmeSirket", fields: [sirket_id], references: [id], onDelete: SetNull)
   puan               Int       @db.SmallInt
   yorum              String?   @db.Text
   tarih              DateTime  @default(now())
 
   @@unique([ilan_id, degerlendiren_id])
+  @@index([sirket_id])
 }
 
 model SistemAyarlari {
@@ -341,6 +361,29 @@ model Odeme {
   durum             OdemeDurumu @default(emanette)
   olusturma_tarihi  DateTime    @default(now())
   serbest_tarihi    DateTime?
+  iade_tutari       Decimal?    @db.Decimal(12, 2)
+  iade_tarihi       DateTime?
+}
+
+// İşin (taşıma başladıktan sonra karşı taraf onayıyla) iptali. Sabit ceza yoktur: iade tutarı talepte açıkça belirtilir.
+model IptalTalebi {
+  id               String           @id @default(uuid())
+  ilan_id          String
+  ilan             Ilan             @relation(fields: [ilan_id], references: [id], onDelete: Restrict)
+  talep_eden_id    String
+  talep_eden       Kullanici        @relation("IptalTalepEden", fields: [talep_eden_id], references: [id], onDelete: Restrict)
+  taraf            IptalTarafi      // talebi hangi taraf başlattı
+  neden            String           @db.VarChar(500)
+  asama            TasimaDurumu     // talep anındaki taşıma aşaması
+  iade_tutari      Decimal?         @db.Decimal(12, 2)  // yalnızca emanette ödeme varsa: işverene iade edilecek tutar
+  durum            IptalTalepDurumu @default(beklemede)
+  yanitlayan_id    String?
+  yanitlayan       Kullanici?       @relation("IptalYanitlayan", fields: [yanitlayan_id], references: [id], onDelete: Restrict)
+  yanit_notu       String?          @db.VarChar(500)
+  yanit_tarihi     DateTime?
+  olusturma_tarihi DateTime         @default(now())
+
+  @@index([ilan_id, durum])
 }
 
 model TasimaOlayi {
@@ -453,6 +496,7 @@ model Sirket {
   davetler         SirketDavet[]
   mesajlar         Mesaj[]      @relation("MesajSirket")
   odemeler         Odeme[]      @relation("OdemeSirket")
+  degerlendirmeler Degerlendirme[] @relation("DegerlendirmeSirket")
 }
 
 // Şirkete çalışan katma: tek kullanımlık davet kodu
@@ -525,6 +569,7 @@ model Tasima {
   durum            TasimaDurumu    @default(yukleme_bekleniyor)
   baslangic_tarihi DateTime        @default(now())
   teslim_tarihi    DateTime?
+  iptal_tarihi     DateTime?
   atamalar         TasimaAtamasi[]
   konumlar         KonumKaydi[]
 

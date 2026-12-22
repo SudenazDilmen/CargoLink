@@ -45,6 +45,7 @@ export default function OdemeKarti({ ilanId, ilanDurum }) {
 
     const isveren = veri.rol === 'isveren';
     const odeme = veri.odeme;
+    if (!odeme && ilanDurum === 'iptal') return null;   // iptal edilmiş ve hiç emanete alınmamış iş
 
     return (
         <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
@@ -107,6 +108,19 @@ export default function OdemeKarti({ ilanId, ilanDurum }) {
                         ✅ Serbest bırakıldı
                     </span>
                     <p className="text-xs text-slate-600">{tarih(odeme.serbest_tarihi)}</p>
+                </>
+            )}
+
+            {(odeme?.durum === 'iade_edildi' || odeme?.durum === 'kismi_iade') && (
+                <>
+                    <span className="inline-block text-xs bg-red-100 text-red-800 px-2.5 py-1 rounded-full font-medium mb-2">
+                        ↩️ {odeme.durum === 'iade_edildi' ? 'İade edildi (iş iptal)' : 'Kısmi iade (iş iptal)'}
+                    </span>
+                    <p className="text-sm text-slate-700">
+                        İşverene iade: <strong>{tl(odeme.iade_tutari)}</strong>
+                        {odeme.durum === 'kismi_iade' && <> · Taşıyıcıya aktarılan: <strong>{tl(odeme.tutar - odeme.iade_tutari)}</strong></>}
+                    </p>
+                    {odeme.iade_tarihi && <p className="text-xs text-slate-600">{tarih(odeme.iade_tarihi)}</p>}
                 </>
             )}
 

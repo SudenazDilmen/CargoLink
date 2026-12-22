@@ -19,6 +19,7 @@ import Navbar from '../components/Navbar';
 import OnerilenTasiyicilar from '../components/OnerilenTasiyicilar';
 import IlanSohbeti from '../components/IlanSohbeti';
 import OdemeKarti from '../components/OdemeKarti';
+import IptalKarti from '../components/IptalKarti';
 import CanliHarita from '../components/CanliHarita';
 import BelgeKarti from '../components/BelgeKarti';
 import AracAtaKarti from '../components/AracAtaKarti';
@@ -256,9 +257,10 @@ export default function IlanDetayPage() {
     const isverenAd = ilan.isveren ? `${ilan.isveren.ad} ${ilan.isveren.soyad}` : '—';
     const kabulEdilen = teklifler.find((t) => t.durum === 'kabul_edildi');
 
+    // Taşıyıcı tarafında değerlendirmeyi şirket adına sahip/yönetici/operasyon yapar (sürücü ve belge sorumlusu yapamaz)
     const degerlendirebilir =
         durum === 'tamamlandi' &&
-        (benimIlanim || benimTeklifim?.durum === 'kabul_edildi');
+        (benimIlanim || (benimTeklifim?.durum === 'kabul_edildi' && teklifVerebilir(kullanici)));
     const karsiTaraf = benimIlanim ? 'Taşıyıcıyı' : 'İşvereni';
 
     return (
@@ -461,8 +463,13 @@ export default function IlanDetayPage() {
                             )}
 
                         {(benimIlanim || (benimTeklifim?.durum === 'kabul_edildi' && odemeGorebilir(kullanici))) &&
-                            (durum === 'eslesme' || durum === 'tamamlandi') && (
+                            (durum === 'eslesme' || durum === 'tamamlandi' || durum === 'iptal') && (
                                 <OdemeKarti ilanId={id} ilanDurum={durum} />
+                            )}
+
+                        {(benimIlanim || (benimTeklifim?.durum === 'kabul_edildi' && odemeGorebilir(kullanici))) &&
+                            (durum === 'eslesme' || durum === 'iptal') && (
+                                <IptalKarti ilanId={id} ilanDurum={durum} onDegisti={() => window.location.reload()} />
                             )}
 
                         {benimIlanim && teklifler.length > 0 && durum !== 'iptal' && (

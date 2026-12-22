@@ -1,4 +1,5 @@
-import type { Prisma } from '@prisma/client';
+import type { Prisma, TasimaDurumu } from '@prisma/client';
+import db from '../config/db.js';
 import { atamaDegisimi, AtamaDegisikligi } from '../utils/atamaKurali.js';
 
 type Tx = Prisma.TransactionClient;
@@ -27,4 +28,10 @@ export async function atamaYaz(tx: Tx, tasima_id: string, degisiklik: AtamaDegis
       data: { tasima_id, arac_id: karar.sonra.arac_id, surucu_id: karar.sonra.surucu_id, atayan_id, baslangic: simdi, neden: neden ?? null }
     });
   }
+}
+
+// Taşıma aşaması için asıl kaynak Tasima kaydıdır. Kayıt yoksa (çok eski veri) ilandaki değere düşülür.
+export async function tasimaDurumuOku(ilan: { id: string; tasima_durumu: TasimaDurumu }, tx: Tx | typeof db = db): Promise<TasimaDurumu> {
+  const t = await tx.tasima.findUnique({ where: { ilan_id: ilan.id }, select: { durum: true } });
+  return t?.durum ?? ilan.tasima_durumu;
 }

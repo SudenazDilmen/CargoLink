@@ -20,12 +20,14 @@ async function baglam(ilan_id: string, kullanici_id: string) {
   return { ilan, kabul, isverenMi };
 }
 
-const sade = (o: { id: string; tutar: unknown; durum: string; olusturma_tarihi: Date; serbest_tarihi: Date | null }) => ({
+const sade = (o: { id: string; tutar: unknown; durum: string; olusturma_tarihi: Date; serbest_tarihi: Date | null; iade_tutari?: unknown; iade_tarihi?: Date | null }) => ({
   id: o.id,
   tutar: Number(o.tutar),
   durum: o.durum,
   olusturma_tarihi: o.olusturma_tarihi,
-  serbest_tarihi: o.serbest_tarihi
+  serbest_tarihi: o.serbest_tarihi,
+  iade_tutari: o.iade_tutari === null || o.iade_tutari === undefined ? null : Number(o.iade_tutari),
+  iade_tarihi: o.iade_tarihi ?? null
 });
 
 export class OdemeService {
