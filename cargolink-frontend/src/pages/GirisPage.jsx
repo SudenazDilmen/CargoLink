@@ -74,30 +74,6 @@ export default function GirisPage() {
                     </button>
                 </form>
 
-                <div className="flex items-center gap-3 my-5">
-                    <div className="flex-1 h-px bg-gray-200" />
-                    <span className="text-xs text-gray-400">Veya şununla giriş yap</span>
-                    <div className="flex-1 h-px bg-gray-200" />
-                </div>
-
-                <div className="flex justify-center gap-4 mb-6">
-                    {['G', '📱', 'f'].map((btn, i) => (
-                        <button key={i}
-                            onClick={() => alert('Bu özellik yakında!')}
-                            className="w-12 h-12 rounded-full bg-white border border-gray-200
-                flex items-center justify-center font-bold text-lg hover:shadow-md transition-all">
-                            {btn}
-                        </button>
-                    ))}
-                </div>
-
-                <div className="text-center mb-4">
-                    <button onClick={() => alert('Şifremi unuttum özelliği yakında!')}
-                        className="text-sm text-gray-400 hover:text-cargo-400 transition-colors">
-                        Şifremi Unuttum
-                    </button>
-                </div>
-
                 <div className="absolute bottom-6 left-0 right-0 text-center">
                     <span className="text-sm text-gray-400">Üye değil misiniz? </span>
                     <Link to="/kayit" className="text-cargo-400 font-semibold text-sm hover:underline">

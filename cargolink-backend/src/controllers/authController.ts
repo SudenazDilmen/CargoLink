@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { hataGonder } from '../utils/httpError.js';
 import { AuthService } from '../services/authService.js';
 import { GecisliIstek } from '../middlewares/authMiddleware.js';
 
@@ -37,11 +38,7 @@ export class AutoController {
         veri:yeniKullanici
       });
     }catch(hata:any){
-      res.status(400).json({
-        basarili:false,
-        mesaj:hata.message || 'Kayıt esnasında bilinmeyen bir hata oluştu!'
-      });
-      return;
+      hataGonder(res, hata);
     }
   }
 // 2. GİRİŞ
@@ -65,11 +62,7 @@ export class AutoController {
         veri: sonuc
       });
     } catch (hata: any) {
-      res.status(400).json({
-        basarili: false,
-        mesaj: hata.message || 'Giriş esnasında bilinmeyen bir hata oluştu!'
-      });
-      return;
+      hataGonder(res, hata);
     }
   }
 
@@ -79,7 +72,7 @@ export class AutoController {
       await AuthService.oturumlariKapat(req.kullanici!.id);
       res.status(200).json({ basarili: true, mesaj: 'Tüm cihazlardaki oturumlar kapatıldı.' });
     } catch (hata: any) {
-      res.status(500).json({ basarili: false, mesaj: hata.message || 'İşlem sırasında hata oluştu.' });
+      hataGonder(res, hata);
     }
   }
 }

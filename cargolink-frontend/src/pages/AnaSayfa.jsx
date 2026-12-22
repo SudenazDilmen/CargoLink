@@ -422,12 +422,12 @@ export default function AnaSayfa() {
                 <div className="grid md:grid-cols-2">
                     <div className="flex flex-col justify-center px-6 py-12 md:py-20 md:pl-[max(2rem,calc((100vw-72rem)/2))] md:pr-10">
                         <h2 className="text-3xl font-bold text-slate-950">
-                            Taşıyıcı belge doğrulaması yakında
+                            Taşıyıcı belgeleri incelenir
                         </h2>
 
                         <p className="mt-4 max-w-xl text-lg leading-relaxed text-slate-700">
                             Taşıyıcı başvurularında sürücü, araç ve taşıma yetkisine
-                            ilişkin belgelerin inceleneceği bir süreç hazırlıyoruz.
+                            ilişkin belgeler platform yöneticisi tarafından incelenir; onaylanan taşıyıcılar ve araçlar işlere atanabilir.
                         </p>
                     </div>
 

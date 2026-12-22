@@ -12,6 +12,9 @@ import belgeMerkeziRoutes from '../../src/routes/belgeMerkeziRoutes.js';
 import takipRoutes from '../../src/routes/takipRoutes.js';
 import iptalRoutes from '../../src/routes/iptalRoutes.js';
 import degerlendirmeRoutes from '../../src/routes/degerlendirmeRoutes.js';
+import jobRoutes from '../../src/routes/jobRoutes.js';
+import authRoutes from '../../src/routes/authRoutes.js';
+import { bulunamadi, hataYakalayici } from '../../src/middlewares/hataYakala.js';
 import odemeRoutes from '../../src/routes/odemeRoutes.js';
 
 export function uygulama() {
@@ -25,6 +28,11 @@ export function uygulama() {
   app.use('/api/takip', express.json(), takipRoutes);
   app.use('/api/iptal', express.json(), iptalRoutes);
   app.use('/api/degerlendirmeler', express.json(), degerlendirmeRoutes);
+  app.use(express.json());
+  app.use('/api/jobs', jobRoutes);
+  app.use('/api/auth', authRoutes);
+  app.use('/api', bulunamadi);
+  app.use(hataYakalayici);
   app.use('/api/odemeler', express.json(), odemeRoutes);
   return app;
 }

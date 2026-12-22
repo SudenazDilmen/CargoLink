@@ -11,10 +11,13 @@ export class HttpError extends Error {
 }
 
 // Controller'larda ortak hata yanıtı
-export function hataGonder(res: Response, hata: any, varsayilanDurum = 400) {
-  const status = hata instanceof HttpError ? hata.status : varsayilanDurum;
-  res.status(status).json({
-    basarili: false,
-    mesaj: hata?.message || 'Beklenmeyen bir hata oluştu.'
-  });
+// Yalnızca bilinçli fırlatılan HttpError mesajları istemciye gider. Beklenmeyen hatalar (veritabanı, kod hatası)
+// ayrıntısı sızdırılmadan genel mesajla 500 döner; ayrıntı yalnızca sunucu günlüğüne yazılır.
+export function hataGonder(res: Response, hata: any, _varsayilanDurum = 400) {
+  if (hata instanceof HttpError) {
+    res.status(hata.status).json({ basarili: false, mesaj: hata.message });
+    return;
+  }
+  console.error('[beklenmeyen hata]', hata);
+  res.status(500).json({ basarili: false, mesaj: 'Beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin.' });
 }

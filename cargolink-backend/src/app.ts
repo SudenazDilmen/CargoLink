@@ -13,6 +13,7 @@ import degerlendirmeRoutes from './routes/degerlendirmeRoutes.js';
 import rotaRoutes from './routes/rotaRoutes.js';
 import eslestirmeRoutes from './routes/eslestirmeRoutes.js';
 import mesajRoutes from './routes/mesajRoutes.js';
+import { bulunamadi, hataYakalayici } from './middlewares/hataYakala.js';
 import odemeRoutes from './routes/odemeRoutes.js';
 import iptalRoutes from './routes/iptalRoutes.js';
 import profilRoutes from './routes/profilRoutes.js';
@@ -77,6 +78,9 @@ app.use('/api/belge-merkezi', belgeMerkeziRoutes);
 app.get('/test', (req, res) => {
   res.json({ message: 'API çalışıyor!' });
 });
+
+app.use('/api', bulunamadi);
+app.use(hataYakalayici);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

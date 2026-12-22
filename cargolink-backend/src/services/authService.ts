@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { JWT_SECRET } from '../config/jwt.js';
 import { SirketService } from './sirketService.js';
+import { HttpError } from '../utils/httpError.js';
 import { vergiNoGecerliMi } from '../utils/dogrulama.js';
 
 // Kayıtla açılabilen platform rolleri. "admin" kayıt ekranından açılamaz (npm run admin:olustur ile oluşturulur).
@@ -27,17 +28,17 @@ export class AuthService {
     const { email, sifre, ad, soyad, telefon, rol, arac_tipi, kapasite_ton, plaka } = userData;
 
     if (!KAYITLA_ACILABILIR_ROLLER.includes(rol)) {
-      throw new Error('Geçersiz hesap türü.');
+      throw new HttpError(400, 'Geçersiz hesap türü.');
     }
     if (typeof sifre !== 'string' || sifre.length < 6) {
-      throw new Error('Şifre en az 6 karakter olmalı.');
+      throw new HttpError(400, 'Şifre en az 6 karakter olmalı.');
     }
 
     const mevcutKullanici = await db.kullanici.findUnique({ where: { email } });
-    if (mevcutKullanici) throw new Error('Bu email zaten kullanımda!');
+    if (mevcutKullanici) throw new HttpError(400, 'Bu email zaten kullanımda!');
 
     const mevcutTelefon = await db.kullanici.findUnique({ where: { telefon } });
-    if (mevcutTelefon) throw new Error('Bu telefon numarası zaten kullanımda!');
+    if (mevcutTelefon) throw new HttpError(400, 'Bu telefon numarası zaten kullanımda!');
 
     // Taşıyıcı: bireysel (tek kişilik şirket) ya da kurumsal
     const sirketTuru: 'bireysel' | 'kurumsal' = userData.hesap_turu === 'kurumsal' ? 'kurumsal' : 'bireysel';
@@ -51,17 +52,17 @@ export class AuthService {
 
       const plakaVar = await db.tasiyiciProfil.findUnique({ where: { plaka: aracPlaka } })
         ?? await db.arac.findUnique({ where: { plaka: aracPlaka } });
-      if (plakaVar) throw new Error('Bu plaka zaten kayıtlı.');
+      if (plakaVar) throw new HttpError(400, 'Bu plaka zaten kayıtlı.');
 
       if (sirketTuru === 'kurumsal') {
         const s = userData.sirket ?? {};
         const unvan = (s.unvan || '').trim();
         const vkn = (s.vergi_no || '').trim();
-        if (unvan.length < 2) throw new Error('Şirket unvanı zorunludur.');
-        if (!vergiNoGecerliMi(vkn)) throw new Error('Geçersiz vergi numarası (10 hane ve sağlama basamağı kontrol edilir).');
-        if (!(s.vergi_dairesi || '').trim()) throw new Error('Vergi dairesi zorunludur.');
+        if (unvan.length < 2) throw new HttpError(400, 'Şirket unvanı zorunludur.');
+        if (!vergiNoGecerliMi(vkn)) throw new HttpError(400, 'Geçersiz vergi numarası (10 hane ve sağlama basamağı kontrol edilir).');
+        if (!(s.vergi_dairesi || '').trim()) throw new HttpError(400, 'Vergi dairesi zorunludur.');
         const vknVar = await db.sirket.findUnique({ where: { vergi_no: vkn } });
-        if (vknVar) throw new Error('Bu vergi numarası başka bir şirkete kayıtlı.');
+        if (vknVar) throw new HttpError(400, 'Bu vergi numarası başka bir şirkete kayıtlı.');
         sirketVerisi = {
           unvan: unvan.slice(0, 200), vergi_no: vkn, vergi_dairesi: s.vergi_dairesi!.trim().slice(0, 100),
           adres: (s.adres || '').trim().slice(0, 500) || null, yetki_belge_no: (s.yetki_belge_no || '').trim().slice(0, 50) || null
@@ -111,13 +112,13 @@ export class AuthService {
 
   // Davet koduyla şirkete çalışan olarak katılma (şirket/araç/profil açılmaz; yalnızca üyelik)
   static async registerWithInvite(d: { ad: string; soyad: string; email: string; sifre: string; telefon: string; davet_kodu: string }) {
-    if (typeof d.sifre !== 'string' || d.sifre.length < 6) throw new Error('Şifre en az 6 karakter olmalı.');
+    if (typeof d.sifre !== 'string' || d.sifre.length < 6) throw new HttpError(400, 'Şifre en az 6 karakter olmalı.');
     const kod = String(d.davet_kodu || '').trim().toUpperCase();
     const davet = await db.sirketDavet.findUnique({ where: { kod } });
-    if (!davet || davet.iptal || davet.kullanan_id || davet.son_kullanma <= new Date()) throw new Error('Davet kodu geçersiz veya süresi dolmuş.');
+    if (!davet || davet.iptal || davet.kullanan_id || davet.son_kullanma <= new Date()) throw new HttpError(400, 'Davet kodu geçersiz veya süresi dolmuş.');
 
-    if (await db.kullanici.findUnique({ where: { email: d.email } })) throw new Error('Bu email zaten kullanımda!');
-    if (await db.kullanici.findUnique({ where: { telefon: d.telefon } })) throw new Error('Bu telefon numarası zaten kullanımda!');
+    if (await db.kullanici.findUnique({ where: { email: d.email } })) throw new HttpError(400, 'Bu email zaten kullanımda!');
+    if (await db.kullanici.findUnique({ where: { telefon: d.telefon } })) throw new HttpError(400, 'Bu telefon numarası zaten kullanımda!');
 
     const hash = await bcrypt.hash(d.sifre, await bcrypt.genSalt(10));
     const kullanici = await db.$transaction(async (tx) => {
@@ -126,7 +127,7 @@ export class AuthService {
         where: { id: davet.id, kullanan_id: null, iptal: false },
         data: { kullanim_tarihi: new Date(), kullanan_id: 'bekliyor' }
       });
-      if (alindi.count !== 1) throw new Error('Davet kodu geçersiz veya süresi dolmuş.');
+      if (alindi.count !== 1) throw new HttpError(400, 'Davet kodu geçersiz veya süresi dolmuş.');
       const k = await tx.kullanici.create({
         data: {
           email: d.email, sifre_hash: hash, ad: d.ad, soyad: d.soyad, telefon: d.telefon, rol: 'tasiyici',
@@ -143,12 +144,12 @@ export class AuthService {
   static async loginUser(loginData: { email: string; sifre: string }) {
     const { email, sifre } = loginData;
     const kullanici = await db.kullanici.findUnique({ where: { email } });
-    if (!kullanici) throw new Error('Geçersiz email veya şifre!');
+    if (!kullanici) throw new HttpError(401, 'Geçersiz email veya şifre!');
 
     const sifreDogru = await bcrypt.compare(sifre, kullanici.sifre_hash);
-    if (!sifreDogru) throw new Error('Geçersiz email veya şifre!');
+    if (!sifreDogru) throw new HttpError(401, 'Geçersiz email veya şifre!');
 
-    if (!kullanici.aktif) throw new Error('Hesabınız pasif durumda. Destek ile iletişime geçin.');
+    if (!kullanici.aktif) throw new HttpError(403, 'Hesabınız pasif durumda. Destek ile iletişime geçin.');
 
     const token = jwt.sign({ id: kullanici.id, rol: kullanici.rol, tv: kullanici.token_surumu }, JWT_SECRET, { expiresIn: '1d', algorithm: 'HS256' });
     await db.kullanici.update({ where: { id: kullanici.id }, data: { son_giris_tarihi: new Date() } });
