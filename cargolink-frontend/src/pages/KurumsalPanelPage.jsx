@@ -39,9 +39,13 @@ export default function KurumsalPanelPage() {
                 {!o && !hata && <p className="text-sm text-slate-500">Yükleniyor…</p>}
                 {o && (
                     <>
+                        {o.arac.aktif === 0 && (
+                            <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                                Henüz araç eklemediniz. Teklif verebilmek ve işlere araç atayabilmek için önce <Link to="/araclar" className="font-semibold underline">şirket araçlarınızı</Link> ekleyin.
+                            </div>
+                        )}
                         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             <Kart baslik="Aktif araç" deger={o.arac.aktif} alt={`${o.arac.onayli} tanesi onaylı`} to="/araclar" uyari={o.arac.aktif > o.arac.onayli} />
-                            <Kart baslik="Sürücü" deger={o.surucu.aktif} alt={`${o.surucu.musait} tanesi müsait`} to="/suruculer" />
                             <Kart baslik="Devam eden taşıma" deger={o.tasima.devam_eden} alt={o.tasima.atanmamis > 0 ? `${o.tasima.atanmamis} taşımaya araç atanmadı` : 'Tümüne araç atanmış'} to="/tasimalar" uyari={o.tasima.atanmamis > 0} />
                             <Kart baslik="Tamamlanan taşıma" deger={o.tasima.tamamlanan} to="/tasimalar" />
                             <Kart baslik="Bekleyen teklif" deger={o.teklif.bekleyen} alt="Cevap bekleyen tekliflerimiz" to="/ilanlar" />

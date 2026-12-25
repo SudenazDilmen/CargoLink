@@ -1,7 +1,8 @@
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ilanOlusturAPI } from '../api/ilanlar.api';
+import { teklifBelgeTurleriAPI } from '../api/teklifBelgeleri.api';
 import Navbar from '../components/Navbar';
 
 const YUK_TURLERI = [
@@ -25,11 +26,26 @@ const ILLER = [
     'Tunceli', 'Uşak', 'Van', 'Yalova', 'Yozgat', 'Zonguldak',
 ];
 
+const BELGE_ACIKLAMA = {
+    cmr: 'Uluslararası taşımalarda taşıma senedi',
+    nakliyat_sigortasi: 'Yükün hasar ve kayıp teminatı',
+    adr_belgesi: 'Tehlikeli madde taşımacılığı için',
+    tasima_sozlesmesi: 'Taşıyıcının imzaladığı sözleşme',
+};
+
 export default function IlanOlusturPage() {
     const { register, handleSubmit, formState: { errors } } = useForm();
     const navigate = useNavigate();
     const [hata, setHata] = useState('');
     const [yukleniyor, setYukleniyor] = useState(false);
+    const [belgeTurleri, setBelgeTurleri] = useState([]);   // işverenin seçebileceği işe özel belgeler
+    const [istenen, setIstenen] = useState([]);              // seçilenler
+
+    useEffect(() => {
+        teklifBelgeTurleriAPI().then((r) => setBelgeTurleri(r.data.veri || [])).catch(() => {});
+    }, []);
+
+    const belgeSec = (tur) => setIstenen((s) => (s.includes(tur) ? s.filter((x) => x !== tur) : [...s, tur]));
 
     const onSubmit = async (data) => {
         setHata('');
@@ -48,6 +64,7 @@ export default function IlanOlusturPage() {
                 teslim_tarihi: data.teslim_tarihi,
                 acil_mi: data.acil_mi || false,
                 esya_ozelligi: data.esya_ozelligi || undefined,
+                istenen_belgeler: istenen,
             });
 
             navigate('/isveren');
@@ -226,6 +243,37 @@ export default function IlanOlusturPage() {
                                 {...register('aciklama')}
                             />
                         </div>
+
+                        {belgeTurleri.length > 0 && (
+                            <div>
+                                <p className="text-sm font-medium text-gray-600 mb-1">
+                                    Taşıyıcıdan istenen belgeler <span className="text-gray-400 font-normal">(opsiyonel)</span>
+                                </p>
+                                <p className="text-xs text-gray-400 mb-2">
+                                    Seçtiğiniz belgeler, taşıyıcı teklif verirken yüklenir ve teklifle birlikte size gelir.
+                                </p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    {belgeTurleri.map((b) => {
+                                        const secili = istenen.includes(b.tur);
+                                        return (
+                                            <button
+                                                key={b.tur}
+                                                type="button"
+                                                aria-pressed={secili}
+                                                onClick={() => belgeSec(b.tur)}
+                                                className={`flex items-start gap-2 rounded-xl border-2 p-3 text-left transition-colors ${secili ? 'border-slate-900 bg-slate-100' : 'border-gray-200 hover:border-slate-400'}`}
+                                            >
+                                                <span className={`mt-0.5 flex h-4 w-4 flex-shrink-0 items-center justify-center rounded border text-[10px] ${secili ? 'border-slate-900 bg-slate-900 text-white' : 'border-gray-300'}`}>{secili ? '✓' : ''}</span>
+                                                <span>
+                                                    <span className="block text-sm font-medium text-gray-800">{b.etiket}</span>
+                                                    <span className="block text-[11px] text-gray-500">{BELGE_ACIKLAMA[b.tur]}</span>
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
 
                         <div className="flex items-center gap-2">
                             <input

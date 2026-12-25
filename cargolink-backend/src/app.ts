@@ -18,12 +18,12 @@ import odemeRoutes from './routes/odemeRoutes.js';
 import iptalRoutes from './routes/iptalRoutes.js';
 import profilRoutes from './routes/profilRoutes.js';
 import takipRoutes from './routes/takipRoutes.js';
+import teklifBelgeRoutes from './routes/teklifBelgeRoutes.js';
 import belgeRoutes from './routes/belgeRoutes.js';
 import tasiyiciBelgeRoutes from './routes/tasiyiciBelgeRoutes.js';
 import sirketRoutes from './routes/sirketRoutes.js';
 import aracRoutes from './routes/aracRoutes.js';
 import filoRoutes from './routes/filoRoutes.js';
-import davetRoutes from './routes/davetRoutes.js';
 import dosyaRoutes from './routes/dosyaRoutes.js';
 import belgeMerkeziRoutes from './routes/belgeMerkeziRoutes.js';
 import { sureKontroluBaslat } from './services/belgeSureService.js';
@@ -51,6 +51,7 @@ app.use('/api', genelLimit);
 
 // Belge yükleme base64 gövde taşır; bu rota genel 100 KB sınırından önce, kendi sınırıyla bağlanır
 app.use('/api/belgeler', express.json({ limit: '8mb' }), belgeRoutes);
+app.use('/api/teklif-belgeleri', express.json({ limit: '8mb' }), teklifBelgeRoutes);
 app.use('/api/tasiyici-belgeleri', express.json({ limit: '8mb' }), tasiyiciBelgeRoutes);
 
 app.use(express.json());
@@ -70,7 +71,6 @@ app.use('/api/takip', takipRoutes);
 app.use('/api/sirket', sirketRoutes);
 app.use('/api/araclar', aracRoutes);
 app.use('/api/filo', filoRoutes);
-app.use('/api/davet', davetRoutes);
 app.use('/api/dosya', dosyaRoutes);
 app.use('/api/admin/kullanicilar', adminKullaniciRoutes);
 app.use('/api/belge-merkezi', belgeMerkeziRoutes);

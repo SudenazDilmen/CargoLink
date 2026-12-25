@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TEKLIF_BELGE_TURLERI } from '../config/belgeKurallari.js';
 
 const metin = (ad: string, min: number, max: number) =>
   z.string({ error: `${ad} gerekli.` }).trim().min(min, `${ad} en az ${min} karakter olmalı.`).max(max, `${ad} en fazla ${max} karakter olabilir.`);
@@ -17,5 +18,7 @@ export const ilanSemasi = z.object({
   yukleme_tarihi: tarih('Yükleme tarihi'),
   teslim_tarihi: tarih('Teslim tarihi'),
   acil_mi: z.boolean().optional(),
-  esya_ozelligi: z.string().trim().max(500, 'Eşya özelliği en fazla 500 karakter olabilir.').optional()
+  esya_ozelligi: z.string().trim().max(500, 'Eşya özelliği en fazla 500 karakter olabilir.').optional(),
+  // Taşıyıcıdan teklif verirken istenen işe özel belgeler (yalnızca listedeki türler; tekrarlar atılır)
+  istenen_belgeler: z.array(z.enum(TEKLIF_BELGE_TURLERI, { error: 'Geçersiz belge türü.' })).max(TEKLIF_BELGE_TURLERI.length).optional().default([]).transform((a) => [...new Set(a)])
 }).refine((d) => new Date(d.teslim_tarihi).getTime() >= new Date(d.yukleme_tarihi).getTime(), { message: 'Teslim tarihi yükleme tarihinden önce olamaz.', path: ['teslim_tarihi'] });

@@ -19,6 +19,7 @@ export class JobService {
     teslim_tarihi: string;
     acil_mi?: boolean;
     esya_ozelligi?: string;
+    istenen_belgeler?: string[];
   }) {
     const priTonaj = new Prisma.Decimal(jobData.tonaj);
     const priFiyat = jobData.beklenen_fiyat ? new Prisma.Decimal(jobData.beklenen_fiyat) : null;
@@ -37,6 +38,7 @@ export class JobService {
         teslim_tarihi: new Date(jobData.teslim_tarihi),
         acil_mi: jobData.acil_mi || false,
         esya_ozelligi: jobData.esya_ozelligi || null,
+        istenen_belgeler: (jobData.istenen_belgeler ?? []) as any,
       }
     });
   }

@@ -18,14 +18,14 @@ test('4b: eski kayıtlar korundu ve sürümlendi (iş evrakı)', async () => {
   assert.deepEqual(fatura.belgeler.map((b: any) => b.surum_no).sort(), [1, 2]);
 });
 
-test('4b: eski kayıtlar korundu (taşıyıcı belgeleri; sahip ve sürücü kendi görünümü)', async () => {
+test('4b: eski kayıtlar korundu (taşıyıcı belgeleri; sahip görünümü, eski sürücü hesabı artık şirket üyesi değil)', async () => {
   const sahip = await istek(T, '/api/tasiyici-belgeleri', { token: tSahip });
   assert.equal(sahip.durum, 200);
   const arac = sahip.json.veri.araclar.find((a: any) => a.arac_id === 'a1');
   assert.equal(arac.liste.find((k: any) => k.tur === 'arac_ruhsati').durum, 'onaylandi');
-  const surucu = await istek(T, '/api/tasiyici-belgeleri', { token: tSur });
-  const ehliyet = surucu.json.veri.liste.find((k: any) => k.tur === 'surucu_ehliyeti');
-  assert.deepEqual(ehliyet.belgeler.map((b: any) => b.surum_no).sort(), [1, 2]);
+  // Sürücülerin giriş hesabı yoktur: eski sürücü hesabının şirket üyeliği pasifleştirildi, kişisel belgeleri kayıtta kalır ama ekranda yoktur
+  assert.ok((await istek(T, '/api/tasiyici-belgeleri', { token: tSur })).durum >= 400);
+  assert.equal(await db.belge.count({ where: { kullanici_id: 'k3', kapsam: 'kisi' } }) > 0, true);
 });
 
 test('4b: iş evrakı yükle → sürüm 3, dosya indirilebilir, imzalı bağlantı çalışır', async () => {
@@ -46,10 +46,14 @@ test('4b: taşıyıcı belgesi yükle (şirket + kişisel) → sürüm artar, ka
   assert.equal(v.durum, 201, JSON.stringify(v.json));
   const bv = await db.belge.findUnique({ where: { id: v.json.veri.id } });
   assert.deepEqual([bv?.kapsam, bv?.surum_no, bv?.sirket_id, bv?.yukleyen_id], ['sirket', 2, 's1', 'k2']);
-  const e = await istek(T, '/api/tasiyici-belgeleri', { token: tSur, method: 'POST', body: { belge_turu: 'surucu_ehliyeti', gecerlilik_tarihi: yarin(), ...pdf('ehliyet 3') } });
+  // Kurumsal sahip kendi kişisel belgesini (K1 yetki belgesi) yükler: kapsam kisi; sürücü belgesi (ehliyet) kurumsalda istenmez
+  const e = await istek(T, '/api/tasiyici-belgeleri', { token: tSahip, method: 'POST', body: { belge_turu: 'yetki_belgesi', gecerlilik_tarihi: yarin(), ...pdf('k1 3') } });
+  assert.equal((await istek(T, '/api/tasiyici-belgeleri', { token: tSahip, method: 'POST', body: { belge_turu: 'surucu_ehliyeti', gecerlilik_tarihi: yarin(), ...pdf('ehliyet x') } })).durum, 400);
   assert.equal(e.durum, 201, JSON.stringify(e.json));
   const be = await db.belge.findUnique({ where: { id: e.json.veri.id } });
-  assert.deepEqual([be?.kapsam, be?.surum_no, be?.kullanici_id], ['kisi', 3, 'k3']);
+  assert.deepEqual([be?.kapsam, be?.kullanici_id], ['kisi', 'k2']);
+  // eski sürücü hesabı artık belge yükleyemez
+  assert.ok((await istek(T, '/api/tasiyici-belgeleri', { token: tSur, method: 'POST', body: { belge_turu: 'surucu_ehliyeti', gecerlilik_tarihi: yarin(), ...pdf('ehliyet 4') } })).durum >= 400);
 });
 
 test('4b: eski API ayrımı: yanlış uçtan yanlış kapsamdaki belge açılmaz', async () => {

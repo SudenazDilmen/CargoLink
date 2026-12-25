@@ -10,6 +10,8 @@ import { analizEt } from './belgeAnaliz.js';
 import { ilanKurallari, kuralBul, simdiZorunluMu } from '../config/belgeKurallari.js';
 import { yeniSurumAc, yerineGecir } from './belgeSurum.js';
 import { tasimaDurumuOku } from './tasimaKayit.js';
+import { sirketRolu } from './teklifTarafi.js';
+import { izinVarMi } from '../config/izinler.js';
 
 export const MAX_BOYUT = 5 * 1024 * 1024; // 5 MB
 export const YUKLEME_KLASORU = DEPO_KLASORU; // geriye dönük uyumluluk (yerel sürücü klasörü)
@@ -159,6 +161,17 @@ export class BelgeService {
 
   static async dosyaGetir(belge_id: string, kullanici: Kullanici) {
     const belge = await db.belge.findUnique({ where: { id: belge_id } });
+    if (belge?.kapsam === 'teklif') {
+      // Teklif belgesi: teklife bağlanmışsa ilan sahibi ve yönetici; ayrıca belgeyi yükleyen şirketin teklif yetkilileri
+      const ilan = await db.ilan.findUnique({ where: { id: belge.ilan_id! }, select: { isveren_id: true } });
+      let izinli = kullanici.rol === 'admin' || (!!belge.teklif_id && ilan?.isveren_id === kullanici.id);
+      if (!izinli && belge.sirket_id) {
+        const rol = await sirketRolu(kullanici.id, belge.sirket_id);
+        izinli = izinVarMi(rol, 'teklif.ver');
+      }
+      if (!izinli) throw new HttpError(404, 'Belge bulunamadı.');
+      return { anahtar: belge.dosya_yolu, mime: belge.mime, ad: belge.dosya_adi };
+    }
     if (!belge || belge.kapsam !== 'ilan' || !belge.ilan_id) throw new HttpError(404, 'Belge bulunamadı.');
     await baglam(belge.ilan_id, kullanici); // yetki kontrolü
     return { anahtar: belge.dosya_yolu, mime: belge.mime, ad: belge.dosya_adi };

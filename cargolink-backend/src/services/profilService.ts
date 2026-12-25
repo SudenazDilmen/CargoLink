@@ -68,9 +68,9 @@ export class ProfilService {
       if (baskasi && baskasi.id !== kullanici_id) throw new HttpError(409, 'Bu telefon numarası başka bir hesapta kullanılıyor.');
     }
 
-    // --- Taşıyıcı araç alanları (yalnızca taşıyıcı profili varsa) ---
+    // --- Bireysel taşıyıcının araç alanları (kurumsal şirketin araçları Araçlarım sayfasından yönetilir) ---
     let aracVerisi: { arac_turu: any; kapasite_ton: number; plaka: string; deneyim_yili: number } | null = null;
-    if (mevcut.tasiyici_profil) {
+    if (mevcut.tasiyici_profil?.plaka) {
       const arac_turu = metin(girdi.arac_turu);
       const kapasite = Number(girdi.kapasite_ton);
       const plaka = metin(girdi.plaka).toUpperCase();
@@ -95,11 +95,13 @@ export class ProfilService {
       if (aracVerisi) {
         const eskiPlaka = mevcut.tasiyici_profil!.plaka;
         await tx.tasiyiciProfil.update({ where: { kullanici_id }, data: aracVerisi });
-        // Şirketin ilk (kayıtta açılan) aracı profildeki araçla aynı kalsın
-        await tx.arac.updateMany({
-          where: { plaka: eskiPlaka, sirket: { uyeler: { some: { kullanici_id } } } },
-          data: { plaka: aracVerisi.plaka, arac_turu: aracVerisi.arac_turu, kapasite_ton: aracVerisi.kapasite_ton }
-        });
+        // Bireysel taşıyıcının tek aracı profildeki araçla aynı kalsın
+        if (eskiPlaka) {
+          await tx.arac.updateMany({
+            where: { plaka: eskiPlaka, sirket: { uyeler: { some: { kullanici_id } } } },
+            data: { plaka: aracVerisi.plaka, arac_turu: aracVerisi.arac_turu, kapasite_ton: aracVerisi.kapasite_ton }
+          });
+        }
       }
     });
 

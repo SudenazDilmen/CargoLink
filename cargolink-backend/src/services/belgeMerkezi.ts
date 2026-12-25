@@ -41,8 +41,8 @@ export async function gorunurlukKosulu(k: Kullanici): Promise<Prisma.BelgeWhereI
     // Filo yöneticisi: yalnızca şirketinin ARAÇ belgeleri (şirket ve kişisel belgeler hariç)
     veya.push({ kapsam: 'arac', arac: { sirket_id: u.sirket_id } });
   }
-  if (u && izinVarMi(u.sirket_rolu, 'tasima.gor') && u.sirket_rolu !== 'surucu') {
-    // Şirketin kabul edilmiş işlerinin evrakı (sürücü hariç: sürücü yalnızca kendi kişisel belgelerini görür)
+  if (u && izinVarMi(u.sirket_rolu, 'tasima.gor')) {
+    // Şirketin kabul edilmiş işlerinin evrakı
     veya.push({ kapsam: 'ilan', ilan: { teklifler: { some: { sirket_id: u.sirket_id, durum: 'kabul_edildi' } } } });
   }
   if (u && izinVarMi(u.sirket_rolu, 'belge.gor')) {

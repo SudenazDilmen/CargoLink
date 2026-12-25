@@ -20,7 +20,7 @@ export class JobController {
       const {
         baslik, aciklama, cikis_sehri, varis_sehri,
         yuk_turu, tonaj, beklenen_fiyat, yukleme_tarihi,
-        teslim_tarihi, acil_mi, esya_ozelligi
+        teslim_tarihi, acil_mi, esya_ozelligi, istenen_belgeler
       } = req.body;
 
       // aciklama opsiyoneldir (boş olabilir)
@@ -34,7 +34,7 @@ export class JobController {
         isveren_id, baslik, aciklama: aciklama ?? '', cikis_sehri, varis_sehri,
         yuk_turu, tonaj: Number(tonaj),
         beklenen_fiyat: beklenen_fiyat ? Number(beklenen_fiyat) : undefined,
-        yukleme_tarihi, teslim_tarihi, acil_mi, esya_ozelligi
+        yukleme_tarihi, teslim_tarihi, acil_mi, esya_ozelligi, istenen_belgeler
       });
 
       res.status(201).json({ basarili: true, mesaj: 'İlan oluşturuldu.', veri: yeniIlan });

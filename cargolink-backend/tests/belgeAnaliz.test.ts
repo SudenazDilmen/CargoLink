@@ -161,29 +161,24 @@ test('dogruyaUzaklikKm: hat üzerindeki nokta ~0, uzaktaki nokta büyük', () =>
   assert.ok(dogruyaUzaklikKm({ enlem: 38.4, boylam: 27.1 }, ist, ank) > 100); // İzmir
 });
 
-import { kodUret, rolVerebilirMi } from '../src/utils/ekipKurallari.js';
-
-test('ekip: davet kodu biçimi ve rol verme kuralları', () => {
-  const k = kodUret();
-  assert.match(k, /^CL-[A-HJ-NP-Z2-9]{8}$/);
-  assert.notEqual(kodUret(), kodUret());
-  assert.equal(rolVerebilirMi('sahip', 'yonetici'), true);
-  assert.equal(rolVerebilirMi('sahip', 'sahip'), false);          // ikinci sahip yaratılamaz
-  assert.equal(rolVerebilirMi('yonetici', 'surucu'), true);
-  assert.equal(rolVerebilirMi('yonetici', 'yonetici'), false);    // yönetici yönetici atayamaz
-  assert.equal(rolVerebilirMi('operasyon', 'surucu'), false);     // yetkisiz rol
-  assert.equal(rolVerebilirMi('surucu', 'surucu'), false);
-});
-
 import { kisiKurallari } from '../src/config/belgeKurallari.js';
 
-test('kişisel belge kuralları role göre ayrışır', () => {
-  const sahip = kisiKurallari('sahip').map(k => k.tur);
-  const surucu = kisiKurallari('surucu').map(k => k.tur);
-  assert.ok(sahip.includes('yetki_belgesi') && sahip.includes('surucu_ehliyeti'));
-  assert.ok(surucu.includes('surucu_ehliyeti') && surucu.includes('src_belgesi'));
-  assert.ok(!surucu.includes('yetki_belgesi') && !surucu.includes('tir_karnesi'));   // şirket sahibine ait
-  assert.deepEqual(kisiKurallari('operasyon'), []);
-  assert.deepEqual(kisiKurallari('belge_sorumlusu'), []);
-  assert.equal(kisiKurallari(null).length, profilKurallari().length);                // bireysel taşıyıcı = sahip
+test('kişisel belge kuralları hesap türüne göre ayrışır', () => {
+  const bireysel = kisiKurallari('sahip', false).map(k => k.tur);
+  const kurumsal = kisiKurallari('sahip', true).map(k => k.tur);
+  assert.ok(bireysel.includes('yetki_belgesi') && bireysel.includes('surucu_ehliyeti') && bireysel.includes('src_belgesi'));
+  assert.ok(!bireysel.includes('ody4_belgesi'));
+  assert.deepEqual(kurumsal.sort(), ['ody4_belgesi', 'yetki_belgesi']);                 // kurumsalda sürücü belgesi yok
+  assert.deepEqual(kisiKurallari('operasyon', true), []);
+  assert.deepEqual(kisiKurallari('belge_sorumlusu', true), []);
+  assert.deepEqual(kisiKurallari('surucu', true), []);                                  // eski rol hiçbir belge istemez
+  assert.equal(kisiKurallari(null).length, profilKurallari().length);                   // bireysel taşıyıcı = sahip
+});
+
+test('ODY4 koşulludur, taşıt kartı yalnızca kurumsal araçta zorunludur', () => {
+  assert.equal(kuralBul('ody4_belgesi')?.zorunlu, false);
+  const kurumsalArac = aracKurallari(true).filter(k => k.zorunlu).map(k => k.tur).sort();
+  const bireyselArac = aracKurallari(false).filter(k => k.zorunlu).map(k => k.tur).sort();
+  assert.deepEqual(kurumsalArac, ['arac_muayene', 'arac_ruhsati', 'tasit_karti', 'trafik_sigortasi']);
+  assert.deepEqual(bireyselArac, ['arac_muayene', 'arac_ruhsati', 'trafik_sigortasi']);
 });

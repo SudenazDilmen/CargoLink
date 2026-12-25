@@ -44,10 +44,9 @@ test('şirket e-postası biçimi', () => {
   assert.equal(epostaGecerliMi('a@b'), false);
 });
 
-test('sürücü izinleri: yönetmek yalnızca sahip/yönetici/operasyon; filo yöneticisi görür; sürücü ve belge sorumlusu göremez', () => {
-  for (const r of ['sahip', 'yonetici', 'operasyon'] as const) assert.equal(izinVarMi(r, 'surucu.yonet'), true);
-  assert.equal(izinVarMi('filo_yoneticisi', 'surucu.gor'), true);
-  assert.equal(izinVarMi('filo_yoneticisi', 'surucu.yonet'), false);
-  assert.equal(izinVarMi('surucu', 'surucu.gor'), false);
-  assert.equal(izinVarMi('belge_sorumlusu', 'surucu.gor'), false);
+test('sürücü izinleri kalktı: hiçbir rolde surucu.* izni yoktur', () => {
+  for (const r of ['sahip', 'yonetici', 'operasyon', 'filo_yoneticisi', 'belge_sorumlusu', 'surucu'] as const) {
+    assert.equal(izinVarMi(r, 'surucu.yonet' as any), false);
+    assert.equal(izinVarMi(r, 'surucu.gor' as any), false);
+  }
 });

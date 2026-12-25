@@ -3,8 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { registerAPI, loginAPI } from '../api/auth.api';
-import { davetOnizlemeAPI } from '../api/ekip.api';
-import { anaSayfa } from '../utils/yetki';
 
 const ARAC_TIPLERI = ['Tir', 'Kamyonet', 'Kamyon', 'Frigorifik_Tir', 'Tenteli_Tir', 'Tanker', 'Lowbed'];
 
@@ -22,20 +20,7 @@ export default function KayitPage() {
     }, [hata]);
     const [seciliTur, setSeciliTur] = useState('');   // isveren | bireysel | kurumsal
     const seciliRol = seciliTur === 'isveren' ? 'isveren' : seciliTur ? 'tasiyici' : '';
-    const [davetKodu, setDavetKodu] = useState('');
-    const [davet, setDavet] = useState(null);       // { unvan, rol_etiket }
-    const davetModu = seciliTur === 'davet';
-    const aracGerekli = seciliTur === 'bireysel' || seciliTur === 'kurumsal';   // davetli çalışan araç sahibi değildir
-
-    const davetKontrol = async () => {
-        setHata(''); setDavet(null);
-        try {
-            const res = await davetOnizlemeAPI(davetKodu.trim());
-            setDavet(res.data.veri);
-        } catch (err) {
-            setHata(err.response?.data?.mesaj || 'Davet kodu doğrulanamadı.');
-        }
-    };
+    const aracGerekli = seciliTur === 'bireysel';   // bireysel taşıyıcının tek aracı vardır; kurumsal araçlarını kayıttan sonra ekler
 
     const onSubmit = async (data) => {
         setHata('');
@@ -43,16 +28,9 @@ export default function KayitPage() {
             setHata('Lütfen hesap türü seçin.');
             return;
         }
-        if (davetModu && !davet) {
-            setHata('Önce davet kodunu doğrulayın.');
-            return;
-        }
         setYukleniyor(true);
         try {
-            await registerAPI(davetModu ? {
-                ad: data.ad, soyad: data.soyad, email: data.email, sifre: data.sifre, telefon: data.telefon,
-                rol: 'tasiyici', davet_kodu: davetKodu.trim(),
-            } : {
+            await registerAPI({
                 ad: data.ad,
                 soyad: data.soyad,
                 email: data.email,
@@ -67,15 +45,14 @@ export default function KayitPage() {
                     adres: data.sirket_adres,
                     yetki_belge_no: data.yetki_belge_no,
                 } : undefined,
-                arac_tipi: data.arac_tipi,
-                kapasite_ton: data.kapasite_ton,
-                plaka: data.plaka,
+                ...(seciliTur === 'bireysel' ? { arac_tipi: data.arac_tipi, kapasite_ton: data.kapasite_ton, plaka: data.plaka } : {}),
             });
 
             const loginRes = await loginAPI({ email: data.email, sifre: data.sifre });
             const { kullanici, token } = loginRes.data.veri;
             girisYap(token, kullanici);
-            navigate(davetModu ? (kullanici.sirket?.rol === 'surucu' || kullanici.sirket?.rol === 'belge_sorumlusu' ? '/belgelerim?ilk=1' : anaSayfa(kullanici)) : kullanici.rol === 'isveren' ? '/isveren' : '/belgelerim?ilk=1');
+            // İşveren panele; bireysel taşıyıcı belgelerine; kurumsal taşıyıcı şirket araçlarını eklemeye yönlenir
+            navigate(kullanici.rol === 'isveren' ? '/isveren' : seciliTur === 'kurumsal' ? '/araclar?ilk=1' : '/belgelerim?ilk=1');
         } catch (err) {
             setHata(err.response?.data?.mesaj || 'Kayıt başarısız. Tekrar deneyin.');
         } finally {
@@ -168,12 +145,11 @@ export default function KayitPage() {
                     {/* Hesap türü seçimi */}
                     <div>
                         <p className="text-sm font-medium text-gray-600 mb-2">Hesap Türü *</p>
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-3 gap-2">
                             {[
                                 { value: 'isveren', emoji: '🏢', label: 'İşveren', desc: 'Yük ilanı açarım' },
                                 { value: 'bireysel', emoji: '🚛', label: 'Bireysel Taşıyıcı', desc: 'Kendi aracımla' },
                                 { value: 'kurumsal', emoji: '🏭', label: 'Kurumsal Taşıyıcı', desc: 'Şirket / filo' },
-                                { value: 'davet', emoji: '🔑', label: 'Davet Kodum Var', desc: 'Şirket çalışanı' },
                             ].map((tur) => (
                                 <button
                                     key={tur.value}
@@ -190,24 +166,6 @@ export default function KayitPage() {
                             ))}
                         </div>
                     </div>
-
-                    {/* Davet kodu */}
-                    {davetModu && (
-                        <div className="bg-cargo-50 rounded-xl p-4 border border-cargo-200 space-y-3">
-                            <p className="text-xs font-semibold text-cargo-600 uppercase tracking-wide">Davet Kodu</p>
-                            <div className="flex gap-2">
-                                <input placeholder="CL-XXXXXXXX" value={davetKodu}
-                                    onChange={(e) => { setDavetKodu(e.target.value.toUpperCase()); setDavet(null); }}
-                                    className={`${inputClass(false)} uppercase`} />
-                                <button type="button" onClick={davetKontrol} disabled={davetKodu.trim().length < 4}
-                                    className="rounded-xl bg-slate-950 px-4 text-sm font-medium text-white disabled:opacity-50">Doğrula</button>
-                            </div>
-                            {davet && (
-                                <p className="text-sm text-emerald-700">✓ <strong>{davet.unvan}</strong> şirketine <strong>{davet.rol_etiket}</strong> olarak katılacaksınız.</p>
-                            )}
-                            <p className="text-[11px] text-gray-500">Kodu şirketinizin yöneticisi "Şirketim → Ekip" bölümünden oluşturur. Kod tek kullanımlıktır ve 7 gün geçerlidir.</p>
-                        </div>
-                    )}
 
                     {/* Kurumsal şirket alanları */}
                     {seciliTur === 'kurumsal' && (
@@ -231,14 +189,14 @@ export default function KayitPage() {
                             <input placeholder="Yetki belgesi no (K1/K2/…)"
                                 className={inputClass(errors.yetki_belge_no)}
                                 {...register('yetki_belge_no')} />
-                            <p className="text-[11px] text-gray-500">Kayıttan sonra vergi levhası ve ticaret sicil belgesini yükleyeceksiniz. Hesap, belgeler yönetici tarafından onaylanınca aktifleşir.</p>
+                            <p className="text-[11px] text-gray-500">Kayıttan sonra şirketinizin araçlarını hesabınızdan eklersiniz. K1 yetki, vergi levhası, ticaret sicil ve araç belgeleri yönetici tarafından onaylanınca hesap aktifleşir.</p>
                         </div>
                     )}
 
                     {/* Taşıyıcı ek alanlar */}
                     {aracGerekli && (
                         <div className="bg-cargo-50 rounded-xl p-4 border border-cargo-200 space-y-3">
-                            <p className="text-xs font-semibold text-cargo-600 uppercase tracking-wide">{seciliTur === 'kurumsal' ? 'İlk Araç Bilgileri (diğerlerini sonra eklersiniz)' : 'Araç Bilgileri'}</p>
+                            <p className="text-xs font-semibold text-cargo-600 uppercase tracking-wide">Araç Bilgileri</p>
                             <select className={inputClass(errors.arac_tipi)}
                                 {...register('arac_tipi', { required: aracGerekli })}>
                                 <option value="">Araç Tipi Seçin *</option>

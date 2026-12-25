@@ -39,7 +39,7 @@ async function baglam(ilan_id: string, kullanici_id: string) {
     include: {
       tasiyici: { select: { id: true, ad: true, soyad: true, tasiyici_profil: { select: { id: true, plaka: true, arac_turu: true } } } },
       arac: { select: { id: true, plaka: true, arac_turu: true } },
-      sirket: { select: { unvan: true, tur: true } }
+      sirket: { select: { id: true, unvan: true, tur: true, telefon: true, eposta: true } }
     }
   });
 
@@ -50,7 +50,7 @@ async function baglam(ilan_id: string, kullanici_id: string) {
   return { ilan, kabul, isverenMi, erisim };
 }
 
-// Taşıma kaydı (Tasima) asıl kaynaktır: aşama ve güncel araç/sürücü buradan okunur.
+// Taşıma kaydı (Tasima) asıl kaynaktır: aşama ve güncel araç buradan okunur.
 // Kayıt yoksa (çok eski veri) ilan alanlarına ve teklife düşülür.
 async function tasimaBaglami(ilan: { id: string; tasima_durumu: TasimaDurumu }) {
   const tasima = await db.tasima.findUnique({
@@ -58,7 +58,7 @@ async function tasimaBaglami(ilan: { id: string; tasima_durumu: TasimaDurumu }) 
     include: { atamalar: { where: { bitis: null }, orderBy: { baslangic: 'desc' }, take: 1, include: { arac: { select: { id: true, plaka: true, arac_turu: true } } } } }
   });
   const acik = tasima?.atamalar[0] ?? null;
-  return { tasima, durum: (tasima?.durum ?? ilan.tasima_durumu) as TasimaDurumu, aracAtama: acik?.arac ?? null, surucu_id: acik?.surucu_id ?? null };
+  return { tasima, durum: (tasima?.durum ?? ilan.tasima_durumu) as TasimaDurumu, aracAtama: acik?.arac ?? null };
 }
 
 export class TakipService {
@@ -72,6 +72,16 @@ export class TakipService {
     const profil = kabul?.tasiyici.tasiyici_profil ?? null;
 
     const tb = await tasimaBaglami(ilan);
+    let iletisim: { unvan: string; ad: string; telefon: string | null; eposta: string | null } | null = null;
+    if (kabul?.sirket?.tur === 'kurumsal') {
+      const sahip = await db.sirketUyesi.findFirst({ where: { sirket_id: kabul.sirket.id, rol: 'sahip', aktif: true }, include: { kullanici: { select: { ad: true, soyad: true, telefon: true, email: true } } } });
+      iletisim = {
+        unvan: kabul.sirket.unvan,
+        ad: sahip ? `${sahip.kullanici.ad} ${sahip.kullanici.soyad}` : kabul.sirket.unvan,
+        telefon: kabul.sirket.telefon ?? sahip?.kullanici.telefon ?? null,
+        eposta: kabul.sirket.eposta ?? sahip?.kullanici.email ?? null
+      };
+    }
     const arac = tb.tasima ? tb.aracAtama : (kabul?.arac ?? null);   // güncel atama; kayıt yoksa teklifteki araç
     let konum: { enlem: number; boylam: number; guncelleme_tarihi: Date; saniye_once: number; guncel: boolean } | null = null;
     if (profil || arac) {
@@ -144,6 +154,8 @@ export class TakipService {
         plaka: arac?.plaka ?? profil?.plaka ?? null,
         arac_turu: arac?.arac_turu ?? profil?.arac_turu ?? null
       } : null,
+      // Sürücü bilgisi tutulmaz. Kurumsal işte iletişim şirket yetkilisi üzerinden yürür; iş onaylandığı için (kabul var) görünür.
+      iletisim,
       konum,
       mesafe
     };
@@ -189,14 +201,14 @@ export class TakipService {
     }
 
     const tb = await tasimaBaglami(ilan);
-    await TakipService.konumKontrol({ ...ilan, tasima_durumu: tb.durum }, kabul, tb.surucu_id, lat, lon);
+    await TakipService.konumKontrol({ ...ilan, tasima_durumu: tb.durum }, kabul, lat, lon);
     return { enlem: lat, boylam: lon, guncelleme_tarihi: simdi };
   }
 
   // Konum geldikten sonra: rota sapması uyarısı ve varışa yaklaşınca otomatik aşama
   private static async konumKontrol(
     ilan: { id: string; isveren_id: string; baslik: string; cikis_sehri: string; varis_sehri: string; tasima_durumu: TasimaDurumu; sapma_bildirim_tarihi: Date | null },
-    kabul: { tasiyici_id: string; sirket_id: string | null; surucu_id: string | null }, atananSurucu: string | null, enlem: number, boylam: number
+    kabul: { tasiyici_id: string; sirket_id: string | null }, enlem: number, boylam: number
   ) {
     const cikis = sehirBul(ilan.cikis_sehri);
     const varis = sehirBul(ilan.varis_sehri);
@@ -227,10 +239,8 @@ export class TakipService {
     await db.ilan.update({ where: { id: ilan.id }, data: { sapma_bildirim_tarihi: new Date() } });
     const mesaj = `"${ilan.baslik}" işinde araç tahmini güzergâhtan yaklaşık ${Math.round(km)} km uzaklaştı.`;
     await BildirimService.olustur({ kullanici_id: ilan.isveren_id, tip: 'sapma', baslik: 'Rota sapması uyarısı', mesaj, link: `/ilanlar/${ilan.id}` });
-    // Taşıyıcı tarafı: bireyselde teklifi veren kişi; kurumsalda şirketin yetkilileri (sahip/yönetici/operasyon) + işe atanmış sürücü
-    const alicilar = new Set(await teklifTarafiKullanicilari(kabul));
-    if (atananSurucu) alicilar.add(atananSurucu);
-    for (const kullanici_id of alicilar) {
+    // Taşıyıcı tarafı: bireyselde teklifi veren kişi; kurumsalda şirketin yetkilileri
+    for (const kullanici_id of await teklifTarafiKullanicilari(kabul)) {
       await BildirimService.olustur({ kullanici_id, tip: 'sapma', baslik: 'Rota sapması uyarısı', mesaj, link: `/ilanlar/${ilan.id}` });
     }
   }
@@ -283,7 +293,6 @@ export class TakipService {
         where: { tasima_id: tasima.id }, orderBy: { baslangic: 'asc' },
         include: {
           arac: { select: { id: true, plaka: true, arac_turu: true } },
-          surucu: { select: { id: true, ad: true, soyad: true } },
           atayan: { select: { id: true, ad: true, soyad: true } }
         }
       }),

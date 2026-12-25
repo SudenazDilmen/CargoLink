@@ -22,9 +22,9 @@ before(async () => {
   await db.arac.create({ data: { id: 'maA', sirket_id: 'ma', plaka: '34MA001', arac_turu: 'Tir', kapasite_ton: 20, onaylandi: true } as any });
   await db.ilan.create({ data: { id: 'mi1', isveren_id: 'mis', baslik: 'Konya Ankara', aciklama: 'a', cikis_sehri: 'Konya', varis_sehri: 'Ankara', yuk_turu: 'Genel', tonaj: 5,
     yukleme_tarihi: new Date(), teslim_tarihi: new Date(Date.now() + 86400000), durum: 'eslesme', tasima_durumu: 'yukleme_bekleniyor' } as any });
-  await db.teklif.create({ data: { id: 'mt1', ilan_id: 'mi1', sirket_id: 'ma', tasiyici_id: 'm1', arac_id: 'maA', surucu_id: 'm3', teklif_fiyat: 1000, tahmini_sure: '2 gün', mesaj: 'x', durum: 'kabul_edildi' } as any });
+  await db.teklif.create({ data: { id: 'mt1', ilan_id: 'mi1', sirket_id: 'ma', tasiyici_id: 'm1', arac_id: 'maA', teklif_fiyat: 1000, tahmini_sure: '2 gün', mesaj: 'x', durum: 'kabul_edildi' } as any });
   await db.tasima.create({ data: { id: 'mts1', ilan_id: 'mi1', teklif_id: 'mt1', sirket_id: 'ma', durum: 'yolda' } as any });
-  await db.tasimaAtamasi.create({ data: { tasima_id: 'mts1', arac_id: 'maA', surucu_id: 'm3', atayan_id: 'm1' } as any });
+  await db.tasimaAtamasi.create({ data: { tasima_id: 'mts1', arac_id: 'maA', atayan_id: 'm1' } as any });
   // Taşıma izi: Konya yakını. AracKonum (eski kaynak) BİLEREK yok.
   await db.konumKaydi.create({ data: { tasima_id: 'mts1', arac_id: 'maA', enlem: 37.9, boylam: 32.5, zaman: new Date() } as any });
 });
@@ -50,23 +50,30 @@ test('6a: aracı değiştirme kuralı da Tasima aşamasına bakar (yolda iken de
   assert.equal(a.json.veri.degistirilebilir, false);
 });
 
-test('6a: rota sapması şirketin yetkililerine, atanmış sürücüye ve işverene gider; diğer üyelere gitmez; tekrar bildirimi bastırılır', async () => {
+test('6a: rota sapması şirketin yetkililerine ve işverene gider; diğer üyelere gitmez; tekrar bildirimi bastırılır', async () => {
   const gonder = () => istek(T, '/api/takip/ilan/mi1/konum', { token: t('m2'), method: 'POST', body: { enlem: 36.9, boylam: 30.7 } });   // Antalya: güzergâhtan çok uzak
   const r = await gonder();
   assert.equal(r.durum, 200, JSON.stringify(r.json));
-  for (const k of ['m1', 'm2', 'm3']) assert.equal(await bildirimSayisi(k), 1, `${k} bildirim almalı`);
+  for (const k of ['m1', 'm2']) assert.equal(await bildirimSayisi(k), 1, `${k} bildirim almalı`);
   assert.equal(await bildirimSayisi('mis'), 1);
   assert.equal(await bildirimSayisi('m4'), 0, 'belge sorumlusu almamalı');
-  assert.equal(await bildirimSayisi('m5'), 0, 'atanmamış sürücü almamalı');
+  assert.equal(await bildirimSayisi('m3'), 0, 'eski sürücü rolü almamalı');
+  assert.equal(await bildirimSayisi('m5'), 0);
   await gonder();   // 30 dk içinde ikinci uyarı yok
-  for (const k of ['m1', 'm2', 'm3', 'mis']) assert.equal(await bildirimSayisi(k), 1, `${k} ikinci kez almamalı`);
+  for (const k of ['m1', 'm2', 'mis']) assert.equal(await bildirimSayisi(k), 1, `${k} ikinci kez almamalı`);
   const d = (await istek(T, '/api/takip/ilan/mi1', { token: t('m1') })).json.veri;
   assert.equal(d.sapma.sapti, true);
 });
 
-test('6a: konumu yalnızca yazma yetkisi olan gönderir; belge sorumlusu ve atanmamış sürücü gönderemez', async () => {
+test('6a: konumu yalnızca yazma yetkisi olan gönderir; belge sorumlusu ve eski sürücü rolü gönderemez; sürücü bilgisi takipte görünür', async () => {
   const g = (k: string) => istek(T, '/api/takip/ilan/mi1/konum', { token: t(k), method: 'POST', body: { enlem: 37.9, boylam: 32.5 } });
   assert.equal((await g('m4')).durum, 403);
   assert.equal((await g('m5')).durum, 403);
-  assert.equal((await g('m3')).durum, 200);   // atanmış sürücü
+  assert.equal((await g('m3')).durum, 403);   // sürücünün artık hesabı/yetkisi yok
+  assert.equal((await g('m2')).durum, 200);   // operasyon sorumlusu
+  // sürücü bilgisi tutulmaz; iletişim şirket yetkilisi üzerindendir ve iş onaylandığı için işverene görünür
+  const isv = (await istek(T, '/api/takip/ilan/mi1', { token: token('mis', 'isveren') })).json.veri;
+  assert.equal(isv.surucu, undefined);
+  assert.ok(isv.iletisim && isv.iletisim.unvan && isv.iletisim.telefon);
+  assert.equal((await istek(T, '/api/takip/ilan/mi1', { token: t('m3') })).durum, 403);
 });

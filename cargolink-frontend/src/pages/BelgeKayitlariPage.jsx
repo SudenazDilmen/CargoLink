@@ -9,8 +9,8 @@ import { belgeAc, DURUM_ETIKET } from '../utils/belgeYardimci';
 const KAPSAM = { ilan: 'İlan evrakı', sirket: 'Şirket', arac: 'Araç', kisi: 'Kişisel' };
 const TURLER = [
     ['sevk_irsaliyesi', 'Sevk irsaliyesi'], ['fatura', 'Fatura'], ['tasima_sozlesmesi', 'Taşıma sözleşmesi'], ['teslim_tutanagi', 'Teslim tutanağı'],
-    ['arac_ruhsati', 'Araç ruhsatı'], ['trafik_sigortasi', 'Trafik sigortası'], ['arac_muayene', 'Araç muayene'],
-    ['surucu_ehliyeti', 'Sürücü ehliyeti'], ['src_belgesi', 'SRC belgesi'], ['psikoteknik', 'Psikoteknik'], ['yetki_belgesi', 'Yetki belgesi'], ['tir_karnesi', 'TIR karnesi'],
+    ['arac_ruhsati', 'Araç ruhsatı'], ['trafik_sigortasi', 'Trafik sigortası'], ['arac_muayene', 'Araç muayene'], ['tasit_karti', 'Taşıt kartı'], ['ody4_belgesi', 'ODY4 belgesi'],
+    ['surucu_ehliyeti', 'Sürücü ehliyeti'], ['src_belgesi', 'SRC belgesi'], ['psikoteknik', 'Psikoteknik'], ['yetki_belgesi', 'K1 yetki belgesi'], ['tir_karnesi', 'TIR karnesi'],
     ['vergi_levhasi', 'Vergi levhası'], ['ticaret_sicil', 'Ticaret sicil'], ['imza_sirkuleri', 'İmza sirküleri'],
     ['cmr', 'CMR'], ['gumruk_beyannamesi', 'Gümrük beyannamesi'], ['mensei_sahadetnamesi', 'Menşe şahadetnamesi'], ['atr_eur1', 'ATR / EUR.1'],
 ];

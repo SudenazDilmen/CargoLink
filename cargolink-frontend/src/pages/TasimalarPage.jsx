@@ -27,7 +27,7 @@ export default function TasimalarPage() {
             <Navbar />
             <main className="mx-auto max-w-4xl px-4 py-8">
                 <h1 className="mb-1 font-baloo text-2xl font-bold text-slate-950">Taşımalar</h1>
-                <p className="mb-4 text-sm text-slate-500">Şirketinizin kabul edilmiş teklifleri sonucu yürüttüğü taşımalar. Araç ve sürücü ataması için ilan sayfasını açın.</p>
+                <p className="mb-4 text-sm text-slate-500">Şirketinizin kabul edilmiş teklifleri sonucu yürüttüğü taşımalar. Araç ataması için ilan sayfasını açın.</p>
                 <div className="mb-4 flex gap-2">{sekme('devam', 'Devam eden')}{sekme('biten', 'Teslim edilen')}{sekme('hepsi', 'Hepsi')}</div>
                 {hata && <p className="mb-3 text-sm text-red-600">{hata}</p>}
                 {!liste && !hata && <p className="text-sm text-slate-500">Yükleniyor…</p>}
@@ -41,7 +41,6 @@ export default function TasimalarPage() {
                                     <p className="text-sm text-slate-600">{t.cikis} → {t.varis} · {t.yuk_turu} · {t.tonaj} ton</p>
                                     <p className="mt-1 text-xs text-slate-500">
                                         Araç: {t.arac ? `${t.arac.plaka} (${String(t.arac.arac_turu).replace('_', ' ')})` : <span className="font-medium text-amber-700">atanmadı</span>}
-                                        {' · '}Sürücü: {t.surucu ?? <span className="text-slate-400">atanmadı</span>}
                                         {' · '}Teslim: {new Date(t.teslim_tarihi).toLocaleDateString('tr-TR')}
                                     </p>
                                 </div>

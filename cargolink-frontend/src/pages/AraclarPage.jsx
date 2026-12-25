@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { araclarAPI, aracEkleAPI, aracGuncelleAPI } from '../api/araclar.api';
 
@@ -7,6 +7,8 @@ const TURLER = ['Tir', 'Kamyonet', 'Kamyon', 'Frigorifik_Tir', 'Tenteli_Tir', 'T
 const bosForm = { plaka: '', arac_turu: 'Tir', kapasite_ton: '', marka: '', model_yili: '', notlar: '' };
 
 export default function AraclarPage() {
+    const [arama] = useSearchParams();
+    const ilkKurulum = arama.get('ilk') === '1';
     const [araclar, setAraclar] = useState(null);
     const [form, setForm] = useState(bosForm);
     const [hata, setHata] = useState('');
@@ -57,6 +59,11 @@ export default function AraclarPage() {
                     <h1 className="font-baloo text-2xl font-bold text-slate-950">Araçlarım</h1>
                     <Link to="/filo" className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-white">🗺️ Filo haritası</Link>
                 </div>
+                {ilkKurulum && (
+                    <p className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                        🎉 Hesabınız oluşturuldu. Şirketinizin araçlarını buradan ekleyin; her araç için ruhsat, trafik sigortası, muayene ve taşıt kartı belgelerini Belge Merkezi'nden yüklersiniz.
+                    </p>
+                )}
                 <p className="mb-5 text-sm text-slate-500">
                     Her aracın ruhsat, trafik sigortası ve muayene belgesi ayrı ayrı doğrulanır. Yalnızca <strong>onaylı</strong> araçlar işlere atanabilir.
                     Belgeleri <Link to="/belgelerim" className="underline">Belgelerim</Link> sayfasından yükleyin.

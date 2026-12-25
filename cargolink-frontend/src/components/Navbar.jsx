@@ -2,7 +2,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useState, useEffect } from 'react';
 import { anaSayfa } from '../utils/yetki';
-import { uyeliklerimAPI, aktifSirketSecAPI, sirketeKatilAPI } from '../api/sirket.api';
+import { uyeliklerimAPI, aktifSirketSecAPI } from '../api/sirket.api';
 import BildirimZili from './BildirimZili';
 
 export default function Navbar() {
@@ -30,16 +30,6 @@ export default function Navbar() {
             navigate(anaSayfa({ ...kullanici, sirket: r.data.veri }), { replace: true });   // yeni şirketin rolüne uygun ana sayfa
         } catch (e) { setHata(e.response?.data?.mesaj || 'Şirket değiştirilemedi.'); }
     };
-    const davetleKatil = async () => {
-        const kod = window.prompt('Davet kodunu girin (CL-XXXXXXXX):');
-        if (!kod) return;
-        setHata('');
-        try {
-            await sirketeKatilAPI(kod);
-            setUyelikler((await uyeliklerimAPI()).data.veri);
-        } catch (e) { setHata(e.response?.data?.mesaj || 'Katılamadınız.'); }
-    };
-
     const isActive = (path) =>
         location.pathname === path
             ? 'text-cargo-500 font-semibold'
@@ -66,13 +56,12 @@ export default function Navbar() {
     const tasiyiciMenu = (() => {
         const rol = kullanici?.sirket?.rol;
         const kurumsal = kullanici?.hesap_turu === 'kurumsal_tasiyici';
-        if (rol === 'surucu') return [{ to: '/gorevlerim', label: 'Görevlerim' }, { to: '/belgelerim', label: 'Belge Merkezi' }];
         if (rol === 'belge_sorumlusu') return [{ to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/belge-kayitlari', label: 'Belge Kayıtları' }, { to: '/araclar', label: 'Araçlar' }, { to: '/sirket', label: 'Şirketim' }];
-        if (rol === 'filo_yoneticisi') return [{ to: '/araclar', label: 'Araçlarım' }, { to: '/suruculer', label: 'Sürücüler' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/belge-kayitlari', label: 'Araç Belgeleri' }, { to: '/sirket', label: 'Şirketim' }];
-        if (rol === 'operasyon') return [{ to: '/kurumsal', label: 'Panel' }, { to: '/ilanlar', label: 'İlanlar' }, { to: '/tasimalar', label: 'Taşımalar' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/suruculer', label: 'Sürücüler' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
-        if (rol === 'yonetici') return [{ to: '/kurumsal', label: 'Panel' }, { to: '/ilanlar', label: 'İlanlar' }, { to: '/tasimalar', label: 'Taşımalar' }, { to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/suruculer', label: 'Sürücüler' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Ayarlar' }];
+        if (rol === 'filo_yoneticisi') return [{ to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/belge-kayitlari', label: 'Araç Belgeleri' }, { to: '/sirket', label: 'Şirketim' }];
+        if (rol === 'operasyon') return [{ to: '/kurumsal', label: 'Panel' }, { to: '/ilanlar', label: 'İlanlar' }, { to: '/tasimalar', label: 'Taşımalar' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Şirketim' }];
+        if (rol === 'yonetici') return [{ to: '/kurumsal', label: 'Panel' }, { to: '/ilanlar', label: 'İlanlar' }, { to: '/tasimalar', label: 'Taşımalar' }, { to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Ayarlar' }];
         return kurumsal
-            ? [{ to: '/kurumsal', label: 'Panel' }, { to: '/ilanlar', label: 'İlanlar' }, { to: '/tasiyici', label: 'Tekliflerim' }, { to: '/tasimalar', label: 'Taşımalar' }, { to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/suruculer', label: 'Sürücüler' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Ayarlar' }]
+            ? [{ to: '/kurumsal', label: 'Panel' }, { to: '/ilanlar', label: 'İlanlar' }, { to: '/tasiyici', label: 'Tekliflerim' }, { to: '/tasimalar', label: 'Taşımalar' }, { to: '/belgelerim', label: 'Belge Merkezi' }, { to: '/araclar', label: 'Araçlarım' }, { to: '/filo', label: 'Filo Haritası' }, { to: '/sirket', label: 'Ayarlar' }]
             : tasiyiciLinks;
     })();
 
@@ -143,7 +132,7 @@ export default function Navbar() {
                                             className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-slate-100">
                                             👤 Profilim
                                         </Link>
-                                        {tasiyiciMi && (
+                                        {tasiyiciMi && uyelikler.length > 1 && (
                                             <>
                                                 <hr className="my-1 border-gray-100" />
                                                 <p className="px-4 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Çalıştığım şirket</p>
@@ -153,7 +142,6 @@ export default function Navbar() {
                                                         {u.aktif_secili ? '✓ ' : ''}{u.unvan}
                                                     </button>
                                                 ))}
-                                                <button onClick={davetleKatil} className="w-full px-4 py-1.5 text-left text-sm text-slate-600 hover:bg-slate-100">＋ Davet koduyla katıl</button>
                                                 {hata && <p className="px-4 py-1 text-xs text-red-600">{hata}</p>}
                                             </>
                                         )}

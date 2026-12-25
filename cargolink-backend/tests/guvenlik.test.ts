@@ -84,18 +84,18 @@ import { atamaDegisimi, konumKaydiGerekliMi } from '../src/utils/atamaKurali.js'
 test('atama: ilk araç ataması yeni satır açar', () => {
   const k = atamaDegisimi(null, { arac_id: 'a1' });
   assert.equal(k.degisti, true); assert.equal(k.yeniSatirGerekli, true);
-  assert.deepEqual(k.sonra, { arac_id: 'a1', surucu_id: null });
+  assert.deepEqual(k.sonra, { arac_id: 'a1' });
 });
-test('atama: sürücü eklemek aracı korur', () => {
-  const k = atamaDegisimi({ arac_id: 'a1', surucu_id: null }, { surucu_id: 's1' });
-  assert.deepEqual(k.sonra, { arac_id: 'a1', surucu_id: 's1' }); assert.equal(k.yeniSatirGerekli, true);
+test('atama: araç değişince yeni satır açılır', () => {
+  const k = atamaDegisimi({ arac_id: 'a1' }, { arac_id: 'a2' });
+  assert.deepEqual(k.sonra, { arac_id: 'a2' }); assert.equal(k.yeniSatirGerekli, true);
 });
 test('atama: aynı değer değişiklik sayılmaz', () => {
-  const k = atamaDegisimi({ arac_id: 'a1', surucu_id: 's1' }, { arac_id: 'a1' });
+  const k = atamaDegisimi({ arac_id: 'a1' }, { arac_id: 'a1' });
   assert.equal(k.degisti, false); assert.equal(k.yeniSatirGerekli, false);
 });
-test('atama: her şey kaldırılırsa eski satır kapanır, yenisi açılmaz', () => {
-  const k = atamaDegisimi({ arac_id: null, surucu_id: 's1' }, { surucu_id: null });
+test('atama: araç kaldırılırsa eski satır kapanır, yenisi açılmaz', () => {
+  const k = atamaDegisimi({ arac_id: 'a1' }, { arac_id: null });
   assert.equal(k.degisti, true); assert.equal(k.yeniSatirGerekli, false);
 });
 test('konum izi: 10 saniyeden sık kayıt açılmaz', () => {

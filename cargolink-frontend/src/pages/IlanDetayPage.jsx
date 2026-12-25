@@ -21,7 +21,8 @@ import IlanSohbeti from '../components/IlanSohbeti';
 import OdemeKarti from '../components/OdemeKarti';
 import IptalKarti from '../components/IptalKarti';
 import CanliHarita from '../components/CanliHarita';
-import BelgeKarti from '../components/BelgeKarti';
+import TeklifBelgeYukle from '../components/TeklifBelgeYukle';
+import TeklifBelgeleri from '../components/TeklifBelgeleri';
 import AracAtaKarti from '../components/AracAtaKarti';
 import { teklifVerebilir, aracYonetebilir, odemeGorebilir } from '../utils/yetki';
 import { tasiyiciGosterim } from '../utils/isim';
@@ -46,6 +47,13 @@ const TEKLIF_DURUM = {
     reddedildi: { label: 'Reddedildi', style: 'bg-red-100 text-red-600' },
 };
 
+const BELGE_ETIKET = {
+    cmr: 'CMR taşıma senedi',
+    nakliyat_sigortasi: 'Nakliyat (yük) sigortası poliçesi',
+    adr_belgesi: 'ADR (tehlikeli madde) belgesi',
+    tasima_sozlesmesi: 'İmzalı taşıma sözleşmesi',
+};
+
 const hataMesaji = (err, varsayilan) => err?.response?.data?.mesaj || varsayilan;
 const tl = (n) => `₺${Number(n).toLocaleString('tr-TR')}`;
 const tarih = (t) => (t ? new Date(t).toLocaleDateString('tr-TR') : '—');
@@ -65,6 +73,7 @@ export default function IlanDetayPage() {
     const [puan, setPuan] = useState(0);
     const [gonderiliyor, setGonderiliyor] = useState(false);
     const [mesaj, setMesaj] = useState(null);
+    const [belgelerTamam, setBelgelerTamam] = useState(true);   // işverenin istediği işe özel belgeler yüklendi mi
 
     const { register, handleSubmit, reset } = useForm();
     const { register: regDeger, handleSubmit: handleDeger, reset: resetDeger } = useForm();
@@ -129,6 +138,7 @@ export default function IlanDetayPage() {
     }, [yukle]);
 
     const teklifModalAc = () => {
+        setBelgelerTamam(!!benimTeklifim);
         reset({
             teklif_fiyat: benimTeklifim ? Number(benimTeklifim.teklif_fiyat) : '',
             tahmini_sure:
@@ -346,6 +356,14 @@ export default function IlanDetayPage() {
                                 </div>
                             )}
 
+                            {ilan.istenen_belgeler?.length > 0 && (
+                                <div className="mt-3 rounded-xl bg-amber-50 p-4">
+                                    <p className="mb-1 text-xs font-medium text-amber-900">📎 Taşıyıcıdan istenen belgeler</p>
+                                    <p className="text-sm text-amber-950">{ilan.istenen_belgeler.map((t) => BELGE_ETIKET[t] || t).join(' · ')}</p>
+                                    <p className="mt-1 text-[11px] text-amber-900">Teklif verirken bu belgeler yüklenir.</p>
+                                </div>
+                            )}
+
                             {ilan.esya_ozelligi && (
                                 <div className="mt-3 rounded-xl bg-gray-50 p-4">
                                     <p className="mb-1 text-xs font-medium text-slate-600">Eşya Özelliği</p>
@@ -405,6 +423,8 @@ export default function IlanDetayPage() {
                                                             <p className="mt-0.5 text-xs italic text-slate-600">"{t.mesaj}"</p>
                                                         )}
 
+                                                        <TeklifBelgeleri belgeler={t.belgeler} />
+
                                                         {t.fiyat_loglari?.length > 0 && (
                                                             <p className="mt-0.5 text-[11px] text-slate-600">
                                                                 Fiyat güncellendi (eski: {tl(t.fiyat_loglari[0].eski_fiyat)})
@@ -448,18 +468,13 @@ export default function IlanDetayPage() {
                             </div>
                         )}
 
-                        {!benimIlanim && benimTeklifim?.durum === 'kabul_edildi' && durum === 'eslesme' && aracYonetebilir(kullanici) && (
+                        {!benimIlanim && benimTeklifim?.durum === 'kabul_edildi' && durum === 'eslesme' && aracYonetebilir(kullanici) && kullanici?.hesap_turu === 'kurumsal_tasiyici' && (
                             <AracAtaKarti ilanId={id} />
                         )}
 
                         {(benimIlanim || benimTeklifim?.durum === 'kabul_edildi') &&
                             (durum === 'eslesme' || durum === 'tamamlandi') && (
                                 <CanliHarita ilanId={id} rol={benimIlanim ? 'isveren' : 'tasiyici'} />
-                            )}
-
-                        {(benimIlanim || benimTeklifim?.durum === 'kabul_edildi') &&
-                            (durum === 'eslesme' || durum === 'tamamlandi') && (
-                                <BelgeKarti ilanId={id} />
                             )}
 
                         {(benimIlanim || (benimTeklifim?.durum === 'kabul_edildi' && odemeGorebilir(kullanici))) &&
@@ -668,6 +683,10 @@ export default function IlanDetayPage() {
                                 />
                             </div>
 
+                            {ilan.istenen_belgeler?.length > 0 && (
+                                <TeklifBelgeYukle ilanId={id} onDurum={setBelgelerTamam} />
+                            )}
+
                             <div className="flex gap-3">
                                 <button
                                     type="button"
@@ -678,7 +697,7 @@ export default function IlanDetayPage() {
                                 </button>
                                 <button
                                     type="submit"
-                                    disabled={gonderiliyor}
+                                    disabled={gonderiliyor || (!benimTeklifim && ilan.istenen_belgeler?.length > 0 && !belgelerTamam)}
                                     className="flex-1 rounded-xl bg-slate-950 py-2.5 font-baloo font-bold text-white transition-colors enabled:hover:bg-slate-700 enabled:hover:shadow-md disabled:opacity-60"
                                 >
                                     {gonderiliyor ? 'Gönderiliyor...' : benimTeklifim ? 'Güncelle' : 'Gönder'}

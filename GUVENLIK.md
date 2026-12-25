@@ -8,7 +8,7 @@ Bu belge, uygulamada **uygulanan** güvenlik önlemlerini ve **bilinen sınırla
 - **Çok kiracılık:** teklif, mesaj, ödeme, iptal ve değerlendirme şirkete bağlıdır; şirketler arası erişim entegrasyon testleriyle doğrulanır.
 - **Girdi doğrulama:** zod şemaları (kayıt, giriş, ilan); servis katmanında ek kurallar.
 - **Hata sızıntısı:** beklenmeyen hatalar istemciye genel mesajla (500) döner, ayrıntı yalnızca sunucu günlüğüne yazılır; bozuk/devasa gövde JSON hatası verir; bilinmeyen `/api` yolları JSON 404.
-- **Oran sınırlama:** giriş, kayıt, davet kodu önizleme ve genel API.
+- **Oran sınırlama:** giriş, kayıt ve genel API.
 - **Başlıklar/CORS:** helmet; CORS yalnızca `CORS_ORIGINS` listesi.
 - **Belgeler:** özel depolama (yerel/S3), dosya türü magic-byte ile belirlenir, 5 MB sınırı, erişim kısa ömürlü imzalı bağlantıyla; yetkisiz görüntüleme engellenir.
 - **KVKK:** telefon numarası yalnızca yetkili tarafa görünür; ehliyet **numarası** tutulmaz; gerçek TC kimlik numarası test verisinde kullanılmaz.
@@ -25,3 +25,9 @@ Emanet ödeme ve iade, belge OCR analizi, e-Devlet/GİB doğrulaması, belge ona
 - Kullanılmayan eski modeller (`Favori`, `SistemAyarlari`, `TasimaBelgesi`) şemada durur; veri kaybı riski nedeniyle yedekli doğrulamadan sonra kaldırılmalıdır.
 - Depo S3 için gerçek özel kova ve anahtarlar kurulumda tanımlanmalıdır.
 - Canlıda: HTTPS, `NODE_ENV=production`, `TRUST_PROXY`, veritabanı yedekleme ve yönetici hesabının `npm run admin:olustur` ile açılması.
+
+## Sade kurumsal model (Aşama 8)
+- Davet kodu sistemi kaldırıldı; kayıtta işveren, kurumsal taşıyıcı ve bireysel taşıyıcı seçilir.
+- Sürücü kavramı yoktur: sürücü hesabı, sürücü kaydı ve sürücü kişisel verisi tutulmaz. Kurumsal işte iletişim şirket yetkilisi üzerinden yürür; iş onaylandıktan sonra işverene şirket unvanı, yetkili adı ve iletişim bilgisi gösterilir.
+- İşe özel belgeler (CMR, nakliyat sigortası, ADR, taşıma sözleşmesi) işveren ilan açarken seçilir, taşıyıcı teklif verirken yükler; dosyaya yalnızca yükleyen şirket, ilanın sahibi (teklife bağlandıktan sonra) ve yönetici erişir.
+- Kurumsal belge seti: şirket sahibinden K1 yetki belgesi ve (uygulanabilirse) ODY4 belgesi, vergi levhası, ticaret sicil; her araç için ruhsat, trafik sigortası, muayene ve taşıt kartı. Ehliyet/SRC/psikoteknik yalnızca bireysel taşıyıcıdan istenir (işi kendisi yürütür).

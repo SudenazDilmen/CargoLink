@@ -44,17 +44,23 @@ export class AuthService {
     const sirketTuru: 'bireysel' | 'kurumsal' = userData.hesap_turu === 'kurumsal' ? 'kurumsal' : 'bireysel';
     let sirketVerisi: { unvan: string; vergi_no: string | null; vergi_dairesi: string | null; adres: string | null; yetki_belge_no: string | null } | null = null;
     let aracPlaka = '';
-    let aracTuru = 'Tir';
+    let aracTuru = '';
 
     if (rol === 'tasiyici') {
-      aracTuru = arac_tipi && ARAC_TURLERI.includes(arac_tipi) ? arac_tipi : 'Tir';
-      aracPlaka = (plaka || '').trim().toUpperCase() || `34-CL-${Math.floor(1000 + Math.random() * 9000)}`;
+      if (sirketTuru === 'bireysel') {
+        // Bireysel taşıyıcının tek aracı vardır; kayıtta zorunludur
+        aracTuru = arac_tipi && ARAC_TURLERI.includes(arac_tipi) ? arac_tipi : '';
+        if (!aracTuru) throw new HttpError(400, 'Araç tipi seçin.');
+        aracPlaka = (plaka || '').trim().toUpperCase();
+        if (aracPlaka.length < 5 || aracPlaka.length > 15) throw new HttpError(400, 'Geçerli bir plaka girin.');
+        if (!(Number(kapasite_ton) > 0)) throw new HttpError(400, 'Araç kapasitesi (ton) zorunludur.');
 
-      const plakaVar = await db.tasiyiciProfil.findUnique({ where: { plaka: aracPlaka } })
-        ?? await db.arac.findUnique({ where: { plaka: aracPlaka } });
-      if (plakaVar) throw new HttpError(400, 'Bu plaka zaten kayıtlı.');
-
-      if (sirketTuru === 'kurumsal') {
+        const plakaVar = await db.tasiyiciProfil.findUnique({ where: { plaka: aracPlaka } })
+          ?? await db.arac.findUnique({ where: { plaka: aracPlaka } });
+        if (plakaVar) throw new HttpError(400, 'Bu plaka zaten kayıtlı.');
+        sirketVerisi = { unvan: `${ad} ${soyad}`.trim(), vergi_no: null, vergi_dairesi: null, adres: null, yetki_belge_no: null };
+      } else {
+        // Kurumsal: araç ve sürücüler kayıttan sonra, giriş yapıldığında şirket hesabına eklenir
         const s = userData.sirket ?? {};
         const unvan = (s.unvan || '').trim();
         const vkn = (s.vergi_no || '').trim();
@@ -67,14 +73,13 @@ export class AuthService {
           unvan: unvan.slice(0, 200), vergi_no: vkn, vergi_dairesi: s.vergi_dairesi!.trim().slice(0, 100),
           adres: (s.adres || '').trim().slice(0, 500) || null, yetki_belge_no: (s.yetki_belge_no || '').trim().slice(0, 50) || null
         };
-      } else {
-        sirketVerisi = { unvan: `${ad} ${soyad}`.trim(), vergi_no: null, vergi_dairesi: null, adres: null, yetki_belge_no: null };
       }
     }
 
     const salt = await bcrypt.genSalt(10);
     const hashliSifre = await bcrypt.hash(sifre, salt);
-    const kapasite = kapasite_ton ? Number(kapasite_ton) : 0;
+    const bireysel = sirketTuru === 'bireysel';
+    const kapasite = bireysel && kapasite_ton ? Number(kapasite_ton) : 0;
 
     const yeniKullanici = await db.kullanici.create({
       data: {
@@ -82,13 +87,13 @@ export class AuthService {
         ...(rol === 'tasiyici' && sirketVerisi ? {
           tasiyici_profil: {
             create: {
-              arac_turu: aracTuru as any,
+              arac_turu: (aracTuru || 'Tir') as any,   // kurumsalda yer tutucu; araç eklendikçe güncellenir
               kapasite_ton: kapasite,
-              plaka: aracPlaka,
+              plaka: bireysel ? aracPlaka : null,
               hizmet_belgesi: 'Belge Henüz Yüklenmedi'
             }
           },
-          // Tek işlemde: şirket + sahip üyeliği + ilk araç (yarım kayıt kalmaz)
+          // Tek işlemde: şirket + sahip üyeliği (+ bireysel taşıyıcının tek aracı); yarım kayıt kalmaz
           sirket_uyelikleri: {
             create: {
               rol: 'sahip',
@@ -96,7 +101,7 @@ export class AuthService {
                 create: {
                   tur: sirketTuru,
                   ...sirketVerisi,
-                  araclar: { create: { plaka: aracPlaka, arac_turu: aracTuru as any, kapasite_ton: kapasite } }
+                  ...(bireysel ? { araclar: { create: { plaka: aracPlaka, arac_turu: aracTuru as any, kapasite_ton: kapasite } } } : {})
                 }
               }
             }
@@ -108,37 +113,6 @@ export class AuthService {
 
     const { sifre_hash, ...kullaniciVerisi } = yeniKullanici;
     return kullaniciVerisi;
-  }
-
-  // Davet koduyla şirkete çalışan olarak katılma (şirket/araç/profil açılmaz; yalnızca üyelik)
-  static async registerWithInvite(d: { ad: string; soyad: string; email: string; sifre: string; telefon: string; davet_kodu: string }) {
-    if (typeof d.sifre !== 'string' || d.sifre.length < 6) throw new HttpError(400, 'Şifre en az 6 karakter olmalı.');
-    const kod = String(d.davet_kodu || '').trim().toUpperCase();
-    const davet = await db.sirketDavet.findUnique({ where: { kod } });
-    if (!davet || davet.iptal || davet.kullanan_id || davet.son_kullanma <= new Date()) throw new HttpError(400, 'Davet kodu geçersiz veya süresi dolmuş.');
-
-    if (await db.kullanici.findUnique({ where: { email: d.email } })) throw new HttpError(400, 'Bu email zaten kullanımda!');
-    if (await db.kullanici.findUnique({ where: { telefon: d.telefon } })) throw new HttpError(400, 'Bu telefon numarası zaten kullanımda!');
-
-    const hash = await bcrypt.hash(d.sifre, await bcrypt.genSalt(10));
-    const kullanici = await db.$transaction(async (tx) => {
-      // Aynı kod iki kişi tarafından kullanılamasın
-      const alindi = await tx.sirketDavet.updateMany({
-        where: { id: davet.id, kullanan_id: null, iptal: false },
-        data: { kullanim_tarihi: new Date(), kullanan_id: 'bekliyor' }
-      });
-      if (alindi.count !== 1) throw new HttpError(400, 'Davet kodu geçersiz veya süresi dolmuş.');
-      const k = await tx.kullanici.create({
-        data: {
-          email: d.email, sifre_hash: hash, ad: d.ad, soyad: d.soyad, telefon: d.telefon, rol: 'tasiyici',
-          sirket_uyelikleri: { create: { sirket_id: davet.sirket_id, rol: davet.rol } }
-        }
-      });
-      await tx.sirketDavet.update({ where: { id: davet.id }, data: { kullanan_id: k.id } });
-      return k;
-    });
-    const { sifre_hash, ...guvenli } = kullanici;
-    return guvenli;
   }
 
   static async loginUser(loginData: { email: string; sifre: string }) {

@@ -239,6 +239,13 @@ export default function CanliHarita({ ilanId, rol }) {
             </p>
 
             {hata && <p className="mb-3 text-sm text-red-600">{hata}</p>}
+            {!tasiyiciMi && veri?.iletisim && (
+                <p className="mb-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                    📞 İletişim (şirket yetkilisi): <strong>{veri.iletisim.unvan}</strong> · {veri.iletisim.ad}
+                    {veri.iletisim.telefon && <> · <a href={`tel:${veri.iletisim.telefon}`} className="underline">{veri.iletisim.telefon}</a></>}
+                    {veri.iletisim.eposta && <> · {veri.iletisim.eposta}</>}
+                </p>
+            )}
             {veri && (!veri.cikis || !veri.varis) && (
                 <p className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
                     Bu ilanın şehirleri tanınamadı, güzergâh çizilemiyor.

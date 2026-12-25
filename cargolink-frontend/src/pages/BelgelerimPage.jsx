@@ -74,8 +74,7 @@ export default function BelgelerimPage() {
     const sekmeler = veri ? [
         ...(veri.kurumsal ? [{ id: 'sirket', baslik: '🏭 Şirket', s: sayim(sirketKalemleri) }] : []),
         ...(veri.rol !== 'surucu' ? [{ id: 'araclar', baslik: '🚛 Araçlar', s: veri.araclar.reduce((t, a) => { const x = aracSayim(a); return { tamam: t.tamam + x.tamam, toplam: t.toplam + x.toplam }; }, { tamam: 0, toplam: 0 }) }] : []),
-        ...(surucuKalemleri.length > 0 ? [{ id: 'surucu', baslik: veri.rol === 'surucu' ? '👤 Belgelerim' : '👤 Sürücü belgelerim', s: sayim(surucuKalemleri) }] : []),
-        ...(veri.suruculer?.length > 0 ? [{ id: 'ekip', baslik: '👥 Sürücü ekibi', s: { tamam: veri.suruculer.filter((x) => x.onayli).length, toplam: veri.suruculer.length } }] : []),
+        ...(surucuKalemleri.length > 0 ? [{ id: 'surucu', baslik: veri.kurumsal ? '📜 Yetki belgeleri' : '👤 Sürücü belgelerim', s: sayim(surucuKalemleri) }] : []),
     ] : [];
     const aktifSekme = sekme && sekmeler.some((x) => x.id === sekme)
         ? sekme
@@ -226,36 +225,6 @@ export default function BelgelerimPage() {
                                     <ul className="divide-y divide-slate-100">{a.liste.map((k) => satir(k, a.arac_id))}</ul>
                                 </div>
                             ))
-                        )}
-
-                        {aktifSekme === 'ekip' && (
-                            <div className="space-y-4">
-                                <p className="text-xs text-slate-500">Her sürücü kendi belgelerini kendi hesabından yükler. Burada yalnızca durumlarını izler ve belgeleri görüntülersiniz. Onaysız sürücüye iş atanamaz.</p>
-                                {veri.suruculer.map((sc) => (
-                                    <div key={sc.kullanici_id} className={kutu}>
-                                        <div className="mb-1 flex items-center justify-between gap-2">
-                                            <p className="text-sm font-semibold text-slate-900">{sc.ad}</p>
-                                            {sc.onayli
-                                                ? <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-800">✅ İşe atanabilir</span>
-                                                : <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">⏳ Eksik: {sc.eksikler.join(', ')}</span>}
-                                        </div>
-                                        <ul className="divide-y divide-slate-100">
-                                            {sc.liste.map((k) => {
-                                                const d = DURUM_ETIKET[k.durum]; const son = k.belgeler[0];
-                                                return (
-                                                    <li key={k.tur} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                                                        <span className="text-slate-900">{k.etiket} {k.zorunlu && <span className="text-red-500">*</span>}</span>
-                                                        <span className="flex items-center gap-2">
-                                                            <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${d.sinif}`}>{d.yazi}</span>
-                                                            {son && <button onClick={() => belgeAc(son.id, 'profil').catch(() => setHata('Dosya açılamadı.'))} className="text-xs font-medium text-slate-700 underline">Görüntüle</button>}
-                                                        </span>
-                                                    </li>
-                                                );
-                                            })}
-                                        </ul>
-                                    </div>
-                                ))}
-                            </div>
                         )}
 
                         {aktifSekme === 'surucu' && (

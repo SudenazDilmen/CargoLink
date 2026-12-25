@@ -17,7 +17,7 @@ export class HesapService {
           durum: 'eslesme',
           OR: [
             { isveren_id: hedef_id },
-            { teklifler: { some: { durum: 'kabul_edildi', OR: [{ tasiyici_id: hedef_id }, { surucu_id: hedef_id }] } } }
+            { teklifler: { some: { durum: 'kabul_edildi', tasiyici_id: hedef_id } } }
           ]
         }
       });

@@ -6,7 +6,7 @@ type Istemci = Prisma.TransactionClient | typeof db;
 export interface BelgeSahibi { kapsam: BelgeKapsami; ilan_id?: string | null; arac_id?: string | null; kullanici_id?: string | null; sirket_id?: string | null }
 
 const ALAN: Record<BelgeKapsami, 'ilan_id' | 'arac_id' | 'kullanici_id' | 'sirket_id'> = {
-  ilan: 'ilan_id', arac: 'arac_id', kisi: 'kullanici_id', sirket: 'sirket_id'
+  ilan: 'ilan_id', arac: 'arac_id', kisi: 'kullanici_id', sirket: 'sirket_id', teklif: 'ilan_id'
 };
 
 // Aynı sahip + aynı tür = bir belgenin sürümleri

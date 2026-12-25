@@ -109,17 +109,17 @@ test('4c: sorumlu atama — şirket yöneticisi yalnız kendi şirketinde, üyel
   assert.equal((await istek(T, `/api/belge-merkezi/${sigortaV2}/sorumlu`, { token: token('k21', 'tasiyici'), method: 'PATCH', body: { sorumlu_id: 'k3' } })).durum, 403);
   assert.equal((await liste(token('k21', 'tasiyici'), '?sirket_id=s1')).belgeler.length > 0, true);
   assert.equal((await istek(T, `/api/belge-merkezi/${sigortaV2}/sorumlu`, { token: tSahip, method: 'PATCH', body: { sorumlu_id: 'k20' } })).durum, 400); // başka şirket üyesi
-  const ok = await istek(T, `/api/belge-merkezi/${sigortaV2}/sorumlu`, { token: tSahip, method: 'PATCH', body: { sorumlu_id: 'k3' } });
+  const ok = await istek(T, `/api/belge-merkezi/${sigortaV2}/sorumlu`, { token: tSahip, method: 'PATCH', body: { sorumlu_id: 'k21' } });
   assert.equal(ok.durum, 200, JSON.stringify(ok.json));
   // aynı belgenin (araç sigortası) tüm sürümlerinde sorumlu
-  assert.equal((await db.belge.findUnique({ where: { id: sigortaV1 } }))?.sorumlu_id, 'k3');
+  assert.equal((await db.belge.findUnique({ where: { id: sigortaV1 } }))?.sorumlu_id, 'k21');
   const g = (await istek(T, `/api/belge-merkezi/${sigortaV2}/gecmis`, { token: tAdm })).json.veri.surumler[0];
   assert.equal(g.sahip, '06ABC123'); assert.equal(g.yukleyen, g.yukleyen); assert.ok(g.sorumlu); assert.ok(g.onaylayan);
   const yuk = await db.belge.findUnique({ where: { id: sigortaV2 } });
-  assert.deepEqual([yuk?.yukleyen_id, yuk?.sorumlu_id, yuk?.inceleyen_id, yuk?.arac_id], ['k2', 'k3', 'k9', 'a1']);
+  assert.deepEqual([yuk?.yukleyen_id, yuk?.sorumlu_id, yuk?.inceleyen_id, yuk?.arac_id], ['k2', 'k21', 'k9', 'a1']);
   // sorumlu atanınca bildirim bir kez; aynı atama tekrarlanınca yenisi açılmaz
-  await istek(T, `/api/belge-merkezi/${sigortaV2}/sorumlu`, { token: tSahip, method: 'PATCH', body: { sorumlu_id: 'k3' } });
-  assert.equal(await db.bildirim.count({ where: { kullanici_id: 'k3', tip: 'belge_sorumlu' } }), 1);
+  await istek(T, `/api/belge-merkezi/${sigortaV2}/sorumlu`, { token: tSahip, method: 'PATCH', body: { sorumlu_id: 'k21' } });
+  assert.equal(await db.bildirim.count({ where: { kullanici_id: 'k21', tip: 'belge_sorumlu' } }), 1);
   // platform yöneticisi başka şirketin belgesine de atayabilir (üyelik şartı yine geçerli)
   assert.equal((await istek(T, `/api/belge-merkezi/b2-vergi/sorumlu`, { token: tAdm, method: 'PATCH', body: { sorumlu_id: 'k20' } })).durum, 200);
 });
@@ -138,7 +138,7 @@ test('4c: süre kontrolü — yaklaşan ve dolan belge için bildirim, tekrar ç
   const s1 = await sureKontrolu();
   assert.equal(s1.yeni_bildirim, 1);                       // yalnız sorumlu (k3)
   const b1 = await db.bildirim.findMany({ where: { tip: 'belge_yaklasiyor' } });
-  assert.deepEqual(b1.map(b => b.kullanici_id), ['k3']);
+  assert.deepEqual(b1.map(b => b.kullanici_id), ['k21']);
   const s2 = await sureKontrolu(); assert.equal(s2.yeni_bildirim, 0);
   const s3 = await sureKontrolu(); assert.equal(s3.yeni_bildirim, 0);
   assert.equal(await db.bildirim.count({ where: { tip: 'belge_yaklasiyor' } }), 1);

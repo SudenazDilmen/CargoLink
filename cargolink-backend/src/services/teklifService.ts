@@ -7,6 +7,7 @@ import { TasiyiciBelgeService } from './tasiyiciBelgeService.js';
 import { SirketService } from './sirketService.js';
 import { izinVarMi } from '../config/izinler.js';
 import { teklifTarafindaMi, teklifTarafiKullanicilari } from './teklifTarafi.js';
+import { TeklifBelgeService } from './teklifBelgeService.js';
 
 const para = (d: Prisma.Decimal | number) =>
   Number(d).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -48,6 +49,14 @@ export class TeklifService {
       select: { ad: true, soyad: true }
     });
 
+    // İşverenin istediği işe özel belgeler teklifle birlikte gelmelidir
+    const sirketId = uyelik?.sirket_id ?? null;
+    if ((ilan.istenen_belgeler ?? []).length > 0) {
+      if (!sirketId) throw new HttpError(403, 'Şirket kaydınız bulunamadı; teklif verilemez.');
+      const { eksik } = await TeklifBelgeService.eksikleriBul(db, ilan, sirketId);
+      if (eksik.length > 0) throw new HttpError(400, `Bu ilan için şu belgeler istenmektedir, önce yükleyin: ${eksik.join(', ')}.`);
+    }
+
     return db.$transaction(async (tx) => {
       const teklif = await tx.teklif.create({
         data: {
@@ -59,6 +68,11 @@ export class TeklifService {
           mesaj: veri.mesaj?.trim() || ''
         }
       });
+
+      if (sirketId && (ilan.istenen_belgeler ?? []).length > 0) {
+        const { taslaklar } = await TeklifBelgeService.eksikleriBul(tx, ilan, sirketId);
+        await tx.belge.updateMany({ where: { id: { in: taslaklar.map(b => b.id) } }, data: { teklif_id: teklif.id } });
+      }
 
       await BildirimService.olustur({
         kullanici_id: ilan.isveren_id,
@@ -131,7 +145,7 @@ export class TeklifService {
     if (!ilan) throw new HttpError(404, 'İlan bulunamadı.');
     if (ilan.isveren_id !== isveren_id) throw new HttpError(403, 'Bu ilanın tekliflerini görme yetkiniz yok.');
 
-    return db.teklif.findMany({
+    const liste = await db.teklif.findMany({
       where: { ilan_id },
       orderBy: [{ teklif_fiyat: 'asc' }, { olusturma_tarihi: 'asc' }],
       include: {
@@ -147,18 +161,18 @@ export class TeklifService {
         fiyat_loglari: { orderBy: { digistirme_tarihi: 'desc' } }
       }
     });
+    const belgeler = await TeklifBelgeService.teklifBelgeleri(liste.map(t => t.id));
+    return liste.map(t => ({ ...t, belgeler: belgeler.get(t.id) ?? [] }));
   }
 
   // 4. Taşıyıcı kendi tekliflerini görür
   static async benimTekliflerim(tasiyici_id: string) {
-    // Şirket çalışanları şirketin işlerini görür: sahip/yönetici/operasyon hepsini, belge sorumlusu kabul edilenleri,
-    // sürücü yalnızca kendisine atananları.
+    // Şirket çalışanları şirketin işlerini görür: sahip/yönetici/operasyon hepsini, diğer roller kabul edilenleri.
     const uyelik = await SirketService.uyelikBul(tasiyici_id);
     // Şirket bağlamı AKTİF şirkettir; kişinin başka şirketler adına verdiği teklifler o şirketlere geçince görünür.
     const kosullar: Prisma.TeklifWhereInput[] = [];
     // Üyeliği olmayan (ayrılmış) kişi şirket adına girdiği teklifleri artık görmez; yalnızca şirketsiz eski kayıtları
     if (!uyelik) kosullar.push({ tasiyici_id, sirket_id: null });
-    else if (uyelik.sirket_rolu === 'surucu') kosullar.push({ surucu_id: tasiyici_id, durum: 'kabul_edildi' });
     else if (izinVarMi(uyelik.sirket_rolu, 'teklif.ver')) kosullar.push({ sirket_id: uyelik.sirket_id });
     else kosullar.push({ sirket_id: uyelik.sirket_id, durum: 'kabul_edildi' });   // belge sorumlusu, filo yöneticisi: yalnızca kabul edilen işler
     return db.teklif.findMany({
@@ -191,13 +205,18 @@ export class TeklifService {
       });
       if (ilanGuncel.count === 0) throw new HttpError(400, 'Bu ilan için zaten bir teklif kabul edilmiş.');
 
-      // Şirketin tek bir aktif aracı varsa ve araç onaylıysa otomatik atanır (bireysel taşıyıcıda ek adım gerekmez);
-      // birden fazla araç varsa şirket aracı kendisi seçer.
+      // Bireysel taşıyıcının tek aracı vardır: araç seçimi yoktur, iş otomatik o araca bağlanır; aynı anda tek işi olur.
+      // Kurumsalda tek aktif ve onaylı araç varsa otomatik atanır; birden fazlaysa şirket aracı kendisi seçer.
       let otoArac: string | null = null;
       if (teklif.sirket_id) {
+        const sirket = await tx.sirket.findUnique({ where: { id: teklif.sirket_id }, select: { tur: true } });
+        const bireysel = sirket?.tur === 'bireysel';
+        if (bireysel) {
+          const devamEden = await tx.teklif.count({ where: { sirket_id: teklif.sirket_id, durum: 'kabul_edildi', ilan: { durum: 'eslesme' } } });
+          if (devamEden > 0) throw new HttpError(400, 'Bu taşıyıcının devam eden başka bir işi var. İşi bitirmeden yeni iş kabul edemez.');
+        }
         const aktifler = await tx.arac.findMany({ where: { sirket_id: teklif.sirket_id, aktif: true }, select: { id: true, onaylandi: true } });
-        if (aktifler.length === 1 && aktifler[0].onaylandi) {
-          // Araç başka bir işteyse otomatik atanmaz; şirket sonradan karar verir
+        if (aktifler.length === 1 && (bireysel || aktifler[0].onaylandi)) {
           const mesgul = await tx.teklif.count({ where: { arac_id: aktifler[0].id, durum: 'kabul_edildi', ilan: { durum: 'eslesme' } } });
           if (mesgul === 0) otoArac = aktifler[0].id;
         }

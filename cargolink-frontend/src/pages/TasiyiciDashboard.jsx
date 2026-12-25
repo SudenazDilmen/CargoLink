@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Navbar from '../components/Navbar';
 import UygunIlanlar from '../components/UygunIlanlar';
+import CanliHarita from '../components/CanliHarita';
 import api from '../api/axios';
 
 const DURUM = {
@@ -35,6 +36,10 @@ export default function TasiyiciDashboard() {
 
         getTeklifler();
     }, []);
+
+    // Bireysel taşıyıcı aynı anda tek iş yürütür: kabul edilmiş ve henüz tamamlanmamış (eşleşme) iş "Aktif İş"tir
+    const bireysel = kullanici?.hesap_turu === 'bireysel_tasiyici';
+    const aktifIs = bireysel ? teklifler.find((t) => t.durum === 'kabul_edildi' && t.ilan?.durum === 'eslesme') : null;
 
     const kabulSayisi = teklifler.filter((t) => t.durum === 'kabul_edildi').length;
 
@@ -88,6 +93,23 @@ export default function TasiyiciDashboard() {
                         </div>
                     ))}
                 </div>
+
+                {bireysel && (
+                    <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                        <h2 className="mb-1 font-baloo text-lg font-bold text-slate-950">🚛 Aktif İş</h2>
+                        {yukleniyor ? null : aktifIs ? (
+                            <>
+                                <p className="text-sm font-semibold text-slate-900">
+                                    <Link to={`/ilanlar/${aktifIs.ilan_id}`} className="underline">{aktifIs.ilan?.baslik}</Link>
+                                </p>
+                                <p className="mb-3 text-xs text-slate-600">{aktifIs.ilan?.cikis_sehri} → {aktifIs.ilan?.varis_sehri}</p>
+                                <CanliHarita ilanId={aktifIs.ilan_id} rol="tasiyici" />
+                            </>
+                        ) : (
+                            <p className="text-sm text-slate-500">Şu an yürüttüğünüz bir iş yok. Teklifiniz kabul edilince iş burada görünür; yüklendi, yolda gibi aşamaları buradan ilerletirsiniz.</p>
+                        )}
+                    </section>
+                )}
 
                 <UygunIlanlar />
 

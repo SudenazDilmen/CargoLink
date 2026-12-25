@@ -49,6 +49,10 @@ enum BelgeTuru {
   vergi_levhasi
   ticaret_sicil
   imza_sirkuleri
+  nakliyat_sigortasi
+  adr_belgesi
+  ody4_belgesi
+  tasit_karti
 }
 
 enum BelgeKapsami {
@@ -56,6 +60,7 @@ enum BelgeKapsami {
   sirket
   arac
   kisi
+  teklif
 }
 
 enum SirketTuru {
@@ -146,11 +151,9 @@ Lowbed
     iptal_yanitlari    IptalTalebi[]   @relation("IptalYanitlayan")
     yuklenen_belgeler  TasimaBelgesi[] @relation("BelgeYukleyen")
     sirket_uyelikleri  SirketUyesi[]
-    surucu_isleri      Teklif[]    @relation("TeklifSurucu")
     yuklenen_evraklar  Belge[] @relation("BelgeYukleyenKisi")
     sorumlu_belgeler   Belge[] @relation("BelgeSorumlu")
     incelenen_belgeler Belge[] @relation("BelgeInceleyen")
-    surucu_atamalari   TasimaAtamasi[] @relation("AtamaSurucu")
     yapilan_atamalar   TasimaAtamasi[] @relation("AtamaYapan")
     kisisel_belgeler   Belge[] @relation("BelgeKisi")
   }
@@ -160,7 +163,7 @@ model TasiyiciProfil {
   kullanici_id     String      @unique
   kullanici        Kullanici   @relation(fields: [kullanici_id], references: [id], onDelete: Restrict)
   kapasite_ton     Decimal     @db.Decimal(8, 2)
-  plaka            String      @unique
+  plaka            String?     @unique   // bireysel taşıyıcının aracı; kurumsalda boş (araçlar Arac tablosundadır)
   arac_turu        AracTuru
   hizmet_belgesi   String
   deneyim_yili     Int         @default(0)
@@ -192,6 +195,7 @@ model Ilan {
   tasima_durumu    TasimaDurumu    @default(yukleme_bekleniyor)
   sapma_bildirim_tarihi DateTime?
   uluslararasi     Boolean         @default(false)
+  istenen_belgeler BelgeTuru[]     @default([])   // işverenin, teklif verirken taşıyıcıdan istediği işe özel belgeler
   olusturma_tarihi DateTime        @default(now())
   teklifler        Teklif[]
   favoriler        Favori[]
@@ -221,13 +225,12 @@ model Teklif {
   sirket           Sirket?          @relation(fields: [sirket_id], references: [id])
   arac_id          String?
   arac             Arac?            @relation(fields: [arac_id], references: [id])
-  surucu_id        String?
-  surucu           Kullanici?       @relation("TeklifSurucu", fields: [surucu_id], references: [id], onDelete: SetNull)
   olusturma_tarihi DateTime         @default(now())
   fiyat_loglari    FiyatTeklifLog[]
   anlasmalar       Anlasma[]
   odeme            Odeme?
   tasima           Tasima?
+  belgeler         Belge[]
 
   @@unique([ilan_id, sirket_id])   // bir şirket bir ilana tek teklif verir (sirket_id boşsa kısıt uygulanmaz)
 }
@@ -428,7 +431,9 @@ model TasimaBelgesi {
 model Belge {
   id                 String         @id @default(uuid())
   kapsam             BelgeKapsami
-  ilan_id            String?        // kapsam = ilan
+  ilan_id            String?        // kapsam = ilan / teklif
+  teklif_id          String?        // kapsam = teklif: belgenin eşlik ettiği teklif (teklif verilene kadar boş = taslak)
+  teklif             Teklif?        @relation(fields: [teklif_id], references: [id], onDelete: Restrict)
   ilan               Ilan?          @relation(fields: [ilan_id], references: [id], onDelete: Restrict)
   tasiyici_profil_id String?        // hesap onayı için taşıyıcı profili (ilan evrakında boş)
   tasiyici_profil    TasiyiciProfil? @relation(fields: [tasiyici_profil_id], references: [id], onDelete: Restrict)
@@ -468,6 +473,7 @@ model Belge {
   @@index([durum])
   @@index([dosya_hash])
   @@index([ilan_id])
+  @@index([teklif_id])
   @@index([kapsam])
   @@map("TasiyiciBelgesi")
 }
@@ -493,29 +499,13 @@ model Sirket {
   teklifler        Teklif[]
   belgeler         Belge[]
   tasimalar        Tasima[]
-  davetler         SirketDavet[]
   mesajlar         Mesaj[]      @relation("MesajSirket")
   odemeler         Odeme[]      @relation("OdemeSirket")
   degerlendirmeler Degerlendirme[] @relation("DegerlendirmeSirket")
 }
 
-// Şirkete çalışan katma: tek kullanımlık davet kodu
-model SirketDavet {
-  id               String     @id @default(uuid())
-  sirket_id        String
-  sirket           Sirket     @relation(fields: [sirket_id], references: [id], onDelete: Cascade)
-  kod              String     @unique @db.VarChar(20)
-  rol              SirketRolu
-  olusturan_id     String
-  son_kullanma     DateTime
-  kullanan_id      String?
-  kullanim_tarihi  DateTime?
-  iptal            Boolean    @default(false)
-  olusturma_tarihi DateTime   @default(now())
-
-  @@index([sirket_id])
-}
-
+// Kurumsal şirketin sürücüleri: giriş hesabı olmayan, şirket yöneticisinin girdiği kayıtlar.
+// Ehliyet NUMARASI tutulmaz (KVKK: gereksiz kişisel veri). Bilgiler yalnızca iş onaylandıktan sonra işverene gösterilir.
 // CompanyMember: kullanıcı ile şirket arasındaki rol ilişkisi
 model SirketUyesi {
   id               String     @id @default(uuid())
@@ -525,10 +515,6 @@ model SirketUyesi {
   kullanici        Kullanici  @relation(fields: [kullanici_id], references: [id], onDelete: Restrict)
   rol              SirketRolu
   aktif            Boolean    @default(true)
-  // Sürücü bilgileri (yalnızca rol=surucu için anlamlı). Ehliyet NUMARASI tutulmaz (KVKK: gereksiz kişisel veri).
-  ehliyet_sinifi     String?   @db.VarChar(10)
-  ehliyet_gecerlilik DateTime?
-  musait             Boolean   @default(true)
   olusturma_tarihi DateTime   @default(now())
 
   @@unique([sirket_id, kullanici_id])
@@ -583,8 +569,6 @@ model TasimaAtamasi {
   tasima     Tasima     @relation(fields: [tasima_id], references: [id], onDelete: Restrict)
   arac_id    String?
   arac       Arac?      @relation(fields: [arac_id], references: [id], onDelete: Restrict)
-  surucu_id  String?
-  surucu     Kullanici? @relation("AtamaSurucu", fields: [surucu_id], references: [id], onDelete: Restrict)
   atayan_id  String?
   atayan     Kullanici? @relation("AtamaYapan", fields: [atayan_id], references: [id], onDelete: Restrict)
   baslangic  DateTime   @default(now())

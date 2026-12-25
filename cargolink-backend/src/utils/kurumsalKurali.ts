@@ -19,18 +19,32 @@ export function gunDogrula(v: unknown, ad: string): Date | null {
 }
 
 export function modelYiliDogrula(v: unknown, simdi = new Date()): number | null {
-  if (v === null || v === '') return null;
+  if (v === null || v === undefined || v === '') return null;
   const n = Number(v);
   if (!Number.isInteger(n) || n < 1980 || n > simdi.getUTCFullYear() + 1) throw new HttpError(400, 'Model yılı geçerli bir yıl olmalı.');
   return n;
 }
 
 export function kisaMetin(v: unknown, max: number, ad: string): string | null {
-  if (v === null || v === '') return null;
+  if (v === null || v === undefined || v === '') return null;   // isteğe bağlı alan gönderilmediyse boş sayılır
   if (typeof v !== 'string') throw new HttpError(400, `${ad} metin olmalı.`);
   const s = v.trim();
   if (s.length > max) throw new HttpError(400, `${ad} en fazla ${max} karakter olabilir.`);
   return s || null;
+}
+
+// Cep telefonu: 05XXXXXXXXX biçimine normalize edilir (+90 / 90 / boşluk / tire kabul edilir)
+export function telefonDogrula(v: unknown): string {
+  const d = String(v ?? '').replace(/[\s()-]/g, '');
+  const n = d.startsWith('+90') ? '0' + d.slice(3) : (d.startsWith('90') && d.length === 12 ? '0' + d.slice(2) : d);
+  if (!/^0?5\d{9}$/.test(n)) throw new HttpError(400, 'Telefon 05XX XXX XX XX biçiminde olmalı.');
+  return n.length === 10 ? '0' + n : n;
+}
+
+export function zorunluAd(v: unknown, ad: string): string {
+  const s = typeof v === 'string' ? v.trim() : '';
+  if (s.length < 2 || s.length > 80) throw new HttpError(400, `${ad} 2 ile 80 karakter arasında olmalı.`);
+  return s;
 }
 
 export const epostaGecerliMi = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) && s.length <= 254;

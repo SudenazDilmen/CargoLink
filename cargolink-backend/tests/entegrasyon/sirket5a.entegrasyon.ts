@@ -33,7 +33,7 @@ test('5a: filo yöneticisi araçları görür ve yönetir; şirket yönetimi ve 
   assert.ok(JSON.stringify(a.json).includes('34FA001'));
   assert.equal((await istek(T, '/api/sirket', { token: t('f2') })).durum, 200);                                            // sirket.gor var
   assert.equal((await istek(T, '/api/sirket', { token: t('f2'), method: 'PUT', body: { unvan: 'Hack' } })).durum, 403);   // sirket.yonet yok
-  assert.equal((await istek(T, '/api/sirket/davetler', { token: t('f2'), method: 'POST', body: { rol: 'surucu' } })).durum, 403);
+  assert.equal((await istek(T, '/api/sirket/davetler', { token: t('f2'), method: 'POST', body: { rol: 'surucu' } })).durum, 404);   // davet sistemi kaldırıldı
 });
 
 test('5a: filo yöneticisi yalnızca araç belgesi yükler ve görür; şirket belgesine erişemez', async () => {
@@ -59,22 +59,10 @@ test('5a: filo yöneticisi yalnızca araç belgesi yükler ve görür; şirket b
   assert.ok(y.includes('sirket') && y.includes('arac'));
 });
 
-test('5a: yönetici filo yöneticisi daveti oluşturur; filo yöneticisi oluşturamaz', async () => {
-  const d = await istek(T, '/api/sirket/davetler', { token: t('f5'), method: 'POST', body: { rol: 'filo_yoneticisi' } });
-  assert.equal(d.durum, 201, JSON.stringify(d.json));
-  assert.equal(d.json.veri.rol, 'filo_yoneticisi');
-  assert.equal((await istek(T, '/api/sirket/davetler', { token: t('f2'), method: 'POST', body: { rol: 'surucu' } })).durum, 403);
-});
-
-test('5a: çoklu şirket — davet koduyla katıl, üyelikleri listele, aktif şirketi değiştir', async () => {
-  const davet = await istek(T, '/api/sirket/davetler', { token: t('f4'), method: 'POST', body: { rol: 'operasyon' } });
-  assert.equal(davet.durum, 201);
-  const kod = davet.json.veri.kod;
-
+test('5a: çoklu şirket — üyelikleri listele, aktif şirketi değiştir', async () => {
   assert.equal((await istek(T, '/api/sirket/uyeliklerim', { token: t('f3') })).json.veri.length, 1);
-  const k = await istek(T, '/api/sirket/katil', { token: t('f3'), method: 'POST', body: { davet_kodu: kod } });
-  assert.equal(k.durum, 201, JSON.stringify(k.json));
-  assert.equal((await istek(T, '/api/sirket/katil', { token: t('f3'), method: 'POST', body: { davet_kodu: kod } })).durum, 404); // kod tek kullanımlık
+  assert.equal((await istek(T, '/api/sirket/katil', { token: t('f3'), method: 'POST', body: { davet_kodu: 'CL-AAAAAAAA' } })).durum, 404);   // davetle katılma kaldırıldı
+  await db.sirketUyesi.create({ data: { id: 'fu34', sirket_id: 'fb', kullanici_id: 'f3', rol: 'operasyon' } as any });
 
   const u = (await istek(T, '/api/sirket/uyeliklerim', { token: t('f3') })).json.veri;
   assert.deepEqual(u.map((x: any) => x.sirket_id).sort(), ['fa', 'fb']);

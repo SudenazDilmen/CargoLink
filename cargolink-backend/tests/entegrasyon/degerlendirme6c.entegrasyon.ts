@@ -23,7 +23,7 @@ before(async () => {
   for (const n of [1, 2]) {
     await db.ilan.create({ data: { id: `di${n}`, isveren_id: 'dis', baslik: `Is ${n}`, aciklama: 'a', cikis_sehri: 'Konya', varis_sehri: 'Ankara', yuk_turu: 'Genel', tonaj: 5,
       yukleme_tarihi: new Date(), teslim_tarihi: new Date(), durum: 'tamamlandi' } as any });
-    await db.teklif.create({ data: { id: `dt${n}`, ilan_id: `di${n}`, sirket_id: 'da', tasiyici_id: 'd1', teklif_fiyat: 1000, tahmini_sure: '1', mesaj: 'x', durum: 'kabul_edildi', surucu_id: 'd3' } as any });
+    await db.teklif.create({ data: { id: `dt${n}`, ilan_id: `di${n}`, sirket_id: 'da', tasiyici_id: 'd1', teklif_fiyat: 1000, tahmini_sure: '1', mesaj: 'x', durum: 'kabul_edildi' } as any });
   }
 });
 after(async () => { srv.close(); await db.$disconnect(); });

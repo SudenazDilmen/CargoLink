@@ -16,9 +16,9 @@ async function is(no: number, asama: string, odemeTutar: number | null) {
   const ilan = `ni${no}`, teklif = `nt${no}`, tasima = `nts${no}`;
   await db.ilan.create({ data: { id: ilan, isveren_id: 'nis', baslik: `Is ${no}`, aciklama: 'a', cikis_sehri: 'Konya', varis_sehri: 'Ankara', yuk_turu: 'Genel', tonaj: 5,
     yukleme_tarihi: new Date(), teslim_tarihi: new Date(Date.now() + 86400000), durum: 'eslesme', tasima_durumu: 'yukleme_bekleniyor' } as any });
-  await db.teklif.create({ data: { id: teklif, ilan_id: ilan, sirket_id: 'na', tasiyici_id: 'n1', arac_id: 'naA', surucu_id: 'n3', teklif_fiyat: odemeTutar ?? 1000, tahmini_sure: '1', mesaj: 'x', durum: 'kabul_edildi' } as any });
+  await db.teklif.create({ data: { id: teklif, ilan_id: ilan, sirket_id: 'na', tasiyici_id: 'n1', arac_id: 'naA', teklif_fiyat: odemeTutar ?? 1000, tahmini_sure: '1', mesaj: 'x', durum: 'kabul_edildi' } as any });
   await db.tasima.create({ data: { id: tasima, ilan_id: ilan, teklif_id: teklif, sirket_id: 'na', durum: asama } as any });
-  await db.tasimaAtamasi.create({ data: { tasima_id: tasima, arac_id: 'naA', surucu_id: 'n3', atayan_id: 'n1' } as any });
+  await db.tasimaAtamasi.create({ data: { tasima_id: tasima, arac_id: 'naA', atayan_id: 'n1' } as any });
   if (odemeTutar !== null) await db.odeme.create({ data: { ilan_id: ilan, teklif_id: teklif, isveren_id: 'nis', tasiyici_id: 'n1', sirket_id: 'na', tutar: odemeTutar } as any });
 }
 

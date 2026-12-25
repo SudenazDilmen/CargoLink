@@ -426,7 +426,7 @@ export default function AnaSayfa() {
                         </h2>
 
                         <p className="mt-4 max-w-xl text-lg leading-relaxed text-slate-700">
-                            Taşıyıcı başvurularında sürücü, araç ve taşıma yetkisine
+                            Taşıyıcı başvurularında şirket, araç ve taşıma yetkisine
                             ilişkin belgeler platform yöneticisi tarafından incelenir; onaylanan taşıyıcılar ve araçlar işlere atanabilir.
                         </p>
                     </div>

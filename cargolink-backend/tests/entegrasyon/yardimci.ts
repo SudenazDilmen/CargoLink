@@ -16,6 +16,8 @@ import jobRoutes from '../../src/routes/jobRoutes.js';
 import authRoutes from '../../src/routes/authRoutes.js';
 import { bulunamadi, hataYakalayici } from '../../src/middlewares/hataYakala.js';
 import odemeRoutes from '../../src/routes/odemeRoutes.js';
+import teklifRoutes from '../../src/routes/teklifRoutes.js';
+import teklifBelgeRoutes from '../../src/routes/teklifBelgeRoutes.js';
 
 export function uygulama() {
   const app = express();
@@ -28,6 +30,8 @@ export function uygulama() {
   app.use('/api/takip', express.json(), takipRoutes);
   app.use('/api/iptal', express.json(), iptalRoutes);
   app.use('/api/degerlendirmeler', express.json(), degerlendirmeRoutes);
+  app.use('/api/teklif-belgeleri', express.json({ limit: '8mb' }), teklifBelgeRoutes);
+  app.use('/api/teklifler', express.json(), teklifRoutes);
   app.use(express.json());
   app.use('/api/jobs', jobRoutes);
   app.use('/api/auth', authRoutes);

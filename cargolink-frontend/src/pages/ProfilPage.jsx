@@ -167,9 +167,11 @@ export default function ProfilPage() {
 
                         {tasiyiciMi && p && (
                             <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                                <h3 className="mb-4 font-baloo text-base font-bold text-slate-950">🚛 Araç Bilgileri</h3>
+                                <h3 className="mb-4 font-baloo text-base font-bold text-slate-950">{p.plaka ? '🚛 Araç Bilgileri' : '🚛 Deneyim'}</h3>
 
                                 <div className="grid grid-cols-2 gap-4">
+                                    {p.plaka && (
+                                        <>
                                     <div>
                                         <label htmlFor="arac_turu" className={labelClass}>Araç tipi</label>
                                         <select id="arac_turu" className={inputClass} {...register('arac_turu')}>
@@ -194,6 +196,8 @@ export default function ProfilPage() {
                                         <label htmlFor="plaka" className={labelClass}>Plaka</label>
                                         <input id="plaka" className={inputClass} {...register('plaka', { required: true })} />
                                     </div>
+                                        </>
+                                    )}
                                     <div>
                                         <label htmlFor="deneyim_yili" className={labelClass}>Deneyim (yıl)</label>
                                         <input
