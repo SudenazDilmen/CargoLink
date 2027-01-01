@@ -1,11 +1,9 @@
-// Çalıştırmak için: npm test
-// Veritabanı gerektirmez; şehir/mesafe ve puanlama mantığını saf fonksiyonlar olarak test eder.
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SEHIRLER, sehirBul, normalize, rotaBilgisi, enYakinSehir } from '../src/utils/sehirler.js';
 import { skorla, ilanUyumYuzdesi, AGIRLIK, type IlanGirdi, type ProfilGirdi, type Referans } from '../src/services/eslestirmeScoring.js';
 
-// ---------- Şehir ve mesafe ----------
 
 test('81 il tanımlı ve hepsi benzersiz', () => {
   assert.equal(SEHIRLER.length, 81);
@@ -27,8 +25,7 @@ test('Türkçe karakter ve büyük/küçük harf farkı şehir bulmayı bozmaz',
   assert.equal(sehirBul(undefined), null);
 });
 
-// "Kuş uçuşu × 1,3" yöntemi yaklaşıktır: düz karayollarında fazla, dolambaçlı
-// yollarda az çıkar. Gerçek karayolu mesafesine göre ±%20 tolerans kabul edilir.
+
 const yaklasik = (hesaplanan: number, gercek: number, ad: string) =>
   assert.ok(
     Math.abs(hesaplanan - gercek) <= gercek * 0.2,
@@ -56,8 +53,6 @@ test('enYakinSehir koordinattan şehri bulur', () => {
   assert.equal(enYakinSehir({ enlem: 39.9, boylam: 32.8 }).ad, 'Ankara');
   assert.equal(enYakinSehir({ enlem: 41.0, boylam: 29.0 }).ad, 'İstanbul');
 });
-
-// ---------- Puanlama ----------
 
 const ankara = sehirBul('Ankara')!;
 const gidaIlani: IlanGirdi = {

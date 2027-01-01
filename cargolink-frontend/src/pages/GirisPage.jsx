@@ -8,6 +8,7 @@ export default function GirisPage() {
     const { register, handleSubmit, formState: { errors } } = useForm();
     const { girisYap } = useAuth();
     const navigate = useNavigate();
+    const [bekliyor, setBekliyor] = useState(false);
     const [hata, setHata] = useState('');
     const [yukleniyor, setYukleniyor] = useState(false);
 
@@ -21,6 +22,7 @@ export default function GirisPage() {
             girisYap(token, kullanici);
             kullanici.rol === 'isveren' ? navigate('/isveren') : navigate('/tasiyici');
         } catch (err) {
+            setBekliyor(err.response?.status===403);
             setHata(err.response?.data?.mesaj || 'Giriş başarısız. Tekrar deneyin.');
         } finally {
             setYukleniyor(false);
@@ -44,8 +46,9 @@ export default function GirisPage() {
                 <h2 className="font-baloo font-bold text-2xl text-cargo-300 mb-6">CargoLink'e Giriş Yap</h2>
 
                 {hata && (
-                    <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3 mb-4">
+                    <div role="alert" className={"max-h-36 overflow-auto text-sm rounded-xl px-4 py-3 mb-4 "+(bekliyor?"bg-amber-50 text-amber-950":"bg-red-50 text-red-700")}>
                         {hata}
+                        {bekliyor && <Link className="mt-2 block underline" to="/kayit">Taşıyıcı başvurusunu güncelle</Link>}
                     </div>
                 )}
 
@@ -145,9 +148,9 @@ export default function GirisPage() {
                     </h2>
 
                     <ol className="mt-6 list-decimal space-y-4 pl-6">
-                        <li>Yük gönderen, güzergâh ve yük bilgileriyle ilan oluşturur.</li>
-                        <li>Taşıyıcı, uygun ilanı inceleyip teklif verir.</li>
-                        <li>İlan sahibi teklifleri karşılaştırıp taşıyıcıyı seçer.</li>
+                        <li>Taşıyıcı şirketini ve araçlarını tanıtır.</li>
+                        <li>Yük sahibi rotasına uygun araçları bulur.</li>
+                        <li>Taraflar özel görüşmede fiyatı belirler.</li>
                     </ol>
                 </section>
             </div>

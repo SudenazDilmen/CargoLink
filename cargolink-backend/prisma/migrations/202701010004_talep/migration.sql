@@ -1,0 +1,3 @@
+ALTER TABLE "Gorusme"
+  ADD COLUMN "aciklama" VARCHAR(300),
+  ADD COLUMN "sabitGidis" BOOLEAN NOT NULL DEFAULT false;

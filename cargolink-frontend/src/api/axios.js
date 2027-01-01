@@ -7,6 +7,9 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
     const token = localStorage.getItem('token');
+    if (import.meta.env.DEV && token?.startsWith('yerel-') && !config.url.startsWith('/auth/')) {
+        config.baseURL = '/__yerel';
+    }
     if (token) config.headers.Authorization = `Bearer ${token}`;
     return config;
 });

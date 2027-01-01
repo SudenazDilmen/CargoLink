@@ -1,16 +1,11 @@
 import db from '../config/db.js';
 import { HttpError } from '../utils/httpError.js';
 
-const ARAC_TURLERI = ['Tir', 'Kamyonet', 'Kamyon', 'Frigorifik_Tir', 'Tenteli_Tir', 'Tanker', 'Lowbed'] as const;
 
 export type ProfilGirdisi = {
   ad?: unknown;
   soyad?: unknown;
   telefon?: unknown;
-  arac_turu?: unknown;
-  kapasite_ton?: unknown;
-  plaka?: unknown;
-  deneyim_yili?: unknown;
 };
 
 const metin = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
@@ -25,6 +20,10 @@ export class ProfilService {
     if (!k) throw new HttpError(404, 'Kullanıcı bulunamadı.');
 
     const p = k.tasiyici_profil;
+    const sirket = k.rol === 'tasiyici' ? await db.sirket.findUnique({
+      where: { id: k.id },
+      select: { ad: true, _count: { select: { araclar: true } } }
+    }) : null;
     return {
       id: k.id,
       ad: k.ad,
@@ -32,6 +31,7 @@ export class ProfilService {
       email: k.email,
       telefon: k.telefon,
       rol: k.rol,
+      sirket: sirket ? { ad: sirket.ad, aracSayisi: sirket._count.araclar } : null,
       tasiyici_profil: p ? {
         arac_turu: p.arac_turu,
         kapasite_ton: Number(p.kapasite_ton),
@@ -64,33 +64,13 @@ export class ProfilService {
       if (baskasi && baskasi.id !== kullanici_id) throw new HttpError(409, 'Bu telefon numarası başka bir hesapta kullanılıyor.');
     }
 
-    // --- Taşıyıcı araç alanları (yalnızca taşıyıcı profili varsa) ---
-    let aracVerisi: { arac_turu: any; kapasite_ton: number; plaka: string; deneyim_yili: number } | null = null;
-    if (mevcut.tasiyici_profil) {
-      const arac_turu = metin(girdi.arac_turu);
-      const kapasite = Number(girdi.kapasite_ton);
-      const plaka = metin(girdi.plaka).toUpperCase();
-      const deneyim = Number(girdi.deneyim_yili ?? mevcut.tasiyici_profil.deneyim_yili);
-
-      if (!(ARAC_TURLERI as readonly string[]).includes(arac_turu)) throw new HttpError(400, 'Geçersiz araç türü.');
-      if (!Number.isFinite(kapasite) || kapasite <= 0 || kapasite > 100) throw new HttpError(400, 'Kapasite 0 ile 100 ton arasında olmalıdır.');
-      if (plaka.length < 5 || plaka.length > 15) throw new HttpError(400, 'Geçerli bir plaka girin.');
-      if (!Number.isInteger(deneyim) || deneyim < 0 || deneyim > 60) throw new HttpError(400, 'Deneyim yılı 0 ile 60 arasında olmalıdır.');
-
-      if (plaka !== mevcut.tasiyici_profil.plaka) {
-        const baskasi = await db.tasiyiciProfil.findUnique({ where: { plaka } });
-        if (baskasi && baskasi.kullanici_id !== kullanici_id) throw new HttpError(409, 'Bu plaka başka bir taşıyıcıya kayıtlı.');
-      }
-      aracVerisi = { arac_turu, kapasite_ton: kapasite, plaka, deneyim_yili: deneyim };
+    try {
+      await db.kullanici.update({where:{id:kullanici_id},data:{ad,soyad,telefon}});
+    } catch (err) {
+      if ((err as {code?:string}).code==='P2002')
+        throw new HttpError(409,'Bu telefon numarası başka bir hesapta kullanılıyor.');
+      throw err;
     }
-
-    await db.$transaction(async (tx) => {
-      await tx.kullanici.update({ where: { id: kullanici_id }, data: { ad, soyad, telefon } });
-      if (aracVerisi) {
-        await tx.tasiyiciProfil.update({ where: { kullanici_id }, data: aracVerisi });
-      }
-    });
-
     return this.getir(kullanici_id);
   }
 }

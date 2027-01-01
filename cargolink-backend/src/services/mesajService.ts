@@ -1,6 +1,19 @@
 import db from '../config/db.js';
 import { HttpError } from '../utils/httpError.js';
 import { BildirimService } from './bildirimService.js';
+import { dogrulanmisTasiyici } from './basvuru.js';
+import { takipKaydet, tarafKontrol, type Taraf } from './yukTakibi.js';
+import type { Prisma } from '@prisma/client';
+
+async function gorusmeBul(tx:Prisma.TransactionClient,id:string,kim:Taraf,kosul:Prisma.KullaniciWhereInput){
+  const g=await tx.gorusme.findUnique({where:{id},select:{
+    id:true,tasiyici:true,isveren:true,durum:true,bas:true,son:true
+  }});
+  tarafKontrol(g,kim);
+  if(!await tx.kullanici.count({where:{AND:[kosul,{id:g.tasiyici}]}}))
+    throw new HttpError(403,'Görüşme kullanılamıyor.');
+  return g;
+}
 
 const MAKS_UZUNLUK = 1000;
 
@@ -35,6 +48,25 @@ function sohbetFiltresi(ilan_id: string, isveren_id: string, tasiyici_id: string
 }
 
 export class MesajService {
+  static async gorusmeMesajlari(id:string,kim:Taraf,kosul:Prisma.KullaniciWhereInput=dogrulanmisTasiyici){
+    const g=await gorusmeBul(db,id,kim,kosul);
+    const where={gorusme_id:id,OR:[
+      {gonderen_id:g.isveren,alici_id:g.tasiyici},
+      {gonderen_id:g.tasiyici,alici_id:g.isveren}
+    ]};
+    await db.mesaj.updateMany({where:{...where,alici_id:kim.id,okundu:false},data:{okundu:true}});
+    const liste=await db.mesaj.findMany({where,orderBy:[{gonderim_tarihi:'asc'},{id:'asc'}],
+      select:{id:true,takip:true,mesaj_metni:true,gonderim_tarihi:true,gonderen_id:true,okundu:true}});
+    return {durum:g.durum,veri:liste.map(({gonderen_id,...m})=>({...m,benim:gonderen_id===kim.id}))};
+  }
+
+  static async gorusmeGonder(id:string,kim:Taraf,tip:unknown,metin:unknown,kosul:Prisma.KullaniciWhereInput=dogrulanmisTasiyici){
+    await db.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT id FROM "Gorusme" WHERE id=${id} AND (tasiyici=${kim.id} OR isveren=${kim.id}) FOR UPDATE`;
+      const g=await gorusmeBul(tx,id,kim,kosul);
+      await takipKaydet(tx,g,kim,tip,metin);
+    },{isolationLevel:'ReadCommitted'});
+  }
 
   // Sohbetin mesajlarını getirir ve bana gelenleri okundu yapar
   static async mesajlar(ilan_id: string, kullanici_id: string, karsi_id?: string) {

@@ -56,6 +56,7 @@ Lowbed
     son_giris_tarihi   DateTime?
     olusturma_tarihi   DateTime        @default(now())
     tasiyici_profil    TasiyiciProfil?
+    basvuru            TasiyiciBasvuru?
     ilanlar            Ilan[]
     teklifler          Teklif[]
     bildirimler        Bildirim[]
@@ -68,6 +69,25 @@ Lowbed
     odeme_yapilan      Odeme[]         @relation("OdemeIsveren")
     odeme_alinan       Odeme[]         @relation("OdemeTasiyici")
   }
+
+enum BasvuruDurumu {
+  eksik_belge
+  erisim_yok
+  beklemede
+  hata
+  dogrulandi
+}
+
+model TasiyiciBasvuru {
+  kullaniciId String @id
+  kullanici Kullanici @relation(fields: [kullaniciId], references: [id], onDelete: Cascade)
+  kapsam String
+  durum BasvuruDurumu
+  eksikler String[]
+  ozelVeri String
+  guncellendi DateTime @updatedAt
+  dogrulamaTarihi DateTime?
+}
 
 model TasiyiciProfil {
   id               String      @id @default(uuid())
@@ -150,6 +170,9 @@ model Belge {
 
 model Mesaj {
   id              String    @id @default(uuid())
+  gorusme_id      String?
+  gorusme         Gorusme?  @relation(fields: [gorusme_id], references: [id], onDelete: Cascade)
+  takip           String?
   ilan_id         String?
   ilan            Ilan?     @relation(fields: [ilan_id], references: [id], onDelete: Cascade)
   gonderen_id     String
@@ -161,6 +184,7 @@ model Mesaj {
   gonderim_tarihi DateTime  @default(now())
 
   @@index([ilan_id, gonderim_tarihi])
+  @@index([gorusme_id, gonderim_tarihi])
 }
 
 model Favori {
@@ -251,4 +275,52 @@ model Odeme {
   durum             OdemeDurumu @default(emanette)
   olusturma_tarihi  DateTime    @default(now())
   serbest_tarihi    DateTime?
+}
+
+model Sirket {
+  id String @id
+  ad String
+  tanitim String
+  belgeler Json
+  araclar FiloArac[]
+}
+
+model FiloArac {
+  plaka String @id
+  sahip String
+  sirket Sirket @relation(fields:[sahip], references:[id])
+  tur AracTuru
+  ton Float
+  sehir String
+  ozellik String
+  fotograflar String[]
+  konumTarihi DateTime @default(now())
+  @@index([sahip])
+}
+
+model Gorusme {
+  id String @id @default(uuid())
+  mesajlar Mesaj[]
+  isveren String
+  tasiyici String
+  plaka String
+  cikis String
+  varis String
+  bas String
+  son String
+  tur AracTuru
+  ton Float
+  yuk String
+  aciklama String? @db.VarChar(300)
+  sabitGidis Boolean @default(false)
+  yukFotografi String?
+  durum String @default("acik")
+  fiyatlar Json @default("[]")
+  testTutar Decimal? @db.Decimal(12, 2)
+  testHavuzTarihi DateTime?
+  testAktarimTarihi DateTime?
+  puan Int?
+  tarih DateTime @default(now())
+  @@index([tasiyici, plaka, durum])
+  @@index([isveren])
 }

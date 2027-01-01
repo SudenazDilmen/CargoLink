@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import db from '../config/db.js';
+import { dogrulanmisTasiyici } from '../services/basvuru.js';
 import { JWT_SECRET } from '../config/jwt.js';
 
 
@@ -11,7 +13,7 @@ export interface GecisliIstek extends Request {
 }
 
 export class AuthMiddleware {
-  static tokenDogrula(req: GecisliIstek, res: Response, next: NextFunction) {
+  static async tokenDogrula(req: GecisliIstek, res: Response, next: NextFunction) {
 
     const authHeader = req.headers.authorization;
 
@@ -31,6 +33,12 @@ export class AuthMiddleware {
 
       const cozulenToken = jwt.verify(token, JWT_SECRET) as { id: string; rol: string };
       
+      const {id,rol}=cozulenToken;
+      if(typeof id!=='string' || (rol!=='isveren' && rol!=='tasiyici') ||
+        !await db.kullanici.count({where:rol==='tasiyici'?{...dogrulanmisTasiyici,id}:{id,rol,aktif:true}})){
+        res.status(401).json({basarili:false,mesaj:'Etkin oturum veya doğrulanmış taşıyıcı kaydı yok.'});
+        return;
+      }
       req.kullanici = {
         id: cozulenToken.id,
         rol: cozulenToken.rol

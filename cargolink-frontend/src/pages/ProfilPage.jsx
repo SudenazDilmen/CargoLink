@@ -1,242 +1,149 @@
-import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useEffect, useReducer, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import Navbar from '../components/Navbar';
 import { profilGetirAPI, profilGuncelleAPI } from '../api/profil.api';
+import { alanHatalari, kisiselBilgiler, profilDurumu, profilReducer } from './profilDuzenleme';
 
-const ARAC_TIPLERI = ['Tir', 'Kamyonet', 'Kamyon', 'Frigorifik_Tir', 'Tenteli_Tir', 'Tanker', 'Lowbed'];
-const aracAdi = (t) => t.replace(/_/g, ' ');
+const alanlar = [
+    ['ad', 'Ad', 'given-name'],
+    ['soyad', 'Soyad', 'family-name'],
+    ['telefon', 'Telefon', 'tel'],
+];
+const kart = 'min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7';
+const baslik = 'font-baloo text-xl font-bold text-slate-950';
+const dugme = 'inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-60';
+const ikincil = dugme + ' border border-slate-300 bg-white text-slate-800 hover:bg-slate-50';
+const birincil = dugme + ' bg-slate-950 text-white hover:bg-slate-800';
+const etiket = 'mb-1 block text-sm text-slate-600';
 
-const inputClass =
-    'w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-950 outline-none transition-colors focus:border-slate-700 focus:ring-2 focus:ring-slate-200';
-const labelClass = 'mb-1.5 block text-sm font-medium text-slate-700';
+function PanelBaglantilari({profil}) {
+    const tasiyici = profil.rol === 'tasiyici';
+    const linkler = tasiyici ? [
+        ['/tasiyici','Şirketim ve filom'],
+        ['/tasiyici?sayfa=gorusmeler','Görüşmeler'],
+        ['/tasiyici?sayfa=gecmis','Taşıma geçmişi'],
+    ] : [
+        ['/isveren','Taşıyıcı ve araç bul'],
+        ['/isveren?sayfa=taleplerim','Taleplerim'],
+        ['/isveren?sayfa=gorusmeler','Görüşmeler'],
+        ['/isveren?sayfa=yardim','Yardım'],
+    ];
+    return <aside className={kart}>
+        <h2 className={baslik}>{tasiyici ? 'Taşıyıcı paneli' : 'İşveren paneli'}</h2>
+        {tasiyici && profil.sirket && <div className="mt-4 break-words border-l-2 border-slate-300 pl-3">
+            <p className="font-semibold">{profil.sirket.ad}</p>
+            <p className="mt-1 text-sm text-slate-600">{profil.sirket.aracSayisi} kayıtlı araç</p>
+        </div>}
+        {tasiyici && <p className="mt-3 text-sm leading-relaxed text-slate-600">
+            Şirket bilgilerinizi, araçlarınızı ve belgelerinizi “Şirketim ve filom” bölümünden yönetebilirsiniz.
+        </p>}
+        <nav aria-label="Panel bağlantıları" className="mt-4 divide-y divide-slate-100 border-t border-slate-200">
+            {linkler.map(([yol,ad])=><Link key={yol} to={yol}
+                className="flex min-h-12 items-center justify-between gap-3 py-3 text-sm font-medium text-slate-800 hover:underline">
+                {ad}<span className="text-lg text-slate-500" aria-hidden="true">→</span>
+            </Link>)}
+        </nav>
+    </aside>;
+}
 
-export default function ProfilPage() {
-    const { kullanici, girisYap } = useAuth();
-    const [profil, setProfil] = useState(null);
-    const [yukleniyor, setYukleniyor] = useState(true);
-    const [kaydediliyor, setKaydediliyor] = useState(false);
-    const [basari, setBasari] = useState(false);
-    const [hata, setHata] = useState('');
-    const { register, handleSubmit, reset } = useForm();
-
-    const formuDoldur = (p) => {
-        reset({
-            ad: p.ad,
-            soyad: p.soyad,
-            telefon: p.telefon || '',
-            arac_turu: p.tasiyici_profil?.arac_turu || 'Tir',
-            kapasite_ton: p.tasiyici_profil?.kapasite_ton ?? '',
-            plaka: p.tasiyici_profil?.plaka || '',
-            deneyim_yili: p.tasiyici_profil?.deneyim_yili ?? 0,
-        });
-    };
-
-    useEffect(() => {
-        let iptal = false;
-        (async () => {
-            try {
-                const res = await profilGetirAPI();
-                if (iptal) return;
-                setProfil(res.data.veri);
-                formuDoldur(res.data.veri);
-            } catch (err) {
-                if (!iptal) setHata(err.response?.data?.mesaj || 'Profil bilgileri yüklenemedi.');
-            } finally {
-                if (!iptal) setYukleniyor(false);
-            }
-        })();
-        return () => { iptal = true; };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    const onSubmit = async (data) => {
-        setKaydediliyor(true);
-        setHata('');
-        setBasari(false);
-        try {
-            const res = await profilGuncelleAPI(data);
-            const yeni = res.data.veri;
-            setProfil(yeni);
-            formuDoldur(yeni);
-            // Navbar ve diğer sayfalar güncel adı göstersin diye oturum bilgisini yenile
-            girisYap(localStorage.getItem('token'), {
-                ...kullanici,
-                ad: yeni.ad,
-                soyad: yeni.soyad,
-                telefon: yeni.telefon,
-            });
-            setBasari(true);
-            setTimeout(() => setBasari(false), 3000);
-        } catch (err) {
-            setHata(err.response?.data?.mesaj || 'Profil güncellenemedi.');
-        } finally {
-            setKaydediliyor(false);
-        }
-    };
-
-    if (!kullanici) return null;
-
-    const isverenMi = kullanici.rol === 'isveren';
-    const tasiyiciMi = kullanici.rol === 'tasiyici';
-    const p = profil?.tasiyici_profil;
-    const tamAd = profil ? `${profil.ad} ${profil.soyad}` : `${kullanici.ad || ''} ${kullanici.soyad || ''}`.trim();
-
-    return (
-        <div className="min-h-screen bg-slate-50">
-            <Navbar />
-
-            <div className="mx-auto max-w-2xl px-4 py-8">
-                <h1 className="mb-6 font-baloo text-2xl font-bold text-slate-950">Profilim</h1>
-
-                {yukleniyor ? (
-                    <p className="py-12 text-center text-sm text-slate-500">Yükleniyor...</p>
-                ) : !profil ? (
-                    <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                        {hata || 'Profil bilgileri yüklenemedi.'}
-                    </div>
-                ) : (
-                    <form onSubmit={handleSubmit(onSubmit)}>
-                        <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                            <div className="mb-6 flex items-center gap-5">
-                                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-slate-950">
-                                    <span className="font-baloo text-2xl font-bold text-white">
-                                        {tamAd[0]?.toUpperCase()}
-                                    </span>
-                                </div>
-
-                                <div className="min-w-0">
-                                    <h2 className="font-baloo text-xl font-bold text-slate-950">{tamAd}</h2>
-                                    <p className="break-words text-sm text-slate-600">{profil.email}</p>
-                                    <span
-                                        className={`mt-1 inline-block rounded-full px-2.5 py-1 text-xs font-medium ${
-                                            isverenMi ? 'bg-slate-100 text-slate-900' : 'bg-blue-50 text-blue-900'
-                                        }`}
-                                    >
-                                        {isverenMi ? '🏢 İşveren' : '🚛 Taşıyıcı'}
-                                    </span>
-                                </div>
-                            </div>
-
-                            {basari && (
-                                <div className="mb-4 rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm font-medium text-slate-900">
-                                    ✅ Profil başarıyla güncellendi.
-                                </div>
-                            )}
-                            {hata && (
-                                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
-                                    {hata}
-                                </div>
-                            )}
-
-                            <div className="space-y-4">
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label htmlFor="ad" className={labelClass}>Ad</label>
-                                        <input id="ad" className={inputClass} {...register('ad', { required: true })} />
-                                    </div>
-                                    <div>
-                                        <label htmlFor="soyad" className={labelClass}>Soyad</label>
-                                        <input id="soyad" className={inputClass} {...register('soyad', { required: true })} />
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label htmlFor="telefon" className={labelClass}>Telefon</label>
-                                    <input
-                                        id="telefon"
-                                        placeholder="05XX XXX XXXX"
-                                        className={inputClass}
-                                        {...register('telefon', { required: true })}
-                                    />
-                                </div>
-
-                                <div>
-                                    <label htmlFor="email" className={labelClass}>E-posta</label>
-                                    <input
-                                        id="email"
-                                        disabled
-                                        value={profil.email}
-                                        className="w-full cursor-not-allowed rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-600"
-                                    />
-                                    <p className="mt-1 text-xs text-slate-500">E-posta değiştirilemez</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {tasiyiciMi && p && (
-                            <div className="mb-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                                <h3 className="mb-4 font-baloo text-base font-bold text-slate-950">🚛 Araç Bilgileri</h3>
-
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label htmlFor="arac_turu" className={labelClass}>Araç tipi</label>
-                                        <select id="arac_turu" className={inputClass} {...register('arac_turu')}>
-                                            {ARAC_TIPLERI.map((t) => (
-                                                <option key={t} value={t}>{aracAdi(t)}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label htmlFor="kapasite_ton" className={labelClass}>Kapasite (ton)</label>
-                                        <input
-                                            id="kapasite_ton"
-                                            type="number"
-                                            min="0.1"
-                                            max="100"
-                                            step="0.1"
-                                            className={inputClass}
-                                            {...register('kapasite_ton', { required: true })}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label htmlFor="plaka" className={labelClass}>Plaka</label>
-                                        <input id="plaka" className={inputClass} {...register('plaka', { required: true })} />
-                                    </div>
-                                    <div>
-                                        <label htmlFor="deneyim_yili" className={labelClass}>Deneyim (yıl)</label>
-                                        <input
-                                            id="deneyim_yili"
-                                            type="number"
-                                            min="0"
-                                            max="60"
-                                            className={inputClass}
-                                            {...register('deneyim_yili')}
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-xs text-slate-600">Ortalama puan:</span>
-                                        <span className="text-sm font-semibold text-slate-950">
-                                            {p.ortalama_puan > 0 ? `⭐ ${p.ortalama_puan.toFixed(1)}` : 'Henüz puan yok'}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-xs text-slate-600">Onay durumu:</span>
-                                        <span
-                                            className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                                                p.onaylandi ? 'bg-slate-100 text-slate-900' : 'bg-amber-50 text-amber-900'
-                                            }`}
-                                        >
-                                            {p.onaylandi ? '✅ Onaylı' : '⏳ Onay bekliyor'}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        <button
-                            type="submit"
-                            disabled={kaydediliyor}
-                            className="rounded-xl bg-slate-950 px-6 py-2.5 font-baloo font-bold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
-                        >
-                            {kaydediliyor ? 'Kaydediliyor...' : 'Kaydet'}
-                        </button>
-                    </form>
-                )}
+export function ProfilIcerigi({durum, gonder, kaydet, children}) {
+    const {profil, taslak, bilgi, hata, hatalar, kaydediliyor} = durum;
+    const harfler = (profil.ad.charAt(0)+profil.soyad.charAt(0)).toLocaleUpperCase('tr-TR');
+    return <main className="mx-auto max-w-5xl px-4 py-6 text-slate-900 sm:px-6 sm:py-10">
+        <header className="flex min-w-0 items-center gap-4 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-950 p-5 text-white sm:gap-6 sm:p-8">
+            <div aria-hidden="true" className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-slate-100 font-baloo text-xl font-bold text-slate-900 sm:h-20 sm:w-20 sm:text-3xl">{harfler}</div>
+            <div className="min-w-0">
+                <p className="text-sm text-slate-300">Profilim · {profil.rol==='isveren'?'İşveren':'Taşıyıcı'}</p>
+                <h1 className="mt-1 break-words font-baloo text-2xl font-bold leading-tight sm:text-3xl">{profil.ad} {profil.soyad}</h1>
             </div>
+        </header>
+        <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
+            <section className={kart} aria-labelledby="kisisel-baslik">
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                    <h2 id="kisisel-baslik" className={baslik}>Kişisel bilgiler</h2>
+                    {!taslak && <button type="button" className={ikincil} onClick={()=>gonder({tip:'duzenle'})}>Düzenle</button>}
+                </div>
+                {bilgi && <p role="status" className="mb-4 rounded-lg bg-slate-100 p-3 text-sm">{bilgi}</p>}
+                <form noValidate onSubmit={kaydet}>
+                    <div className="grid min-w-0 grid-cols-1 gap-5 sm:grid-cols-2">
+                        {alanlar.map(([alan,ad,autoComplete])=><div key={alan} className="min-w-0">
+                            {taslak ? <>
+                                <label className={etiket} htmlFor={alan}>{ad}</label>
+                                <input id={alan} name={alan} type={alan==='telefon'?'tel':'text'} required autoComplete={autoComplete}
+                                    value={taslak[alan]} disabled={kaydediliyor}
+                                    onChange={e=>gonder({tip:'degistir',alan,deger:e.target.value})}
+                                    aria-invalid={Boolean(hatalar[alan])} aria-describedby={hatalar[alan]?alan+'-hata':undefined}
+                                    className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-base focus:border-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-200 aria-invalid:border-red-600"/>
+                                {hatalar[alan] && <p role="alert" id={alan+'-hata'} className="mt-1 text-sm text-red-700">{hatalar[alan]}</p>}
+                            </> : <dl><dt className={etiket}>{ad}</dt><dd className="break-words font-medium">{profil[alan]}</dd></dl>}
+                        </div>)}
+                        <dl className="min-w-0">
+                            <dt className={etiket}>E-posta</dt>
+                            <dd className="break-all font-medium">{profil.email}</dd>
+                            <dd className="mt-1 text-sm text-slate-600">E-posta adresi değiştirilemez.</dd>
+                        </dl>
+                    </div>
+                    {hata && <p role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-800">{hata}</p>}
+                    {taslak && <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-5">
+                        <button type="button" className={ikincil} disabled={kaydediliyor} onClick={()=>gonder({tip:'iptal'})}>İptal</button>
+                        <button type="submit" className={birincil} disabled={kaydediliyor}>{kaydediliyor?'Kaydediliyor…':'Kaydet'}</button>
+                    </div>}
+                </form>
+            </section>
+            {children ?? <PanelBaglantilari profil={profil}/>}
         </div>
-    );
+    </main>;
+}
+
+function ProfilFormu({ilkProfil}) {
+    const {kullanici,girisYap}=useAuth();
+    const [durum,gonder]=useReducer(profilReducer,ilkProfil,profilDurumu);
+
+    async function kaydet(e){
+        e.preventDefault();
+        if(!durum.taslak||durum.kaydediliyor) return;
+        const hatalar=alanHatalari(durum.taslak);
+        const ilkHata=Object.keys(hatalar)[0];
+        if(ilkHata){
+            gonder({tip:'gecersiz',hatalar});
+            e.currentTarget.elements.namedItem(ilkHata)?.focus();
+            return;
+        }
+        const token=localStorage.getItem('token');
+        gonder({tip:'kaydet'});
+        try {
+            const {data}=await profilGuncelleAPI(kisiselBilgiler(durum.taslak));
+            const profil=data.veri;
+            if(token && token===localStorage.getItem('token') && kullanici.id===profil.id){
+                girisYap(token,{...kullanici,...kisiselBilgiler(profil)});
+            }
+            gonder({tip:'basarili',profil});
+        } catch(err){
+            gonder({tip:'hata',mesaj:err.response?.data?.mesaj || 'Bilgiler kaydedilemedi. Tekrar deneyin.'});
+        }
+    }
+    return <ProfilIcerigi durum={durum} gonder={gonder} kaydet={kaydet}/>;
+}
+
+export default function ProfilPage(){
+    const [profil,setProfil]=useState(null);
+    const [hata,setHata]=useState('');
+    const [deneme,tekrar]=useState(0);
+    useEffect(()=>{
+        let aktif=true;
+        profilGetirAPI().then(({data})=>{if(aktif) setProfil(data.veri)})
+            .catch(err=>{if(aktif) setHata(err.response?.data?.mesaj || 'Profil bilgileri yüklenemedi.')});
+        return ()=>{aktif=false};
+    },[deneme]);
+    return <div className="min-h-screen bg-slate-50">
+        <Navbar/>
+        {profil ? <ProfilFormu ilkProfil={profil}/> :
+            <main className="mx-auto max-w-5xl space-y-4 px-4 py-10">
+                {hata ? <>
+                    <p role="alert" className="text-red-800">{hata}</p>
+                    <button className={ikincil} onClick={()=>{setHata('');tekrar(n=>n+1)}}>Tekrar dene</button>
+                </> : <p role="status">Profil yükleniyor…</p>}
+            </main>}
+    </div>;
 }

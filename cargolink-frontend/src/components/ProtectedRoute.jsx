@@ -15,7 +15,7 @@ export default function ProtectedRoute({ children, izinliRoller }) {
     if (!kullanici) return <Navigate to="/giris" replace />;
 
     if (izinliRoller && !izinliRoller.includes(kullanici.rol)) {
-        return <Navigate to="/ilanlar" replace />;
+        return <Navigate to="/" replace />;
     }
 
     return children;

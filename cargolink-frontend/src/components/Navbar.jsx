@@ -1,7 +1,6 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useState } from 'react';
-import BildirimZili from './BildirimZili';
 
 export default function Navbar() {
     const { kullanici, kullaniciTamAd, cikisYap } = useAuth();
@@ -10,19 +9,20 @@ export default function Navbar() {
     const [menuAcik, setMenuAcik] = useState(false);
 
     const isActive = (path) =>
-        location.pathname === path
+        location.pathname + location.search === path
             ? 'text-cargo-500 font-semibold'
             : 'text-gray-500 hover:text-cargo-400';
 
     const isverenLinks = [
-        { to: '/ilanlar', label: 'Tüm İlanlar' },
-        { to: '/ilanlar/olustur', label: ' İlan Oluştur' },
-        { to: '/isveren', label: 'Panelim' },
+        { to: '/', label: 'Ana Sayfa' },
+        { to: '/isveren', label: 'Taşıyıcı ve Araç Bul' },
+        { to: '/isveren?sayfa=taleplerim', label: 'Taleplerim' },
+        { to: '/isveren?sayfa=gorusmeler', label: 'Görüşmeler' },
+        { to: '/isveren?sayfa=yardim', label: 'Yardım' },
     ];
 
     const tasiyiciLinks = [
-        { to: '/ilanlar', label: 'İlanlar' },
-        { to: '/tasiyici', label: 'Panelim' },
+        { to: '/tasiyici', label: 'Filom' },
     ];
 
     const links = kullanici?.rol === 'isveren' ? isverenLinks
@@ -39,7 +39,7 @@ export default function Navbar() {
     return (
         <nav className="bg-white border-b border-gray-100 sticky top-0 z-40 shadow-sm">
             <div className="max-w-7xl mx-auto px-4">
-                <div className="flex items-center justify-between h-14">
+                <div className="flex flex-wrap items-center justify-between min-h-14 py-2">
 
                     <Link to="/" className="flex items-center gap-2">
                         <div className="w-7 h-7 bg-slate-800 rounded-lg flex items-center justify-center">
@@ -48,9 +48,9 @@ export default function Navbar() {
                         <span className="font-baloo font-bold text-slate-800 text-xl">CargoLink</span>
                     </Link>
 
-                    <div className="hidden md:flex items-center gap-6">
+                    <div className="order-last flex w-full flex-wrap items-center gap-x-5 gap-y-2 py-2 xl:order-none xl:w-auto">
                         {links.map((l) => (
-                            <Link key={l.to} to={l.to}
+                            <Link key={l.to} to={l.to} onClick={()=>setMenuAcik(false)}
                                 className={`text-sm transition-colors font-medium ${isActive(l.to)}`}>
                                 {l.label}
                             </Link>
@@ -59,7 +59,6 @@ export default function Navbar() {
 
                     {kullanici ? (
                         <div className="flex items-center gap-1">
-                            <BildirimZili />
                             <div className="relative">
                                 <button onClick={() => setMenuAcik(!menuAcik)}
                                     className="flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-slate-100 transition-colors">
@@ -67,7 +66,7 @@ export default function Navbar() {
                                         <span className="text-slate-800 text-xs font-bold">{ilkHarf}</span>
                                     </div>
                                     <div className="hidden md:block text-left">
-                                        <p className="text-xs font-semibold text-gray-800 leading-tight">{tamAd}</p>
+                                        <p className="max-w-40 truncate text-xs font-semibold text-gray-800 leading-tight">{tamAd}</p>
                                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium
                         ${kullanici.rol === 'isveren' ? 'bg-slate-100 text-slate-900' : 'bg-blue-100 text-blue-700'}`}>
                                             {kullanici.rol === 'isveren' ? 'İşveren' : 'Taşıyıcı'}

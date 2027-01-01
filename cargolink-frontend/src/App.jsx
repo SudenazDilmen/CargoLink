@@ -1,41 +1,41 @@
-import { BrowserRouter, Routes, Route, Navigate,Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 
 import GirisPage from './pages/GirisPage';
 import KayitPage from './pages/KayitPage';
-import IlanlarPage from './pages/IlanlarPage';
-import IlanDetayPage from './pages/IlanDetayPage';
-import IlanOlusturPage from './pages/IlanOlusturPage';
-import IsverenDashboard from './pages/IsverenDashboard';
-import TasiyiciDashboard from './pages/TasiyiciDashboard';
+import Panel from './pages/Panel';
 import ProfilPage from './pages/ProfilPage';
+import { rolIcerikleri } from './pages/rolIcerikleri';
+import { lazy, Suspense } from 'react';
+
+const TestTasiyici = import.meta.env.DEV && import.meta.env.MODE==='development' && import.meta.hot &&
+    typeof window!=='undefined' && /^http:\/\/localhost:517[34]$/.test(window.location.origin)
+    ? lazy(()=>import('../dev/TestTasiyici.jsx')) : null;
 import AnaSayfa from './pages/AnaSayfa';
 
 export default function App() {
+  if (TestTasiyici && window.location.pathname==='/yerel-test/tasiyici') {
+    return <Suspense fallback={<p>TEST oturumu açılıyor…</p>}><TestTasiyici/></Suspense>;
+  }
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<AnaSayfa />} />
+          {Object.entries(rolIcerikleri).map(([rol, sayfa]) => (
+            <Route key={rol} path={sayfa.yol} element={<AnaSayfa key={rol} rol={rol} />} />
+          ))}
           <Route path="/giris" element={<GirisPage />} />
           <Route path="/kayit" element={<KayitPage />} />
-          <Route element={<ProtectedRoute><Outlet/></ProtectedRoute>}>
-            <Route path="/ilanlar" element={<IlanlarPage />}/>
-            <Route path="/ilanlar/:id" element={<IlanDetayPage />}/>
-            <Route path="/ilanlar/olustur" element={<ProtectedRoute izinliRoller={['isveren']}>
-              <IlanOlusturPage />
-            </ProtectedRoute>
-            }/>
-          </Route>
           <Route path="/isveren" element={
             <ProtectedRoute izinliRoller={['isveren']}>
-              <IsverenDashboard />
+              <Panel />
             </ProtectedRoute>
           } />
           <Route path="/tasiyici" element={
             <ProtectedRoute izinliRoller={['tasiyici']}>
-              <TasiyiciDashboard />
+              <Panel />
             </ProtectedRoute>
           } />
           <Route path="/profil" element={
@@ -43,7 +43,7 @@ export default function App() {
               <ProfilPage />
             </ProtectedRoute>
           } />
-          <Route path="*" element={<Navigate to="/ilanlar" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
