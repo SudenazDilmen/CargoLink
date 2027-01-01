@@ -14,9 +14,9 @@ const FAYDA_GORSELLERI = [
 
 const FAYDALAR = [
     ['Türkiye’de geliştirildi', 'Türk kurucuların geliştirdiği CargoLink, Türkiye’deki kara yolu taşımacılığının ihtiyaçlarına odaklanır.'],
-    ['Aynı yük için teklifleri karşılaştırın', 'İlanınızı bir kez yayınlayın. Gelen fiyatları yan yana görün ve bütçenize uygun teklifi seçin.'],
-    ['Güzergâhınıza uygun yükü bulun', 'Çıkış ve varış şehirlerine göre ilanları süzün. Rotanıza uyan yükleri inceleyip teklif verin.'],
-    ['Taşıma detaylarını netleştirin', 'Yükleme saati ve teslimat koşulları gibi ayrıntıları ilan üzerinden mesajlaşarak konuşun.'],
+    ['Uygun taşıyıcıyı kendiniz seçin', 'Çıkış, varış ve gidiş tarihine göre taşıyıcıları süzün; size uygun olana iş isteğinizi doğrudan gönderin.'],
+    ['Rotanıza uyan işleri alın', 'Araçlarınızın durumunu yönetin; işverenlerden gelen istekleri inceleyip yalnızca uygun olanları kabul edin.'],
+    ['Taşıma detaylarını netleştirin', 'Yükleme saati ve teslimat koşulları gibi ayrıntıları kabul etmeden önce uygulama içinden mesajlaşarak konuşun.'],
 ];
 
 function faydayaGec(durum, yon) {
@@ -46,8 +46,10 @@ export default function AnaSayfa() {
     }, [gecis, faydalarGorunuyor]);
 
     const { kullanici, yukleniyor } = useAuth();
-    const ilanlarHedefi = kullanici ? '/ilanlar' : '/giris';
-    const ilanlarButonYazisi = kullanici ? 'İlanları Gör' : 'İlanları Görmek İçin Giriş Yap';
+    const hedefSayfa = !kullanici ? '/giris' : kullanici.rol === 'isveren' ? '/tasiyicilar' : kullanici.rol === 'tasiyici' ? '/panel' : '/';
+    const hedefEtiket = !kullanici ? 'Giriş Yap' : kullanici.rol === 'isveren' ? 'Taşıyıcılar' : 'Panelim';
+    const ilanlarHedefi = hedefSayfa;
+    const ilanlarButonYazisi = !kullanici ? 'Başlamak İçin Giriş Yap' : kullanici.rol === 'isveren' ? 'Taşıyıcıları Gör' : 'Panelime Git';
     const [yuklemeGorseliHazir, setYuklemeGorseliHazir] = useState(false);
     const headerRef = useRef(null);
     const heroRef = useRef(null);
@@ -99,7 +101,7 @@ export default function AnaSayfa() {
         <header ref={headerRef} className="border-b border-slate-200 bg-white px-4 py-3 sticky top-0 z-50 grid grid-cols-[auto_1fr] gap-y-3 md:grid-cols-[1fr_auto_1fr] items-center">
             <Link to="/" className="font-baloo text-xl font-bold text-cargo-700">CargoLink</Link>
             <nav aria-label="Ana Menü" className="flex items-center gap-6 col-span-2 row-start-2 justify-center md:col-span-1 md:row-start-auto">
-                <Link to="/ilanlar">İlanlar</Link>
+                <Link to={hedefSayfa}>{hedefEtiket}</Link>
                 <a href="#hakkimizda">Hakkımızda</a>
                 <a href="#nasıl-çalisir">Nasıl Çalışır</a>
             </nav>
@@ -139,7 +141,7 @@ export default function AnaSayfa() {
                                 style={{ opacity: yukSahibi, transform: 'translateX(' + (yukSahibi - 1) * 24 + 'px)' }}
                             >
                                 <p className="text-sm font-semibold sm:text-lg">Yük Sahibi</p>
-                                <p className="mt-1 text-xs text-slate-200 sm:text-sm">Yükünü ilan ver</p>
+                                <p className="mt-1 text-xs text-slate-200 sm:text-sm">Taşıyıcıyı seç, isteği gönder</p>
                             </div>
 
                             <div className="relative col-start-2 row-start-1 h-0.5" aria-hidden="true">
@@ -250,9 +252,9 @@ export default function AnaSayfa() {
                         <h2 id="nasil-calisir-baslik" className="text-3xl font-bold leading-tight sm:text-4xl">CargoLink nasıl çalışır?</h2>
                         <ol className="mt-6 divide-y divide-slate-300">
                             {[
-                                ['Yükünüzü yayınlayın', 'Çıkış ve varış şehirlerini, yük türünü ve yükleme tarihini girin.'],
-                                ['Taşıyıcılardan teklif alın', 'Güzergâhına uygun yük arayan taşıyıcılar ilanınızı inceleyip fiyat tekliflerini gönderir.'],
-                                ['Taşıyıcınızı seçin', 'Gelen teklifleri karşılaştırın ve taşıma ayrıntılarını ilan üzerinden konuşun.'],
+                                ['Taşıyıcıyı bulun', 'Taşıyıcıları listeleyin; çıkış ve varış şehrini ve gidiş tarihini seçerek uygun olanları süzün.'],
+                                ['İş isteğinizi gönderin', 'Yük bilgilerini, ücreti ve istediğiniz belgeleri yazıp seçtiğiniz taşıyıcıya iletin.'],
+                                ['Konuşun, anlaşın, başlatın', 'Taşıyıcı belgeleri görür, sizinle yazışır ve isteği kabul eder; son onayı siz verince iş başlar.'],
                             ].map(([baslik, aciklama], index) => (
                                 <li key={baslik} className="flex items-start gap-4 py-4">
                                     <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white">{index + 1}</span>
@@ -266,7 +268,7 @@ export default function AnaSayfa() {
                     </div>
 
                     <figure className="rounded-2xl bg-gradient-to-b from-slate-100 via-slate-200 to-slate-300 p-4 text-slate-950 sm:p-8 md:col-start-1 md:row-start-1 md:bg-gradient-to-l md:from-slate-100 md:via-slate-200 md:to-slate-300">
-                        <figcaption className="mb-4 text-sm font-semibold text-slate-700">Örnek yük ilanı ve teklifler</figcaption>
+                        <figcaption className="mb-4 text-sm font-semibold text-slate-700">Örnek iş isteği</figcaption>
                         <div className="rounded-xl border border-slate-200 bg-white p-5 text-slate-950 shadow-sm">
                             <p className="text-sm font-medium text-slate-600">Paletli yük · 12 ton</p>
                             <p className="mt-2 text-xl font-bold sm:text-2xl">Konya → İstanbul</p>
@@ -300,7 +302,7 @@ export default function AnaSayfa() {
                         <div className="grid grid-cols-2 gap-4 text-center">
                             <div>
                                 <p className="text-3xl font-bold text-slate-100">50 bin+</p>
-                                <p className="mt-1 text-sm text-slate-200">Aktif yük ilanı</p>
+                                <p className="mt-1 text-sm text-slate-200">Aktif yük</p>
                             </div>
 
                             <div className="border-l border-slate-700">
@@ -319,11 +321,11 @@ export default function AnaSayfa() {
                             Türkiye’de yük sahipleriyle taşıyıcıları buluşturuyoruz
                         </h2>
                         <p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-700">
-                            CargoLink’te yük sahipleri bir taşıma ilanı yayınlayıp gelen teklifleri karşılaştırabilir.
-                            Taşıyıcılar da güzergâhlarına uygun yükleri bulup teklif verebilir.
+                            CargoLink’te yük sahipleri uygun taşıyıcıyı seçip iş isteğini doğrudan gönderebilir.
+                            Taşıyıcılar da istekleri inceleyip kendi koşullarıyla kabul edebilir.
                         </p>
-                        <Link to="/ilanlar" className="mt-6 inline-flex items-center gap-2 rounded-lg bg-slate-950 px-5 py-3 font-semibold text-white transition-colors hover:bg-slate-700">
-                            Yük İlanlarını Gör <span aria-hidden="true">→</span>
+                        <Link to={hedefSayfa} className="mt-6 inline-flex items-center gap-2 rounded-lg bg-slate-950 px-5 py-3 font-semibold text-white transition-colors hover:bg-slate-700">
+                            Başla <span aria-hidden="true">→</span>
                         </Link>
                     </div>
                     <div className="relative min-h-64 md:min-h-[28rem]">
@@ -341,12 +343,12 @@ export default function AnaSayfa() {
             <section aria-labelledby="yuk-bul-baslik" className="bg-gradient-to-b from-slate-950 to-slate-900 px-6 py-14 text-white md:py-20">
                 <div className="mx-auto grid max-w-6xl items-center gap-8 md:gap-12 md:[&:has(img:not([hidden]))]:grid-cols-2">
                     <div className="max-w-xl">
-                        <h2 id="yuk-bul-baslik" className="text-3xl font-bold leading-tight md:text-4xl">Bir sonraki yükünüzü bulun</h2>
+                        <h2 id="yuk-bul-baslik" className="text-3xl font-bold leading-tight md:text-4xl">Bir sonraki işinizi alın</h2>
                         <p className="mt-4 max-w-md text-base leading-relaxed text-slate-200 md:text-lg">
-                            Çıkış ve varış şehirlerine göre ilanları süzün. Güzergâhınıza uygun yükleri inceleyin ve fiyat teklifinizi verin.
+                            İşverenlerden gelen iş isteklerini inceleyin, belgeleri görün, yazışın ve güzergâhınıza uygun olanı kabul edin.
                         </p>
-                        <Link to="/ilanlar" className="mt-6 inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 font-semibold text-slate-950 transition-colors hover:bg-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                            Yük İlanlarını Gör <span aria-hidden="true">→</span>
+                        <Link to={hedefSayfa} className="mt-6 inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 font-semibold text-slate-950 transition-colors hover:bg-slate-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                            Başla <span aria-hidden="true">→</span>
                         </Link>
                     </div>
                         <img
@@ -366,7 +368,7 @@ export default function AnaSayfa() {
                             Daha az yolculuk, daha fazla kazanç
                         </h2>
                         <p className="mt-4 text-lg leading-relaxed text-slate-700">
-                            Teslimattan sonra dönüş güzergâhınızdaki yük ilanlarına
+                            Teslimattan sonra dönüş güzergâhınızdaki iş isteklerine
                             bakın. Rotanıza ve aracınıza uygun bir yük bulduğunuzda,
                             aynı yolculukta başka bir taşıma ihtiyacını da
                             karşılayabilirsiniz.
@@ -394,7 +396,7 @@ export default function AnaSayfa() {
                         </h2>
 
                         <p className="mt-4 max-w-xl text-lg leading-relaxed text-slate-200">
-                            CargoLink’te yük ilanlarını ve ilan detaylarını görmek için
+                            CargoLink’te taşıyıcıları ve iş isteklerini görmek için
                             hesabınızla giriş yapmanız gerekir.
                         </p>
                     </div>
@@ -455,9 +457,9 @@ export default function AnaSayfa() {
                     <h2 id="sss-baslik" className="text-3xl font-bold md:text-4xl">Sık sorulan sorular</h2>
                     <div className="mt-7 divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white md:mt-0">
                         {[
-                            ['Yük ilanı nasıl oluşturulur?', 'İşveren hesabınızdan İlan Oluştur sayfasına gidin. Yük bilgilerini, güzergâhı ve yükleme tarihini girerek ilanınızı yayınlayın.'],
-                            ['Yük ilanlarına nasıl teklif verebilirim?', 'Taşıyıcı hesabınızla giriş yapın. İlanlar sayfasından uygun bir ilanı açarak taşıma ücretinizi ve varsa mesajınızı gönderin.'],
-                            ['Gelen teklifleri nereden görebilirim?', 'İşveren panelinizden ilgili ilanı açın. Gelen teklifleri ilan detayında inceleyip karşılaştırabilirsiniz.'],
+                            ['İş isteği nasıl gönderilir?', 'İşveren hesabınızdan Taşıyıcılar sayfasına gidin, gerekirse çıkış/varış ve tarihe göre süzün. Uygun taşıyıcıda İş isteği gönder’e basıp yük bilgilerini doldurun.'],
+                            ['Gelen isteği nasıl kabul ederim?', 'Taşıyıcı hesabınızda Panelim > İşverenden gelen istekler bölümünden isteği açın; belgeleri yükleyip işverenle yazışın, anlaşınca isteği kabul edin.'],
+                            ['Taşıyıcı kabul edince ne olur?', 'Size bildirim gelir. Son onayı verdiğinizde iş başlar; takip, ödeme ve mesajlaşma iş ekranında sürer.'],
                         ].map(([soru, cevap]) => (
                             <details key={soru} className="group">
                                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-5 py-4 font-semibold transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-700 [&::-webkit-details-marker]:hidden">
@@ -475,7 +477,7 @@ export default function AnaSayfa() {
             <div className="mx-auto grid max-w-6xl gap-10 sm:grid-cols-[1.4fr_1fr_1fr]">
                 <div>
                     <Link to="/" className="font-baloo text-2xl font-bold text-white hover:underline">CargoLink</Link>
-                    <p className="mt-3 max-w-xs text-sm leading-relaxed">Yük sahipleri ve taşıyıcılar için yük ilanı ve teklif platformu.</p>
+                    <p className="mt-3 max-w-xs text-sm leading-relaxed">Yük sahipleri ve taşıyıcılar için doğrudan iş isteği platformu.</p>
                 </div>
                 <nav aria-label="CargoLink hakkında" className="flex flex-col items-start gap-3 text-sm">
                     <p className="font-semibold text-white">CargoLink hakkında</p>
@@ -485,7 +487,7 @@ export default function AnaSayfa() {
                 </nav>
                 <nav aria-label="Hızlı bağlantılar" className="flex flex-col items-start gap-3 text-sm">
                     <p className="font-semibold text-white">Hızlı bağlantılar</p>
-                    <Link to="/ilanlar" className="hover:text-white hover:underline">Yük İlanları</Link>
+                    <Link to={hedefSayfa} className="hover:text-white hover:underline">{hedefEtiket}</Link>
                     {!yukleniyor && (kullanici ? (
                         <Link to="/profil" className="hover:text-white hover:underline">Profilim</Link>
                     ) : (

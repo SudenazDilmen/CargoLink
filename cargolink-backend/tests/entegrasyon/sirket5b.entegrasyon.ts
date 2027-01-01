@@ -4,6 +4,7 @@ import type { Server } from 'http';
 import express from 'express';
 import db from '../../src/config/db.js';
 import teklifRoutes from '../../src/routes/teklifRoutes.js';
+import istekRoutes from '../../src/routes/istekRoutes.js';
 import mesajRoutes from '../../src/routes/mesajRoutes.js';
 import odemeRoutes from '../../src/routes/odemeRoutes.js';
 import { token, istek } from './yardimci.js';
@@ -16,7 +17,7 @@ let teklifId = '';
 
 before(async () => {
   const app = express(); app.use(express.json());
-  app.use('/api/teklifler', teklifRoutes); app.use('/api/mesajlar', mesajRoutes); app.use('/api/odemeler', odemeRoutes);
+  app.use('/api/teklifler', teklifRoutes); app.use('/api/istekler', istekRoutes); app.use('/api/mesajlar', mesajRoutes); app.use('/api/odemeler', odemeRoutes);
   srv = app.listen(0); T = `http://localhost:${(srv.address() as any).port}`;
 
   await kul('g0', 'Isveren', 'isveren');
@@ -38,41 +39,31 @@ after(async () => { srv.close(); await db.$disconnect(); });
 import * as tbs from '../../src/services/tasiyiciBelgeService.js';
 const onayiAtla = () => { (tbs.TasiyiciBelgeService as any).onayiDogrula = async () => {}; };
 
-test('5b: şirket çalışanı (operasyon) şirket adına teklif verir; sirket_id şirkettir, tasiyici_id teklifi giren kişi', async () => {
+test('5b: şirket isteği kabul yetkisi teklif.ver rolünde: operasyon kabul eder; filo yöneticisi ve sürücü edemez', async () => {
   onayiAtla();
-  const r = await istek(T, '/api/teklifler', { token: t('g2'), method: 'POST', body: { ilan_id: 'gi1', teklif_fiyat: 5000, tahmini_sure: '2 gün' } });
-  assert.equal(r.durum, 201, JSON.stringify(r.json));
-  teklifId = r.json.veri.id;
-  const k = await db.teklif.findUnique({ where: { id: teklifId } });
-  assert.deepEqual([k?.sirket_id, k?.tasiyici_id], ['ga', 'g2']);
-  const bil = await db.bildirim.findFirst({ where: { kullanici_id: 'g0', tip: 'yeni_teklif' } });
-  assert.match(bil!.mesaj, /G Lojistik/);
+  // İşveren gi1 için şirkete doğrudan istek gönderir (hedef şirket ga; sohbet/ödeme anahtarı teklifi giren kişi g2)
+  await db.ilan.update({ where: { id: 'gi1' }, data: { hedef_sirket_id: 'ga' } });
+  const k = await db.teklif.create({ data: { ilan_id: 'gi1', tasiyici_id: 'g2', sirket_id: 'ga', teklif_fiyat: 4800, tahmini_sure: 'x', mesaj: '' } });
+  teklifId = k.id;
+  assert.equal((await istek(T, `/api/istekler/${teklifId}/kabul`, { token: t('g3'), method: 'POST' })).durum, 403);   // filo yöneticisi teklif.ver yok
+  assert.equal((await istek(T, `/api/istekler/${teklifId}/kabul`, { token: t('g6'), method: 'POST' })).durum, 403);   // sürücü
+  assert.equal((await istek(T, `/api/istekler/${teklifId}/kabul`, { token: t('g4'), method: 'POST' })).durum, 403);   // başka şirket
+  const ok = await istek(T, `/api/istekler/${teklifId}/kabul`, { token: t('g1'), method: 'POST' });                 // sahip
+  assert.equal(ok.durum, 200, JSON.stringify(ok.json));
+  assert.equal((await db.teklif.findUnique({ where: { id: teklifId } }))?.durum, 'tasiyici_onayladi');
+  const bil = await db.bildirim.findFirst({ where: { kullanici_id: 'g0', tip: 'istek_kabul' } });
+  assert.ok(bil);
+  await db.teklif.update({ where: { id: teklifId }, data: { durum: 'beklemede' } });
 });
 
-test('5b: aynı şirketin başka yetkilisi aynı ilana ikinci teklif veremez; teklifi güncelleyebilir; yetkisiz roller yapamaz', async () => {
-  assert.equal((await istek(T, '/api/teklifler', { token: t('g1'), method: 'POST', body: { ilan_id: 'gi1', teklif_fiyat: 4000 } })).durum, 409);
-  assert.equal((await istek(T, `/api/teklifler/${teklifId}`, { token: t('g1'), method: 'PUT', body: { teklif_fiyat: 4800 } })).durum, 200);   // sahip, başkasının girdiği teklifi günceller
-  assert.equal((await istek(T, `/api/teklifler/${teklifId}`, { token: t('g3'), method: 'PUT', body: { teklif_fiyat: 1 } })).durum, 403);        // filo yöneticisi teklif.ver yok
-  assert.equal((await istek(T, '/api/teklifler', { token: t('g3'), method: 'POST', body: { ilan_id: 'gi2', teklif_fiyat: 100 } })).durum, 403);
-  assert.equal((await istek(T, '/api/teklifler', { token: t('g6'), method: 'POST', body: { ilan_id: 'gi2', teklif_fiyat: 100 } })).durum, 403);  // sürücü
-  assert.equal(Number((await db.teklif.findUnique({ where: { id: teklifId } }))?.teklif_fiyat), 4800);
-});
-
-test('5b: teklifi giren çalışan şirketten ayrılınca teklif üzerindeki yetkisini kaybeder', async () => {
+test('5b: teklifi giren çalışan şirketten ayrılınca isteğe karar yetkisini kaybeder; şirket çalışanı şirketin isteklerini listeler', async () => {
   await db.sirketUyesi.update({ where: { id: 'gu2' }, data: { aktif: false } });
-  assert.equal((await istek(T, `/api/teklifler/${teklifId}`, { token: t('g2'), method: 'PUT', body: { teklif_fiyat: 1 } })).durum, 403);
-  const benim = await istek(T, '/api/teklifler/benim', { token: t('g2') });
-  assert.equal(benim.json.veri.length, 0);          // artık şirket bağlamı yok; kendi adına bir teklifi de yok
+  assert.equal((await istek(T, `/api/istekler/${teklifId}/kabul`, { token: t('g2'), method: 'POST' })).durum, 403);
   await db.sirketUyesi.update({ where: { id: 'gu2' }, data: { aktif: true } });
-});
-
-test('5b: bireysel taşıyıcı kendi adına verir; şirket çalışanı kendi şirketinin tekliflerini listeler', async () => {
-  const r = await istek(T, '/api/teklifler', { token: t('g4'), method: 'POST', body: { ilan_id: 'gi1', teklif_fiyat: 5200 } });
-  assert.equal(r.durum, 201, JSON.stringify(r.json));
-  assert.equal((await db.teklif.findUnique({ where: { id: r.json.veri.id } }))?.sirket_id, 'gb');
-  const a = await istek(T, '/api/teklifler/benim', { token: t('g1') });
-  assert.deepEqual(a.json.veri.map((x: any) => x.id), [teklifId]);
-  assert.equal((await istek(T, '/api/teklifler/benim', { token: t('g3') })).json.veri.length, 0);  // filo yöneticisi: yalnızca kabul edilen işler
+  const a = await istek(T, '/api/istekler/gelen', { token: t('g1') });
+  assert.deepEqual(a.json.veri.map((x: any) => x.teklif_id), [teklifId]);
+  assert.equal((await istek(T, '/api/istekler/gelen', { token: t('g3') })).durum, 403);   // filo yöneticisi
+  assert.equal((await istek(T, '/api/istekler/gelen', { token: t('g4') })).json.veri.length, 0);
 });
 
 test('5b: sohbet şirkete bağlıdır — her yetkili üye aynı yazışmayı görür ve şirket adına yazar', async () => {

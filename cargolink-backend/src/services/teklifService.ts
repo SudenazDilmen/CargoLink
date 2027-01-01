@@ -196,7 +196,9 @@ export class TeklifService {
       const teklif = await tx.teklif.findUnique({ where: { id: teklif_id }, include: { ilan: true } });
       if (!teklif) throw new HttpError(404, 'Teklif bulunamadı.');
       if (teklif.ilan.isveren_id !== isveren_id) throw new HttpError(403, 'Bu teklifi kabul etme yetkiniz yok.');
-      if (teklif.durum !== 'beklemede') throw new HttpError(400, 'Bu teklif zaten sonuçlandırılmış.');
+      // Doğrudan istekte işverenin son onayı, taşıyıcı kabulünden sonra gelir; ondan önce onaylanamaz
+      if (teklif.ilan.hedef_sirket_id && teklif.durum !== 'tasiyici_onayladi') throw new HttpError(400, 'Taşıyıcı isteği henüz kabul etmedi.');
+      if (!teklif.ilan.hedef_sirket_id && teklif.durum !== 'beklemede') throw new HttpError(400, 'Bu teklif zaten sonuçlandırılmış.');
 
       // Aynı anda iki kabul olmasın diye durum koşullu güncelleme
       const ilanGuncel = await tx.ilan.updateMany({
@@ -277,12 +279,14 @@ export class TeklifService {
       const teklif = await tx.teklif.findUnique({ where: { id: teklif_id }, include: { ilan: true } });
       if (!teklif) throw new HttpError(404, 'Teklif bulunamadı.');
       if (teklif.ilan.isveren_id !== isveren_id) throw new HttpError(403, 'Bu teklifi reddetme yetkiniz yok.');
-      if (teklif.durum !== 'beklemede') throw new HttpError(400, 'Bu teklif zaten sonuçlandırılmış.');
+      if (teklif.durum !== 'beklemede' && teklif.durum !== 'tasiyici_onayladi') throw new HttpError(400, 'Bu teklif zaten sonuçlandırılmış.');
 
       const red = await tx.teklif.update({
         where: { id: teklif_id },
         data: { durum: 'reddedildi' }
       });
+      // Doğrudan istek işverence reddedilirse iş kapanır
+      if (teklif.ilan.hedef_sirket_id) await tx.ilan.update({ where: { id: teklif.ilan_id }, data: { durum: 'iptal' } });
 
       for (const alici of await teklifTarafiKullanicilari(teklif)) {
         await BildirimService.olustur({

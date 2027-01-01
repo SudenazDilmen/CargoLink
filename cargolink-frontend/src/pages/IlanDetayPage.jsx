@@ -4,8 +4,6 @@ import { useForm } from 'react-hook-form';
 import { useAuth } from '../context/AuthContext';
 import { ilanDetayAPI, ilanTamamlaAPI } from '../api/ilanlar.api';
 import {
-    teklifVerAPI,
-    teklifGuncelleAPI,
     ilanTeklifleriAPI,
     benimTekliflerimAPI,
     teklifKabulAPI,
@@ -16,15 +14,13 @@ import {
     degerlendirmeOlusturAPI,
 } from '../api/degerlendirmeler.api';
 import Navbar from '../components/Navbar';
-import OnerilenTasiyicilar from '../components/OnerilenTasiyicilar';
 import IlanSohbeti from '../components/IlanSohbeti';
 import OdemeKarti from '../components/OdemeKarti';
 import IptalKarti from '../components/IptalKarti';
 import CanliHarita from '../components/CanliHarita';
-import TeklifBelgeYukle from '../components/TeklifBelgeYukle';
 import TeklifBelgeleri from '../components/TeklifBelgeleri';
 import AracAtaKarti from '../components/AracAtaKarti';
-import { teklifVerebilir, aracYonetebilir, odemeGorebilir } from '../utils/yetki';
+import { teklifVerebilir, aracYonetebilir, odemeGorebilir, anaSayfa } from '../utils/yetki';
 import { tasiyiciGosterim } from '../utils/isim';
 
 const DURUM_STYLE = {
@@ -68,14 +64,11 @@ export default function IlanDetayPage() {
     const [teklifler, setTeklifler] = useState([]);
     const [benimTeklifim, setBenimTeklifim] = useState(null);
     const [benimDegerlendirmem, setBenimDegerlendirmem] = useState(null);
-    const [teklifModal, setTeklifModal] = useState(false);
     const [degerModal, setDegerModal] = useState(false);
     const [puan, setPuan] = useState(0);
     const [gonderiliyor, setGonderiliyor] = useState(false);
     const [mesaj, setMesaj] = useState(null);
-    const [belgelerTamam, setBelgelerTamam] = useState(true);   // işverenin istediği işe özel belgeler yüklendi mi
 
-    const { register, handleSubmit, reset } = useForm();
     const { register: regDeger, handleSubmit: handleDeger, reset: resetDeger } = useForm();
 
     const bildir = (type, text) => {
@@ -89,6 +82,11 @@ export default function IlanDetayPage() {
         try {
             const res = await ilanDetayAPI(id);
             veri = res.data.veri;
+            // Doğrudan istek karara bağlanana kadar (ya da kapandıysa) istek ekranındadır; iş başlayınca bu ekran devralır
+            if (veri.hedef_sirket_id && (veri.durum === 'aktif' || veri.durum === 'iptal')) {
+                navigate(`/istekler/${id}`, { replace: true });
+                return;
+            }
             setIlan(veri);
         } catch (err) {
             console.error('İlan yüklenemedi:', err);
@@ -131,52 +129,11 @@ export default function IlanDetayPage() {
         } finally {
             setYukleniyor(false);
         }
-    }, [id, kullanici]);
+    }, [id, kullanici, navigate]);
 
     useEffect(() => {
         yukle();
     }, [yukle]);
-
-    const teklifModalAc = () => {
-        setBelgelerTamam(!!benimTeklifim);
-        reset({
-            teklif_fiyat: benimTeklifim ? Number(benimTeklifim.teklif_fiyat) : '',
-            tahmini_sure:
-                benimTeklifim && benimTeklifim.tahmini_sure !== 'Belirtilmedi'
-                    ? benimTeklifim.tahmini_sure
-                    : '',
-            mesaj: benimTeklifim?.mesaj || '',
-        });
-
-        setTeklifModal(true);
-    };
-
-    const handleTeklifGonder = async (data) => {
-        setGonderiliyor(true);
-
-        const govde = {
-            teklif_fiyat: Number(data.teklif_fiyat),
-            tahmini_sure: data.tahmini_sure,
-            mesaj: data.mesaj,
-        };
-
-        try {
-            if (benimTeklifim) {
-                await teklifGuncelleAPI(benimTeklifim.id, govde);
-                bildir('success', 'Teklifiniz güncellendi.');
-            } else {
-                await teklifVerAPI({ ilan_id: id, ...govde });
-                bildir('success', 'Teklifiniz gönderildi!');
-            }
-
-            setTeklifModal(false);
-            await yukle();
-        } catch (err) {
-            bildir('error', hataMesaji(err, 'Teklif gönderilemedi.'));
-        } finally {
-            setGonderiliyor(false);
-        }
-    };
 
     const handleKabul = async (teklifId) => {
         if (!window.confirm(
@@ -287,10 +244,10 @@ export default function IlanDetayPage() {
 
             <div className="mx-auto max-w-6xl px-4 py-8">
                 <Link
-                    to="/ilanlar"
+                    to={anaSayfa(kullanici)}
                     className="mb-5 inline-flex items-center gap-1 text-sm font-medium text-slate-700 hover:text-slate-950 hover:underline"
                 >
-                    ← İlanlara Dön
+                    ← Geri Dön
                 </Link>
 
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -495,9 +452,6 @@ export default function IlanDetayPage() {
                             <IlanSohbeti ilanId={id} karsiAd={isverenAd} />
                         )}
 
-                        {benimIlanim && durum === 'aktif' && (
-                            <OnerilenTasiyicilar ilanId={id} />
-                        )}
                     </div>
 
                     <div className="space-y-4">
@@ -543,30 +497,12 @@ export default function IlanDetayPage() {
                                     <p className="mt-1 text-xs text-slate-600">⏱️ {benimTeklifim.tahmini_sure}</p>
                                 )}
 
-                                {benimTeklifim.durum === 'beklemede' && durum === 'aktif' && (
-                                    <button
-                                        onClick={teklifModalAc}
-                                        className="mt-3 w-full rounded-xl border-2 border-slate-300 py-2 text-sm font-medium text-slate-800 transition-colors hover:border-slate-600 hover:bg-slate-100"
-                                    >
-                                        ✏️ Teklifi Güncelle
-                                    </button>
-                                )}
-
                                 {benimTeklifim.durum === 'kabul_edildi' && (
                                     <p className="mt-3 text-xs font-medium text-slate-800">
                                         Tebrikler! İşveren teklifinizi kabul etti.
                                     </p>
                                 )}
                             </div>
-                        )}
-
-                        {teklifVerebilir(kullanici) && !benimTeklifim && durum === 'aktif' && (
-                            <button
-                                onClick={teklifModalAc}
-                                className="w-full rounded-xl bg-slate-950 py-3 font-baloo text-base font-bold text-white transition-colors hover:bg-slate-700 hover:shadow-md"
-                            >
-                                🚛 Teklif Ver
-                            </button>
                         )}
 
                         {benimIlanim && durum === 'eslesme' && (
@@ -632,81 +568,6 @@ export default function IlanDetayPage() {
                     </div>
                 </div>
             </div>
-
-            {teklifModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    <div
-                        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-                        onClick={() => setTeklifModal(false)}
-                    />
-                    <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-                        <h3 className="mb-4 font-baloo text-lg font-bold text-gray-800">
-                            {benimTeklifim ? 'Teklifi Güncelle' : 'Teklif Ver'}
-                        </h3>
-
-                        <form onSubmit={handleSubmit(handleTeklifGonder)} className="space-y-4">
-                            <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-600">
-                                    Teklif Fiyatı (₺) *
-                                </label>
-                                <input
-                                    type="number"
-                                    placeholder="12000"
-                                    step="0.01"
-                                    min="1"
-                                    className="w-full rounded-xl border-2 border-gray-200 px-4 py-3 text-sm outline-none focus:border-slate-600"
-                                    {...register('teklif_fiyat', { required: true, min: 1 })}
-                                />
-                            </div>
-
-                            <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-600">
-                                    Tahmini Teslim Süresi
-                                </label>
-                                <input
-                                    type="text"
-                                    placeholder="Örn: 2 gün"
-                                    className="w-full rounded-xl border-2 border-gray-200 px-4 py-3 text-sm outline-none focus:border-slate-600"
-                                    {...register('tahmini_sure')}
-                                />
-                            </div>
-
-                            <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-600">
-                                    Mesaj (opsiyonel)
-                                </label>
-                                <textarea
-                                    rows={3}
-                                    placeholder="İşveren için notunuz..."
-                                    className="w-full resize-none rounded-xl border-2 border-gray-200 px-4 py-3 text-sm outline-none focus:border-slate-600"
-                                    {...register('mesaj')}
-                                />
-                            </div>
-
-                            {ilan.istenen_belgeler?.length > 0 && (
-                                <TeklifBelgeYukle ilanId={id} onDurum={setBelgelerTamam} />
-                            )}
-
-                            <div className="flex gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setTeklifModal(false)}
-                                    className="flex-1 rounded-xl border-2 border-gray-200 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:border-slate-600 hover:bg-slate-100"
-                                >
-                                    İptal
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={gonderiliyor || (!benimTeklifim && ilan.istenen_belgeler?.length > 0 && !belgelerTamam)}
-                                    className="flex-1 rounded-xl bg-slate-950 py-2.5 font-baloo font-bold text-white transition-colors enabled:hover:bg-slate-700 enabled:hover:shadow-md disabled:opacity-60"
-                                >
-                                    {gonderiliyor ? 'Gönderiliyor...' : benimTeklifim ? 'Güncelle' : 'Gönder'}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            )}
 
             {degerModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">

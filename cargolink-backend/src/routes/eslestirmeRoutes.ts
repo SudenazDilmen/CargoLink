@@ -7,11 +7,10 @@ const router = Router();
 router.use(AuthMiddleware.tokenDogrula);
 
 // İşveren
-router.get('/ilan/:ilanId/tasiyicilar', AuthMiddleware.rolKontrol('isveren', 'admin'), EslestirmeController.tasiyicilar);
-router.post('/ilan/:ilanId/davet/:tasiyiciId', AuthMiddleware.rolKontrol('isveren', 'admin'), EslestirmeController.davet);
+router.get('/tasiyicilar', AuthMiddleware.rolKontrol('isveren', 'admin'), EslestirmeController.tasiyiciAra);
 
 // Taşıyıcı
-router.get('/bana-uygun-ilanlar', AuthMiddleware.rolKontrol('tasiyici'), EslestirmeController.banaUygunIlanlar);
+// İlan yayınlama olmadığından ilan-bazlı öneri/davet uçları kaldırıldı; işveren taşıyıcıyı /tasiyicilar aramasından bulup istek gönderir.
 router.get('/konum', AuthMiddleware.rolKontrol('tasiyici'), EslestirmeController.konumGetir);
 router.post('/konum', AuthMiddleware.rolKontrol('tasiyici'), EslestirmeController.konumGuncelle);
 

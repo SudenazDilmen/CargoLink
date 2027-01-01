@@ -104,6 +104,7 @@ enum IptalTarafi {
 
 enum TeklifDurumu {
   beklemede
+  tasiyici_onayladi   // doğrudan istekte taşıyıcı kabul etti; işverenin son onayı bekleniyor
   kabul_edildi
   reddedildi
 }
@@ -196,6 +197,8 @@ model Ilan {
   sapma_bildirim_tarihi DateTime?
   uluslararasi     Boolean         @default(false)
   istenen_belgeler BelgeTuru[]     @default([])   // işverenin, teklif verirken taşıyıcıdan istediği işe özel belgeler
+  hedef_sirket_id  String?                       // doğrudan iş isteği: yalnızca bu taşıyıcı şirkete gönderilmiştir (herkese açık ilan değildir)
+  hedef_sirket     Sirket?         @relation("IlanHedef", fields: [hedef_sirket_id], references: [id], onDelete: Restrict)
   olusturma_tarihi DateTime        @default(now())
   teklifler        Teklif[]
   favoriler        Favori[]
@@ -209,6 +212,8 @@ model Ilan {
   tasima_belgeleri TasimaBelgesi[]
   tasima           Tasima?
   belgeler         Belge[]
+
+  @@index([hedef_sirket_id])
 }
 
 model Teklif {
@@ -500,6 +505,7 @@ model Sirket {
   belgeler         Belge[]
   tasimalar        Tasima[]
   mesajlar         Mesaj[]      @relation("MesajSirket")
+  gelen_istekler   Ilan[]       @relation("IlanHedef")
   odemeler         Odeme[]      @relation("OdemeSirket")
   degerlendirmeler Degerlendirme[] @relation("DegerlendirmeSirket")
 }
@@ -533,6 +539,9 @@ model Arac {
   notlar           String?   @db.VarChar(500)
   aktif            Boolean   @default(true)
   onaylandi        Boolean   @default(false)
+  ariza_var        Boolean   @default(false)   // taşıyıcının beyanı: araçta bilinen arıza var mı
+  ariza_notu       String?   @db.VarChar(500)
+  son_kontrol_tarihi DateTime?                   // taşıyıcının beyan ettiği son bakım/arıza kontrol tarihi
   olusturma_tarihi DateTime  @default(now())
   teklifler        Teklif[]
   konumlar         AracKonum[]

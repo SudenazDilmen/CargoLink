@@ -85,19 +85,17 @@ export class MesajService {
       data: { ilan_id, gonderen_id, alici_id, mesaj_metni, yazan_id: kullanici_id, sirket_id: t.sirket_id }
     });
 
-    // Bildirim şişmesin: aynı ilan için okunmamış bir "yeni_mesaj" bildirimi varsa yenisini açmayız.
+    // Her mesaj karşı tarafa bildirim gönderir (iki taraf da diğerinin mesajından haberdar olur).
     // Alıcı taşıyıcı tarafıysa şirketin teklif yetkilileri (yazan hariç) bilgilendirilir.
-    const link = `/ilanlar/${ilan_id}`;
+    const link = t.ilan.hedef_sirket_id ? `/istekler/${ilan_id}` : `/ilanlar/${ilan_id}`;
     const alicilar = t.gonderen_isveren ? await teklifTarafiKullanicilari(t.teklif) : [alici_id];
     const gonderen = await db.kullanici.findUnique({ where: { id: kullanici_id }, select: { ad: true, soyad: true } });
     for (const hedef of alicilar.filter(x => x !== kullanici_id)) {
-      const bekleyen = await db.bildirim.findFirst({ where: { kullanici_id: hedef, tip: 'yeni_mesaj', link, okundu: false } });
-      if (bekleyen) continue;
       await BildirimService.olustur({
         kullanici_id: hedef,
         tip: 'yeni_mesaj',
         baslik: 'Yeni mesajınız var',
-        mesaj: `${gonderen?.ad ?? ''} ${gonderen?.soyad ?? ''} "${t.ilan.baslik}" ilanı hakkında size mesaj gönderdi.`.trim(),
+        mesaj: `${gonderen?.ad ?? ''} ${gonderen?.soyad ?? ''} "${t.ilan.baslik}" işi hakkında size mesaj gönderdi.`.trim(),
         link
       });
     }

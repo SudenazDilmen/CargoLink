@@ -7,12 +7,12 @@ export class AutoController {
   // 1. KAYIT
   static async register(req: Request, res: Response) {
     try {
-      const {ad, soyad, email, sifre, telefon, rol, arac_tipi, kapasite_ton, plaka, hesap_turu, sirket} = req.body;
+      const { ad, soyad, email, sifre, telefon, rol, arac_tipi, kapasite_ton, plaka, hesap_turu, sirket } = req.body;
 
-      if(!ad || !soyad || !email || !sifre || !telefon || !rol) {
+      if (!ad || !soyad || !email || !sifre || !telefon || !rol) {
         res.status(400).json({
-          basarili:false,
-          mesaj:'Lütfen tüm zorunlu alanları doldurun'
+          basarili: false,
+          mesaj: 'Lütfen tüm zorunlu alanları doldurun'
         });
         return;
       }
@@ -22,15 +22,15 @@ export class AutoController {
       });
 
       res.status(201).json({
-        basarili:true,
-        mesaj:'Kullanıcı başarıyla kaydedildi',
-        veri:yeniKullanici
+        basarili: true,
+        mesaj: 'Kullanıcı başarıyla kaydedildi',
+        veri: yeniKullanici
       });
-    }catch(hata:any){
+    } catch (hata: any) {
       hataGonder(res, hata);
     }
   }
-// 2. GİRİŞ
+  // 2. GİRİŞ
   static async login(req: Request, res: Response) {
     try {
       const { email, sifre } = req.body;

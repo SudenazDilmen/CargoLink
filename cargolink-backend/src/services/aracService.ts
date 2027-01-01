@@ -23,10 +23,15 @@ export class AracService {
       orderBy: { olusturma_tarihi: 'asc' },
       include: { teklifler: { where: { durum: 'kabul_edildi', ilan: { durum: 'eslesme' } }, select: { ilan: { select: { id: true, baslik: true } } } } }
     });
-    return araclar.map(a => ({
-      id: a.id, plaka: a.plaka, arac_turu: a.arac_turu, kapasite_ton: Number(a.kapasite_ton), marka: a.marka, model_yili: a.model_yili, notlar: a.notlar, aktif: a.aktif, onaylandi: a.onaylandi,
-      aktif_isler: a.teklifler.map(t => t.ilan)
-    }));
+    return araclar.map(a => {
+      const aktif_isler = a.teklifler.map(t => t.ilan);
+      // Araç durumu: pasif, belge onayı bekliyor, işte (devam eden işi var) ya da boşta
+      const durum = !a.aktif ? 'pasif' : !a.onaylandi ? 'onay_bekliyor' : aktif_isler.length > 0 ? 'iste' : 'bosta';
+      return {
+        id: a.id, plaka: a.plaka, arac_turu: a.arac_turu, kapasite_ton: Number(a.kapasite_ton), marka: a.marka, model_yili: a.model_yili, notlar: a.notlar, aktif: a.aktif, onaylandi: a.onaylandi,
+        aktif_isler, durum, ariza_var: a.ariza_var, ariza_notu: a.ariza_notu, son_kontrol_tarihi: a.son_kontrol_tarihi
+      };
+    });
   }
 
   static async olustur(kullanici_id: string, veri: Record<string, unknown>) {
@@ -85,6 +90,21 @@ export class AracService {
         if (isVar > 0) throw new HttpError(400, 'Devam eden işi olan araç pasife alınamaz.');
       }
       data.aktif = veri.aktif;
+    }
+    // Arıza kontrol bilgisi: taşıyıcının beyanıdır (sistem doğrulamaz)
+    if (veri.ariza_var !== undefined) {
+      if (typeof veri.ariza_var !== 'boolean') throw new HttpError(400, 'Geçersiz arıza değeri.');
+      data.ariza_var = veri.ariza_var;
+      if (veri.ariza_var === false) data.ariza_notu = null;
+    }
+    if (veri.ariza_notu !== undefined && veri.ariza_var !== false) data.ariza_notu = kisaMetin(veri.ariza_notu, 500, 'Arıza notu');
+    if (veri.son_kontrol_tarihi !== undefined) {
+      if (veri.son_kontrol_tarihi === null || veri.son_kontrol_tarihi === '') data.son_kontrol_tarihi = null;
+      else {
+        const d = new Date(String(veri.son_kontrol_tarihi));
+        if (Number.isNaN(d.getTime()) || d.getTime() > Date.now() + 86_400_000) throw new HttpError(400, 'Son kontrol tarihi geçerli ve gelecekte olmayan bir tarih olmalı.');
+        data.son_kontrol_tarihi = d;
+      }
     }
     if (Object.keys(data).length === 0) throw new HttpError(400, 'Güncellenecek alan yok.');
     await db.arac.update({ where: { id: arac_id }, data });

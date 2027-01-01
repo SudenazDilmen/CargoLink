@@ -31,3 +31,9 @@ Emanet ödeme ve iade, belge OCR analizi, e-Devlet/GİB doğrulaması, belge ona
 - Sürücü kavramı yoktur: sürücü hesabı, sürücü kaydı ve sürücü kişisel verisi tutulmaz. Kurumsal işte iletişim şirket yetkilisi üzerinden yürür; iş onaylandıktan sonra işverene şirket unvanı, yetkili adı ve iletişim bilgisi gösterilir.
 - İşe özel belgeler (CMR, nakliyat sigortası, ADR, taşıma sözleşmesi) işveren ilan açarken seçilir, taşıyıcı teklif verirken yükler; dosyaya yalnızca yükleyen şirket, ilanın sahibi (teklife bağlandıktan sonra) ve yönetici erişir.
 - Kurumsal belge seti: şirket sahibinden K1 yetki belgesi ve (uygulanabilirse) ODY4 belgesi, vergi levhası, ticaret sicil; her araç için ruhsat, trafik sigortası, muayene ve taşıt kartı. Ehliyet/SRC/psikoteknik yalnızca bireysel taşıyıcıdan istenir (işi kendisi yürütür).
+
+## Doğrudan iş isteği modeli (Aşama 10)
+- Herkese açık ilan yayınlama/listeleme yoktur (`POST/GET /api/jobs`, taşıyıcının kendiliğinden teklif vermesi kaldırıldı). İşveren taşıyıcı listesinden bir şirkete `POST /api/istekler` ile istek gönderir.
+- İstek altyapıda bir `Ilan` (yalnızca `hedef_sirket_id` şirketine açık) + `Teklif` kaydıdır. `GET /api/jobs/:id` bu ilanı yalnızca işverene, hedef şirketin üyelerine ve admine gösterir; diğerlerine 404 döner.
+- Akış ve yetki sunucuda denetlenir: taşıyıcı tarafı `teklif.ver` iznine sahip üyeler (sahip/yönetici/operasyon) kabul/red yapar; istenen işe özel belgeler yüklenmeden kabul edilemez; işveren son onayı (`tasiyici_onayladi` → `kabul_edildi`) taşıyıcı kabulünden önce verilemez; bireysel taşıyıcıda devam eden iş varken yeni istek kabul edilemez.
+- Taşıyıcı arama kartlarında telefon/e-posta yoktur; bireysel taşıyıcıda soyad kısaltılır. Araç arıza bilgisi taşıyıcının beyanıdır (doğrulanmaz).

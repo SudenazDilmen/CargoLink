@@ -1,9 +1,20 @@
 import { Response } from 'express';
 import { GecisliIstek } from '../middlewares/authMiddleware.js';
 import { EslestirmeService } from '../services/eslestirmeService.js';
+import { TasiyiciAramaService } from '../services/tasiyiciAramaService.js';
 import { hataGonder } from '../utils/httpError.js';
 
 export class EslestirmeController {
+
+  // GET /api/eslestirme/tasiyicilar?cikis=&varis=&tarih=&tonaj=&yaricap=&onayli=
+  static async tasiyiciAra(req: GecisliIstek, res: Response) {
+    try {
+      const veri = await TasiyiciAramaService.ara(req.query);
+      res.status(200).json({ basarili: true, mesaj: 'Taşıyıcılar getirildi.', veri });
+    } catch (hata) {
+      hataGonder(res, hata);
+    }
+  }
 
   // GET /api/eslestirme/ilan/:ilanId/tasiyicilar
   static async tasiyicilar(req: GecisliIstek, res: Response) {

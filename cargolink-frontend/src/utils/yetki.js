@@ -13,9 +13,7 @@ export const anaSayfa = (k) => {
     if (k.rol === 'admin') return '/admin/belgeler';
     switch (sirketRolu(k)) {
         case 'belge_sorumlusu': return '/belgelerim';
-        case 'operasyon': return '/kurumsal';
         case 'filo_yoneticisi': return '/filo';
-        case 'yonetici': return '/kurumsal';
-        default: return k.hesap_turu === 'kurumsal_tasiyici' ? '/kurumsal' : '/tasiyici';
+        default: return '/panel';   // sahip, yönetici, operasyon ve bireysel taşıyıcı: Panelim
     }
 };

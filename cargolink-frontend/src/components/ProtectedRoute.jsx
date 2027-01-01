@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { anaSayfa } from '../utils/yetki';
 
 export default function ProtectedRoute({ children, izinliRoller }) {
     const { kullanici, yukleniyor } = useAuth();
@@ -15,7 +16,7 @@ export default function ProtectedRoute({ children, izinliRoller }) {
     if (!kullanici) return <Navigate to="/giris" replace />;
 
     if (izinliRoller && !izinliRoller.includes(kullanici.rol)) {
-        return <Navigate to="/ilanlar" replace />;
+        return <Navigate to={anaSayfa(kullanici)} replace />;
     }
 
     return children;

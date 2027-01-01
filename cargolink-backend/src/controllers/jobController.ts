@@ -4,6 +4,7 @@ import { JobService } from '../services/jobService.js';
 import { hataGonder } from '../utils/httpError.js';
 import { rotaBilgisi } from '../utils/sehirler.js';
 import { tasimaErisimi } from '../services/tasimaYetki.js';
+import { sirketRolu } from '../services/teklifTarafi.js';
 import { isverenTelefonuGorunurMu } from '../utils/gorunurluk.js';
 
 export class JobController {
@@ -63,6 +64,12 @@ export class JobController {
       if (!ilan) {
         res.status(404).json({ basarili: false, mesaj: 'İlan bulunamadı.' });
         return;
+      }
+
+      // Doğrudan istek ilanı herkese açık değildir: yalnızca işveren, hedef şirketin üyeleri ve admin görür
+      if (ilan.hedef_sirket_id && req.kullanici?.rol !== 'admin' && req.kullanici?.id !== ilan.isveren_id) {
+        const rol = req.kullanici ? await sirketRolu(req.kullanici.id, ilan.hedef_sirket_id) : null;
+        if (!rol) { res.status(404).json({ basarili: false, mesaj: 'İlan bulunamadı.' }); return; }
       }
 
       const sahibiMi = req.kullanici?.id === ilan.isveren_id;
