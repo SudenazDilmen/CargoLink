@@ -1,32 +1,21 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { istekGonderAPI } from '../api/istekler.api';
-import { teklifBelgeTurleriAPI } from '../api/teklifBelgeleri.api';
 import { ILLER } from '../utils/iller';
+import { YUK_TURLERI } from '../utils/yukTurleri';
 
-const YUK_TURLERI = ['Tekstil', 'Elektronik', 'Gıda', 'Makine', 'İnşaat', 'Kimya', 'Mobilya', 'Diğer'];
-const BELGE_ACIKLAMA = {
-    cmr: 'Uluslararası taşımalarda taşıma senedi',
-    nakliyat_sigortasi: 'Yükün hasar ve kayıp teminatı',
-    adr_belgesi: 'Tehlikeli madde taşımacılığı için',
-    tasima_sozlesmesi: 'Taşıyıcının imzaladığı sözleşme',
-};
 const girdi = 'w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-slate-700';
 const bugun = () => new Date().toISOString().slice(0, 10);
 
 // Seçilen taşıyıcıya gönderilecek iş isteği. Filtrede girilen il/tarih/tonaj değerleri hazır gelir.
 export default function IstekFormu({ tasiyici, varsayilan = {}, kapat, gonderildi }) {
     const [f, setF] = useState({
-        baslik: '', aciklama: '', cikis_sehri: varsayilan.cikis || '', varis_sehri: varsayilan.varis || '', yuk_turu: '',
+        baslik: '', aciklama: '', cikis_sehri: varsayilan.cikis || '', varis_sehri: varsayilan.varis || '', yuk_turu: varsayilan.yuk_turu || '',
         tonaj: varsayilan.tonaj || '', beklenen_fiyat: '', yukleme_tarihi: varsayilan.tarih || '', teslim_tarihi: '', esya_ozelligi: '', acil_mi: false,
     });
-    const [belgeTurleri, setBelgeTurleri] = useState([]);
-    const [istenen, setIstenen] = useState([]);
     const [hata, setHata] = useState('');
     const [mesgul, setMesgul] = useState(false);
 
-    useEffect(() => { teklifBelgeTurleriAPI().then((r) => setBelgeTurleri(r.data.veri || [])).catch(() => {}); }, []);
     const degistir = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
-    const belgeSec = (tur) => setIstenen((s) => (s.includes(tur) ? s.filter((x) => x !== tur) : [...s, tur]));
 
     const gonder = async (e) => {
         e.preventDefault();
@@ -37,7 +26,7 @@ export default function IstekFormu({ tasiyici, varsayilan = {}, kapat, gonderild
             const r = await istekGonderAPI({
                 sirket_id: tasiyici.sirket_id, baslik: f.baslik, aciklama: f.aciklama, cikis_sehri: f.cikis_sehri, varis_sehri: f.varis_sehri, yuk_turu: f.yuk_turu,
                 tonaj: Number(f.tonaj), beklenen_fiyat: Number(f.beklenen_fiyat), yukleme_tarihi: f.yukleme_tarihi, teslim_tarihi: f.teslim_tarihi,
-                acil_mi: f.acil_mi, esya_ozelligi: f.esya_ozelligi || undefined, istenen_belgeler: istenen,
+                acil_mi: f.acil_mi, esya_ozelligi: f.esya_ozelligi || undefined,
             });
             gonderildi(r.data.veri);
         } catch (err) {
@@ -104,25 +93,6 @@ export default function IstekFormu({ tasiyici, varsayilan = {}, kapat, gonderild
                     <label className={etiket}>Açıklama <span className="font-normal text-slate-400">(isteğe bağlı)</span>
                         <textarea rows={3} maxLength={5000} placeholder="Yük hakkında ek bilgi…" className={`${girdi} resize-none`} value={f.aciklama} onChange={degistir('aciklama')} />
                     </label>
-
-                    {belgeTurleri.length > 0 && (
-                        <div>
-                            <p className="text-xs font-medium text-slate-600">Taşıyıcıdan istenen belgeler <span className="font-normal text-slate-400">(isteğe bağlı)</span></p>
-                            <p className="mb-2 text-[11px] text-slate-500">Seçtiğiniz belgeleri taşıyıcı isteği kabul etmeden önce yükler; yüklemeden kabul edemez.</p>
-                            <div className="grid gap-2 sm:grid-cols-2">
-                                {belgeTurleri.map((b) => {
-                                    const secili = istenen.includes(b.tur);
-                                    return (
-                                        <button key={b.tur} type="button" aria-pressed={secili} onClick={() => belgeSec(b.tur)}
-                                            className={`flex items-start gap-2 rounded-xl border-2 p-3 text-left transition-colors ${secili ? 'border-slate-900 bg-slate-100' : 'border-slate-200 hover:border-slate-400'}`}>
-                                            <span className={`mt-0.5 flex h-4 w-4 flex-shrink-0 items-center justify-center rounded border text-[10px] ${secili ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300'}`}>{secili ? '✓' : ''}</span>
-                                            <span><span className="block text-sm font-medium text-slate-800">{b.etiket}</span><span className="block text-[11px] text-slate-500">{BELGE_ACIKLAMA[b.tur]}</span></span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
 
                     <label className="flex items-center gap-2 text-sm text-slate-700">
                         <input type="checkbox" className="h-4 w-4 accent-slate-950" checked={f.acil_mi} onChange={degistir('acil_mi')} /> Acil iş

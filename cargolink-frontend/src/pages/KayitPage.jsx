@@ -52,7 +52,7 @@ export default function KayitPage() {
             const { kullanici, token } = loginRes.data.veri;
             girisYap(token, kullanici);
             // İşveren panele; bireysel taşıyıcı belgelerine; kurumsal taşıyıcı şirket araçlarını eklemeye yönlenir
-            navigate(kullanici.rol === 'isveren' ? '/isveren' : seciliTur === 'kurumsal' ? '/araclar?ilk=1' : '/belgelerim?ilk=1');
+            navigate(kullanici.rol === 'isveren' ? '/isveren' : '/belgelerim?ilk=1');   // taşıyıcıda kayıt, gerekli belgelerin yüklendiği 2. adımla sürer
         } catch (err) {
             setHata(err.response?.data?.mesaj || 'Kayıt başarısız. Tekrar deneyin.');
         } finally {
@@ -218,6 +218,27 @@ export default function KayitPage() {
                                     className={inputClass(errors.plaka)}
                                     {...register('plaka', { required: aracGerekli })} />
                             </div>
+                        </div>
+                    )}
+
+                    {(seciliTur === 'bireysel' || seciliTur === 'kurumsal') && (
+                        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
+                            <p className="mb-1 font-semibold">📎 Kayıt sonrası 2. adım: gerekli belgeler</p>
+                            <p className="mb-2">Hesabınız oluşturulunca hemen şu belgeleri yüklemeniz istenir (PDF, JPG veya PNG). Belgeler yönetici onayından geçince hesabınız "Onaylı taşıyıcı" olur.</p>
+                            {seciliTur === 'bireysel' ? (
+                                <ul className="list-disc space-y-0.5 pl-5">
+                                    <li>Sürücü ehliyeti ve SRC belgesi</li>
+                                    <li>K1 yetki belgesi</li>
+                                    <li>Araç ruhsatı, zorunlu trafik sigortası ve araç muayene belgesi</li>
+                                    <li>İsteğe bağlı: psikoteknik, TIR karnesi</li>
+                                </ul>
+                            ) : (
+                                <ul className="list-disc space-y-0.5 pl-5">
+                                    <li>Vergi levhası ve ticaret sicil belgesi</li>
+                                    <li>K1 yetki belgesi; ODY4 (uygulanabilir şartlarda)</li>
+                                    <li>Her araç için ruhsat, trafik sigortası, muayene ve taşıt kartı (araçlarınızı ekledikçe)</li>
+                                </ul>
+                            )}
                         </div>
                     )}
 

@@ -1,19 +1,28 @@
 import db from '../config/db.js';
 import { HttpError } from '../utils/httpError.js';
 import { sehirBul } from '../utils/sehirler.js';
+import { yukTuruGecerliMi } from '../config/yukTurleri.js';
 import { adayDegerlendir, aramaSirala, type IsKaydi } from '../utils/tasiyiciAramaKurali.js';
 
 const KONUM_GECERLILIK_GUN = 7;
 const MAX_ADAY = 500;
 const MAX_SONUC = 50;
 
-export interface AramaGirdisi { cikis?: unknown; varis?: unknown; tarih?: unknown; tonaj?: unknown; yaricap?: unknown; onayli?: unknown }
+export interface AramaGirdisi { cikis?: unknown; varis?: unknown; tarih?: unknown; tonaj?: unknown; yaricap?: unknown; onayli?: unknown; yuk_turu?: unknown }
+
+// Yük türü süzgeci: taşıyıcının profilinde beyan ettiği yük türleri arasında olmalı (beyan etmeyenler bu süzgeçte çıkmaz)
+function yukTuruOku(v: unknown): string | null {
+  if (v === undefined || v === null || v === '') return null;
+  if (!yukTuruGecerliMi(v)) throw new HttpError(400, 'Geçersiz yük türü.');
+  return v;
+}
 
 export class TasiyiciAramaService {
 
   // İşveren: çıkış ili, varış ili ve gidiş tarihine uyan taşıyıcıları bulur; boş dönüş yapanlar öne çıkar.
   static async ara(g: AramaGirdisi) {
     const bos = (v: unknown) => v === undefined || v === null || v === '';
+    yukTuruOku(g.yuk_turu);   // hatalı değer her iki yolda da reddedilir
     // Filtre girilmediyse tüm taşıyıcılar listelenir; kısmi filtre (yalnızca bir alan) aşağıda reddedilir
     if (bos(g.cikis) && bos(g.varis) && bos(g.tarih)) return this.tumu(g);
     const cikis = sehirBul(typeof g.cikis === 'string' ? g.cikis : null);
@@ -38,10 +47,12 @@ export class TasiyiciAramaService {
       if (!Number.isFinite(yaricapKm) || yaricapKm < 0 || yaricapKm > 3000) throw new HttpError(400, 'Uzaklık 0 ile 3000 km arasında olmalı.');
     }
     const sadeceOnayli = g.onayli === true || g.onayli === 'true' || g.onayli === '1';
+    const yukTuru = yukTuruOku(g.yuk_turu);
 
     const sirketler = await db.sirket.findMany({
       where: {
         ...(sadeceOnayli ? { onaylandi: true } : {}),
+        ...(yukTuru ? { yuk_turleri: { has: yukTuru } } : {}),
         araclar: { some: { aktif: true, ...(tonaj ? { kapasite_ton: { gte: tonaj } } : {}) } },
         uyeler: { some: { rol: 'sahip', aktif: true, kullanici: { aktif: true, rol: 'tasiyici' } } }
       },
@@ -109,6 +120,7 @@ export class TasiyiciAramaService {
         puan: Number(s.ortalama_puan),
         kart: {
           sirket_id: s.id,                                             // iş isteği bu şirkete gönderilir
+          yuk_turleri: s.yuk_turleri,
           tasiyici_id: sahip.id,
           ad: kurumsal ? s.unvan : `${sahip.ad} ${sahip.soyad.charAt(0)}.`,   // bireyselde soyad kısaltılır; iletişim bilgisi paylaşılmaz
           tur: s.tur,
@@ -132,9 +144,11 @@ export class TasiyiciAramaService {
       tonaj = Number(g.tonaj);
       if (!Number.isFinite(tonaj) || tonaj <= 0 || tonaj > 100) throw new HttpError(400, 'Tonaj 0 ile 100 arasında olmalı.');
     }
+    const yukTuru = yukTuruOku(g.yuk_turu);
     const sirketler = await db.sirket.findMany({
       where: {
         ...(sadeceOnayli ? { onaylandi: true } : {}),
+        ...(yukTuru ? { yuk_turleri: { has: yukTuru } } : {}),
         ...(tonaj ? { araclar: { some: { aktif: true, kapasite_ton: { gte: tonaj } } } } : {}),
         uyeler: { some: { rol: 'sahip', aktif: true, kullanici: { aktif: true, rol: 'tasiyici' } } }
       },
@@ -151,7 +165,7 @@ export class TasiyiciAramaService {
       return {
         sirket_id: s.id, tasiyici_id: sahip.id,
         ad: kurumsal ? s.unvan : `${sahip.ad} ${sahip.soyad.charAt(0)}.`,
-        tur: s.tur, onayli: s.onaylandi, ortalama_puan: Number(s.ortalama_puan), deneyim_yili: s.deneyim_yili,
+        tur: s.tur, onayli: s.onaylandi, ortalama_puan: Number(s.ortalama_puan), deneyim_yili: s.deneyim_yili, yuk_turleri: s.yuk_turleri,
         arac: { uygun: s.araclar.length, musait: null, en_buyuk_kapasite: s.araclar.length ? Math.max(...s.araclar.map(a => Number(a.kapasite_ton))) : 0, turler: [...new Set(s.araclar.map(a => String(a.arac_turu).replace(/_/g, ' ')))] },
         bos_donus: false, eve_donus: false, konum: null, rota_is_sayisi: 0, sebepler: []
       };

@@ -147,10 +147,11 @@ export default function BelgelerimPage() {
             <main className="mx-auto max-w-3xl px-4 py-8">
                 {ilkKayit && (
                     <div className="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-                        🎉 Kaydınız tamamlandı. {veri?.rol === 'surucu'
-                            ? 'Size iş atanabilmesi için ehliyet ve SRC belgenizi bir kez yükleyin. Yöneticimiz onayladıktan sonra işlere atanabilirsiniz.'
-                            : 'Teklif verebilmek için aşağıdaki zorunlu belgeleri bir kez yükleyin. Yöneticimiz inceleyip onayladıktan sonra hesabınız "Onaylı taşıyıcı" olur.'}
-                        {' '}Belgeleriniz saklanır, her işte yeniden yüklemeniz gerekmez.
+                        <p className="font-semibold">🎉 Hesabınız oluşturuldu · Kayıt 2. adım: gerekli belgeler</p>
+                        <p className="mt-1">Aşağıdaki zorunlu (*) belgeleri şimdi yükleyin; yöneticimiz inceleyip onayladıktan sonra hesabınız "Onaylı taşıyıcı" olur. Belgeleriniz saklanır, her işte yeniden yüklemeniz gerekmez.</p>
+                        {veri && !veri.onayli && veri.eksikler.length > 0 && <p className="mt-2 text-xs">Yüklenmesi gerekenler: <strong>{veri.eksikler.join(', ')}</strong></p>}
+                        {veri?.kurumsal && <p className="mt-1 text-xs">Araç belgeleri için önce <Link to="/araclar?ilk=1" className="underline">araçlarınızı ekleyin</Link>.</p>}
+                        <Link to="/panel" className="mt-3 inline-block rounded-xl bg-emerald-800 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-900">Şimdilik geç, panele git →</Link>
                     </div>
                 )}
 

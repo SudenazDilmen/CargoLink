@@ -7,6 +7,7 @@ import KayitPage from './pages/KayitPage';
 import TasiyicilarPage from './pages/TasiyicilarPage';
 import IlanDetayPage from './pages/IlanDetayPage';
 import IstekDetayPage from './pages/IstekDetayPage';
+import TasiyiciIncelePage from './pages/TasiyiciIncelePage';
 import IsverenDashboard from './pages/IsverenDashboard';
 import PanelimPage from './pages/PanelimPage';
 import ProfilPage from './pages/ProfilPage';
@@ -30,6 +31,9 @@ export default function App() {
           <Route element={<ProtectedRoute><Outlet/></ProtectedRoute>}>
             <Route path="/tasiyicilar" element={<ProtectedRoute izinliRoller={['isveren']}>
               <TasiyicilarPage />
+            </ProtectedRoute>} />
+            <Route path="/tasiyicilar/:sirketId" element={<ProtectedRoute izinliRoller={['isveren']}>
+              <TasiyiciIncelePage />
             </ProtectedRoute>} />
             <Route path="/istekler/:ilanId" element={<ProtectedRoute izinliRoller={['isveren', 'tasiyici']}>
               <IstekDetayPage />

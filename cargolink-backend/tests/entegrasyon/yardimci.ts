@@ -19,6 +19,7 @@ import odemeRoutes from '../../src/routes/odemeRoutes.js';
 import teklifRoutes from '../../src/routes/teklifRoutes.js';
 import eslestirmeRoutes from '../../src/routes/eslestirmeRoutes.js';
 import istekRoutes from '../../src/routes/istekRoutes.js';
+import tasiyiciIncelemeRoutes from '../../src/routes/tasiyiciIncelemeRoutes.js';
 import mesajRoutes from '../../src/routes/mesajRoutes.js';
 import teklifBelgeRoutes from '../../src/routes/teklifBelgeRoutes.js';
 
@@ -29,7 +30,8 @@ export function uygulama() {
   app.use('/api/belge-merkezi', express.json(), belgeMerkeziRoutes);
   app.use('/api/dosya', dosyaRoutes);
   app.use('/api/sirket', express.json(), sirketRoutes);
-  app.use('/api/araclar', express.json(), aracRoutes);
+  app.use('/api/araclar', express.json({ limit: '8mb' }), aracRoutes);
+  app.use('/api/tasiyici-profil', express.json(), tasiyiciIncelemeRoutes);
   app.use('/api/takip', express.json(), takipRoutes);
   app.use('/api/iptal', express.json(), iptalRoutes);
   app.use('/api/degerlendirmeler', express.json(), degerlendirmeRoutes);

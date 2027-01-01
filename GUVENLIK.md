@@ -37,3 +37,9 @@ Emanet ödeme ve iade, belge OCR analizi, e-Devlet/GİB doğrulaması, belge ona
 - İstek altyapıda bir `Ilan` (yalnızca `hedef_sirket_id` şirketine açık) + `Teklif` kaydıdır. `GET /api/jobs/:id` bu ilanı yalnızca işverene, hedef şirketin üyelerine ve admine gösterir; diğerlerine 404 döner.
 - Akış ve yetki sunucuda denetlenir: taşıyıcı tarafı `teklif.ver` iznine sahip üyeler (sahip/yönetici/operasyon) kabul/red yapar; istenen işe özel belgeler yüklenmeden kabul edilemez; işveren son onayı (`tasiyici_onayladi` → `kabul_edildi`) taşıyıcı kabulünden önce verilemez; bireysel taşıyıcıda devam eden iş varken yeni istek kabul edilemez.
 - Taşıyıcı arama kartlarında telefon/e-posta yoktur; bireysel taşıyıcıda soyad kısaltılır. Araç arıza bilgisi taşıyıcının beyanıdır (doğrulanmaz).
+
+## Taşıyıcı profili ve inceleme (Aşama 11)
+- `GET /api/tasiyici-profil/:sirketId` yalnızca işveren/admin içindir; telefon, e-posta, adres, ücret ve müşteri adı dönmez, plaka kısmen gizlenir. Geçmiş işler yalnızca tamamlanmış işlerin güzergâh/yük türü/tonaj/teslim tarihidir.
+- Araç fotoğrafları (JPG/PNG, ≤5 MB, araç başına 5; tür dosyanın ilk baytlarından anlaşılır) özel depoda tutulur ve 60 sn ömürlü imzalı bağlantıyla açılır. Yükleme/silme `arac.yonet` iznini ve aracın kendi şirketini ister.
+- Yük türleri ve "hakkında" metni taşıyıcının beyanıdır (doğrulanmaz). Arıza bilgisi de beyandır.
+- İş isteğinde işverenden belge seçimi kaldırıldı; taşıyıcı belgeleri kayıt sonrası 2. adımda (Belge Merkezi) yüklenir.

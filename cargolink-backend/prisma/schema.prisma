@@ -498,6 +498,8 @@ model Sirket {
   onaylandi        Boolean      @default(false)
   ortalama_puan    Decimal      @default(0.00) @db.Decimal(3, 2)
   deneyim_yili     Int          @default(0)
+  yuk_turleri      String[]     @default([])   // taşıyıcının beyan ettiği, taşıdığı yük türleri (işveren filtresi)
+  hakkinda         String?      @db.VarChar(1000)
   olusturma_tarihi DateTime     @default(now())
   uyeler           SirketUyesi[]
   araclar          Arac[]
@@ -548,8 +550,23 @@ model Arac {
   belgeler         Belge[]
   atamalar         TasimaAtamasi[]
   konum_kayitlari  KonumKaydi[]
+  fotograflar      AracFoto[]
 
   @@index([sirket_id])
+}
+
+// Araç fotoğrafları (işveren taşıyıcıyı incelerken görür). Dosya özel depoda; burada yalnızca anahtar ve metaveri.
+model AracFoto {
+  id               String   @id @default(uuid())
+  arac_id          String
+  arac             Arac     @relation(fields: [arac_id], references: [id], onDelete: Cascade)
+  dosya_yolu       String
+  mime             String
+  boyut            Int
+  yukleyen_id      String?
+  olusturma_tarihi DateTime @default(now())
+
+  @@index([arac_id])
 }
 
 // Shipment: kabul edilen tekliften doğan fiili taşıma. İlan = talep, Tasima = yürütme.

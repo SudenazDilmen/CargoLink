@@ -9,6 +9,7 @@ import authRoutes from './routes/authRoutes.js';
 import jobRoutes from './routes/jobRoutes.js';
 import teklifRoutes from './routes/teklifRoutes.js';
 import istekRoutes from './routes/istekRoutes.js';
+import tasiyiciIncelemeRoutes from './routes/tasiyiciIncelemeRoutes.js';
 import bildirimRoutes from './routes/bildirimRoutes.js';
 import degerlendirmeRoutes from './routes/degerlendirmeRoutes.js';
 import rotaRoutes from './routes/rotaRoutes.js';
@@ -52,6 +53,7 @@ app.use('/api', genelLimit);
 
 // Belge yükleme base64 gövde taşır; bu rota genel 100 KB sınırından önce, kendi sınırıyla bağlanır
 app.use('/api/belgeler', express.json({ limit: '8mb' }), belgeRoutes);
+app.use('/api/araclar', express.json({ limit: '8mb' }), aracRoutes);
 app.use('/api/teklif-belgeleri', express.json({ limit: '8mb' }), teklifBelgeRoutes);
 app.use('/api/tasiyici-belgeleri', express.json({ limit: '8mb' }), tasiyiciBelgeRoutes);
 
@@ -61,6 +63,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/jobs', jobRoutes);
 app.use('/api/teklifler', teklifRoutes);
 app.use('/api/istekler', istekRoutes);
+app.use('/api/tasiyici-profil', tasiyiciIncelemeRoutes);
 app.use('/api/bildirimler', bildirimRoutes);
 app.use('/api/degerlendirmeler', degerlendirmeRoutes);
 app.use('/api/rota', rotaRoutes);
@@ -71,7 +74,6 @@ app.use('/api/iptal', iptalRoutes);
 app.use('/api/profil', profilRoutes);
 app.use('/api/takip', takipRoutes);
 app.use('/api/sirket', sirketRoutes);
-app.use('/api/araclar', aracRoutes);
 app.use('/api/filo', filoRoutes);
 app.use('/api/dosya', dosyaRoutes);
 app.use('/api/admin/kullanicilar', adminKullaniciRoutes);

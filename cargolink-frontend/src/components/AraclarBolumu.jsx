@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { araclarAPI, aracEkleAPI, aracGuncelleAPI } from '../api/araclar.api';
+import { aracFotoYukleAPI, aracFotoSilAPI } from '../api/tasiyiciProfil.api';
+import AracFoto from './AracFoto';
+import { dosyaOku } from '../utils/belgeYardimci';
 
 const TURLER = ['Tir', 'Kamyonet', 'Kamyon', 'Frigorifik_Tir', 'Tenteli_Tir', 'Tanker', 'Lowbed'];
 const bosForm = { plaka: '', arac_turu: 'Tir', kapasite_ton: '', marka: '', model_yili: '', notlar: '' };
@@ -11,6 +14,8 @@ const DURUM = {
     pasif: { etiket: '⏸ Pasif', stil: 'bg-slate-200 text-slate-700' },
 };
 const girdi = 'rounded-lg border border-slate-300 px-3 py-2 text-sm';
+const MAX_FOTO = 5;
+const MAX_BOYUT = 5 * 1024 * 1024;
 const tarihYaz = (t) => (t ? new Date(t).toLocaleDateString('tr-TR') : null);
 
 function ArizaFormu({ arac, kaydet, kapat }) {
@@ -66,6 +71,22 @@ export default function AraclarBolumu({ bireysel = false }) {
         catch (err) { setHata(err.response?.data?.mesaj || 'Güncellenemedi.'); }
     };
 
+    const fotoYukle = async (a, e) => {
+        const dosya = e.target.files?.[0];
+        e.target.value = '';
+        if (!dosya) return;
+        setHata(''); setBilgi('');
+        if (!/^image\/(jpeg|png)$/.test(dosya.type)) { setHata('Yalnızca JPG veya PNG fotoğraf yükleyebilirsiniz.'); return; }
+        if (dosya.size > MAX_BOYUT) { setHata('Fotoğraf 5 MB sınırını aşıyor.'); return; }
+        try { await aracFotoYukleAPI(a.id, await dosyaOku(dosya)); setBilgi('Fotoğraf yüklendi.'); await yukle(); }
+        catch (err) { setHata(err.response?.data?.mesaj || 'Fotoğraf yüklenemedi.'); }
+    };
+    const fotoSil = async (a, fotoId) => {
+        if (!window.confirm('Fotoğraf silinsin mi?')) return;
+        try { await aracFotoSilAPI(a.id, fotoId); await yukle(); }
+        catch (err) { setHata(err.response?.data?.mesaj || 'Fotoğraf silinemedi.'); }
+    };
+
     const say = (d) => (araclar || []).filter((a) => a.durum === d).length;
     const arizali = (araclar || []).filter((a) => a.ariza_var).length;
     const ekleyebilir = !bireysel || (araclar && araclar.length === 0);
@@ -110,6 +131,18 @@ export default function AraclarBolumu({ bireysel = false }) {
                                             <button onClick={() => setArizaAcik(arizaAcik === a.id ? null : a.id)} className="text-xs font-medium text-slate-700 underline">Arıza kontrolü</button>
                                             <button onClick={() => guncelle(a, { aktif: !a.aktif })} className="text-xs font-medium text-slate-700 underline">{a.aktif ? 'Pasife al' : 'Aktifleştir'}</button>
                                         </div>
+                                    </div>
+                                </div>
+                                <div className="mt-3">
+                                    <p className="mb-1 text-[11px] font-medium text-slate-600">📷 Fotoğraflar ({a.fotograflar.length}/{MAX_FOTO}) <span className="font-normal text-slate-400">· işverenler taşıyıcıyı incelerken görür</span></p>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {a.fotograflar.map((f) => <AracFoto key={f} id={f} onSil={() => fotoSil(a, f)} />)}
+                                        {a.fotograflar.length < MAX_FOTO && (
+                                            <label className="flex h-24 w-32 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 text-xs text-slate-500 hover:border-slate-500">
+                                                + Fotoğraf ekle<span className="text-[10px] text-slate-400">JPG/PNG · 5 MB</span>
+                                                <input type="file" accept="image/jpeg,image/png" className="hidden" onChange={(e) => fotoYukle(a, e)} />
+                                            </label>
+                                        )}
                                     </div>
                                 </div>
                                 {arizaAcik === a.id && <ArizaFormu arac={a} kaydet={(v) => guncelle(a, v, 'Arıza kontrol bilgisi kaydedildi.')} kapat={() => setArizaAcik(null)} />}

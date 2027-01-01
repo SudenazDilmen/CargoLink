@@ -21,7 +21,7 @@ export class AracService {
     const araclar = await db.arac.findMany({
       where: { sirket_id: u.sirket_id },
       orderBy: { olusturma_tarihi: 'asc' },
-      include: { teklifler: { where: { durum: 'kabul_edildi', ilan: { durum: 'eslesme' } }, select: { ilan: { select: { id: true, baslik: true } } } } }
+      include: { teklifler: { where: { durum: 'kabul_edildi', ilan: { durum: 'eslesme' } }, select: { ilan: { select: { id: true, baslik: true } } } }, fotograflar: { orderBy: { olusturma_tarihi: 'asc' }, select: { id: true } } }
     });
     return araclar.map(a => {
       const aktif_isler = a.teklifler.map(t => t.ilan);
@@ -29,7 +29,7 @@ export class AracService {
       const durum = !a.aktif ? 'pasif' : !a.onaylandi ? 'onay_bekliyor' : aktif_isler.length > 0 ? 'iste' : 'bosta';
       return {
         id: a.id, plaka: a.plaka, arac_turu: a.arac_turu, kapasite_ton: Number(a.kapasite_ton), marka: a.marka, model_yili: a.model_yili, notlar: a.notlar, aktif: a.aktif, onaylandi: a.onaylandi,
-        aktif_isler, durum, ariza_var: a.ariza_var, ariza_notu: a.ariza_notu, son_kontrol_tarihi: a.son_kontrol_tarihi
+        aktif_isler, durum, fotograflar: a.fotograflar.map(f => f.id), ariza_var: a.ariza_var, ariza_notu: a.ariza_notu, son_kontrol_tarihi: a.son_kontrol_tarihi
       };
     });
   }

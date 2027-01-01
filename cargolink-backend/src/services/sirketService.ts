@@ -1,5 +1,6 @@
 import type { SirketRolu } from '@prisma/client';
 import db from '../config/db.js';
+import { yukTuruGecerliMi } from '../config/yukTurleri.js';
 import { HttpError } from '../utils/httpError.js';
 import { epostaGecerliMi } from '../utils/kurumsalKurali.js';
 import { vergiNoGecerliMi } from '../utils/dogrulama.js';
@@ -81,7 +82,7 @@ export class SirketService {
       sirket: {
         id: sirket.id, tur: sirket.tur, unvan: sirket.unvan, vergi_no: sirket.vergi_no, vergi_dairesi: sirket.vergi_dairesi,
         adres: sirket.adres, telefon: sirket.telefon, eposta: sirket.eposta, sehir: sirket.sehir, yetki_belge_no: sirket.yetki_belge_no, onaylandi: sirket.onaylandi,
-        ortalama_puan: Number(sirket.ortalama_puan), deneyim_yili: sirket.deneyim_yili
+        ortalama_puan: Number(sirket.ortalama_puan), deneyim_yili: sirket.deneyim_yili, yuk_turleri: sirket.yuk_turleri, hakkinda: sirket.hakkinda
       },
       araclar: sirket.araclar.map(a => ({
         id: a.id, plaka: a.plaka, arac_turu: a.arac_turu, kapasite_ton: Number(a.kapasite_ton), aktif: a.aktif, onaylandi: a.onaylandi
@@ -113,6 +114,7 @@ export class SirketService {
       if (eposta && !epostaGecerliMi(eposta)) throw new HttpError(400, 'Geçerli bir şirket e-postası girin.');
       data.eposta = eposta ? eposta.toLowerCase() : null;
     }
+    const hakkinda = metin(veri.hakkinda, 1000); if (hakkinda !== undefined) data.hakkinda = hakkinda || null;
     const yetki = metin(veri.yetki_belge_no, 50); if (yetki !== undefined) data.yetki_belge_no = yetki || null;
 
     if (veri.vergi_no !== undefined) {
@@ -124,8 +126,13 @@ export class SirketService {
       data.vergi_no = vkn;
     }
 
-    if (Object.keys(data).length === 0) throw new HttpError(400, 'Güncellenecek alan yok.');
-    await db.sirket.update({ where: { id: uyelik.sirket_id }, data });
+    const ekstra: { yuk_turleri?: string[] } = {};
+    if (veri.yuk_turleri !== undefined) {
+      if (!Array.isArray(veri.yuk_turleri) || !veri.yuk_turleri.every(yukTuruGecerliMi)) throw new HttpError(400, 'Geçersiz yük türü seçimi.');
+      ekstra.yuk_turleri = [...new Set(veri.yuk_turleri as string[])];
+    }
+    if (Object.keys(data).length === 0 && Object.keys(ekstra).length === 0) throw new HttpError(400, 'Güncellenecek alan yok.');
+    await db.sirket.update({ where: { id: uyelik.sirket_id }, data: { ...data, ...ekstra } });
     return SirketService.benimSirketim(kullanici_id);
   }
 }
